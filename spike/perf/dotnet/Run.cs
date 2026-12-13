@@ -48,7 +48,7 @@ internal static class Measurements
     public static readonly IReadOnlyDictionary<string, Measurement?> All = new Dictionary<string, Measurement?>
     {
         ["M1"] = LoadMeasurements.M1,
-        ["M1b"] = null,
+        ["M1b"] = ValidationMeasurements.M1b,
         ["M3"] = null,
         ["M4"] = null,
         ["M4b"] = null,

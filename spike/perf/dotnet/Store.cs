@@ -1,6 +1,7 @@
 // In-memory store of the C# spike (FEAT feat-1-spike-cs REQ-002; spike/perf/README.md sections 4, 5, 10).
 // Holds entities by id, outgoing and incoming adjacency per node, ids by type and entities per shard in file order.
-// Reused by every measurement that loads (M1, M1b, M3, M4b, M4c, M5, M6, M6c-o).
+// Reused by every measurement that loads (M1, M1b, M3, M4b, M4c, M5, M6, M6c-o); M1b validates each shard through
+// the per-shard hook of Store.Load.
 //
 // Per entity it keeps everything the canonical encoding (README 5) needs to write the shard again byte for byte
 // (Phase 130): the fixed key order is implied by the entity kind, optional keys are null when absent (never written as
@@ -290,9 +291,16 @@ internal sealed class Store
     /// these options (<c>P</c> workers, REQ-002), and the adjacency of the index phase is built with them too;
     /// the id and type indexes are built by the parent.
     /// </param>
+    /// <param name="afterParse">
+    /// <c>null</c> for a plain load (M1 and every setup load). Else called once per shard right after the shard is
+    /// parsed, with the shard and the bytes of its file, in the parse phase: inside the worker that parsed the shard
+    /// in the parallel variants, serially in <c>st</c> (README 10 M1b: per-shard validation). It must be thread-safe
+    /// when <paramref name="parallel"/> is set.
+    /// </param>
     /// <exception cref="CheckFailedException">A line does not parse, an id is duplicated or an edge end is not a
     /// node.</exception>
-    public static Store Load(string dataDir, int shardChars, ParallelOptions? parallel, out LoadTiming timing)
+    public static Store Load(string dataDir, int shardChars, ParallelOptions? parallel, out LoadTiming timing,
+        Action<Shard, byte[]>? afterParse = null)
     {
         var list = ListShards(dataDir, shardChars);
         var shards = new Shard[list.Count];
@@ -303,13 +311,13 @@ internal sealed class Store
         {
             for (int i = 0; i < shards.Length; i++)
             {
-                shards[i] = ShardParser.Load(dataDir, list[i].Kind, list[i].Prefix);
+                shards[i] = LoadShard(dataDir, list[i].Kind, list[i].Prefix, afterParse);
             }
         }
         else
         {
             RunParallel(shards.Length, parallel,
-                i => shards[i] = ShardParser.Load(dataDir, list[i].Kind, list[i].Prefix));
+                i => shards[i] = LoadShard(dataDir, list[i].Kind, list[i].Prefix, afterParse));
         }
         long parsedNs = System.Diagnostics.Stopwatch.GetTimestamp();
 
@@ -318,6 +326,18 @@ internal sealed class Store
         long indexedNs = System.Diagnostics.Stopwatch.GetTimestamp();
         timing = new LoadTiming(openNs, parsedNs, indexedNs);
         return store;
+    }
+
+    /// <summary>Reads and parses one shard, then runs the per-shard hook (if any) on it.</summary>
+    private static Shard LoadShard(string dataDir, EntityKind kind, string prefix, Action<Shard, byte[]>? afterParse)
+    {
+        if (afterParse is null)
+        {
+            return ShardParser.Load(dataDir, kind, prefix);
+        }
+        Shard shard = ShardParser.Load(dataDir, kind, prefix, out byte[] data);
+        afterParse(shard, data);
+        return shard;
     }
 
     /// <summary>Builds the global indexes from parsed shards (in known-shard-list order).</summary>
@@ -488,11 +508,16 @@ internal static class ShardParser
 
     /// <summary>Reads <c>&lt;dataDir&gt;/&lt;nodes|edges&gt;/&lt;prefix&gt;.jsonl</c> into a shard.</summary>
     /// <exception cref="CheckFailedException">The file does not follow README 4.5 and 5.</exception>
-    public static Shard Load(string dataDir, EntityKind kind, string prefix)
+    public static Shard Load(string dataDir, EntityKind kind, string prefix) =>
+        Load(dataDir, kind, prefix, out _);
+
+    /// <summary>As <see cref="Load(string, EntityKind, string)"/>, also returning the bytes of the file (line
+    /// <c>i</c> of the file is entity <c>i</c> of the shard).</summary>
+    public static Shard Load(string dataDir, EntityKind kind, string prefix, out byte[] data)
     {
         var shard = new Shard(kind, prefix);
-        shard.Entities = Parse(File.ReadAllBytes(Path.Combine(dataDir, shard.RelativePath)), kind,
-            shard.RelativePath);
+        data = File.ReadAllBytes(Path.Combine(dataDir, shard.RelativePath));
+        shard.Entities = Parse(data, kind, shard.RelativePath);
         return shard;
     }
 

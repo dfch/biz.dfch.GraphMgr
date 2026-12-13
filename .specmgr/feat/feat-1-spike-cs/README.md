@@ -4,7 +4,7 @@ created: '2026-12-13T11:26:47.641+01:00'
 id: feat-1-spike-cs
 status: planning
 type: feat
-updated: '2026-12-13T22:20:28.630+01:00'
+updated: '2026-12-13T22:34:47.281+01:00'
 version: 1.0.0
 ---
 
@@ -152,7 +152,7 @@ spike/perf/results/csharp/    <host-run>/<yyyyMMddTHHmmssZ>-<label>.jsonl, RESUL
 
 #### Phase 120: Schema Validation (M1b)
 
-- [ ] Task 120.100: Implement the fixture check (`failed` with `fixture check: <case>`) and M1b for JsonSchema.Net and NJsonSchema in all load variants, warm only, with preparation and conversion metrics (REQ-004).
+- [x] Task 120.100: Implement the fixture check (`failed` with `fixture check: <case>`) and M1b for JsonSchema.Net and NJsonSchema in all load variants, warm only, with preparation and conversion metrics (REQ-004).
 
 #### Phase 130: Writes and Change Detection (M3, M4)
 
@@ -195,7 +195,7 @@ spike/perf/results/csharp/    <host-run>/<yyyyMMddTHHmmssZ>-<label>.jsonl, RESUL
 
 ### Current Status
 
-**As of 2026-12-13**: Phases 100 (2f80b05) and 110 done (Phase 110 not yet committed). `spike/perf/dotnet/` has the process contract of `spike-bench run <job.json>` and, from Phase 110, the reusable in-memory store with its JSONL parser (`Store.cs`) and M1 with M2 in the warm job plus the entity-count check (`Load.cs`), verified through the launcher at s10k, s100k and s1m. All other measurements still write a `failed` record with exit code 3. The runs follow TSK f4c94fce-f68e-46e3-b7c6-896239a76ef0. Next: Phase 120 (Task 120.100).
+**As of 2026-12-13**: Phases 100 (2f80b05), 110 (533cf10) and 120 done (Phase 120 not yet committed). `spike/perf/dotnet/` has the process contract of `spike-bench run <job.json>`, the reusable in-memory store with its JSONL parser and a per-shard hook (`Store.cs`), M1 with M2 in the warm job plus the entity-count check (`Load.cs`), and M1b with the fixture check for `jsonschema-net` and `njsonschema` (`Validation.cs`); both libraries pass the fixture check. All other measurements still write a `failed` record with exit code 3. The runs follow TSK f4c94fce-f68e-46e3-b7c6-896239a76ef0. Next: Phase 130 (Tasks 130.100 to 130.120).
 
 ### Blockers
 
@@ -205,6 +205,12 @@ spike/perf/results/csharp/    <host-run>/<yyyyMMddTHHmmssZ>-<label>.jsonl, RESUL
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-13 22:34:20.675+01:00 - Phase 120 done: M1b and fixture check
+
+Task 120.100: `Validation.cs` implements M1b in `st`, `par` and `par-sgc`, cache `warm` only, for `jsonschema-net` (JsonSchema.Net 9.7.2, draft 2020-12 copy) and `njsonschema` (NJsonSchema 11.6.2, draft 7 copy). Order per process: schema preparation (timed, `schema_prepare`: read and build all 14 schemas once per process, shared read-only by the `P` workers), the fixture check of RM 6.2 (untimed; a case with another verdict, or a library exception, gives one `failed` record `fixture check: <first case>`, every mismatch on stderr, exit code 3, nothing timed), then the M1 load where every shard is validated right after it is parsed, inside the worker that parsed it (`par`, `par-sgc`) or serially (`st`); ready after load and validation. `Store.Load` got an optional per-shard hook (shard and file bytes); without it (M1, setup loads) the code path is as before. Metrics: `t1`, `load_phase`, `validate_sum` (sum over shards of the validation wall time, conversion included), `schema_prepare`, `convert_sum` (sum of the conversion to the library input form), `entities_validated`; after ready the count check of REQ-009 and `entities_validated` = entities loaded; an invalid entity is a `failed` record `validation: <shard>:<line>: ...`. Conversion: `jsonschema-net` writes each parsed entity (raw `attrs` as they are) with `Utf8JsonWriter` and parses it with `JsonDocument` into a `JsonElement`, evaluated with `OutputFormat.Flag`; `njsonschema` decodes each line and parses it with Newtonsoft (`DateParseHandling.None`, so timestamps stay strings) into a `JToken`, one `JsonSchemaValidator` per shard. Fixture outcome on s10k to s100k: both libraries classify all 32 cases as expected.
+
+Gate: `dotnet restore --locked-mode` and `dotnet build -c Release --no-restore --no-incremental` with 0 warnings and 0 errors, `packages.lock.json` unchanged; `spike-bench env` and `check-sql` on s10k-r5-c3 pass. Launcher batch under `bench.lock` (`$GRAPHMGR_SPIKE_DATA/tmp/feat1-gate-120/`): M1b warm × `st`, `par`, `par-sgc` × both libraries at s10k-r5 and s10k-r10, widths 2 and 3, M1 `st` warm at s10k-r5-c3, M1b `st` both libraries at s100k-r10-c3: 815 `ok` records, 0 `failed`, `check_results.py` 0 problems. Negative test on a copy of s10k-r5-c3 (shards hard-linked, fixture file copied, `node-email-description-null` expected `valid`) via `--dataset-root`: 10 benchmark-written `failed` records `fixture check: node-email-description-null`, exit code 3. Timings seen on nxt (medians, not measured runs, machine with other load): s100k-r10-c3 `st` `jsonschema-net` `t1` 2.33 s, `load_phase` 1.97 s, `validate_sum` 1.64 s, `convert_sum` 0.29 s, `schema_prepare` 151 ms; `njsonschema` `t1` 2.75 s, `load_phase` 2.42 s, `validate_sum` 2.13 s, `convert_sum` 0.77 s, `schema_prepare` 235 ms (M1 `st` s10k-r5-c3 `load_phase` 148 ms, as in Phase 110).
 
 #### 2026-12-13 22:20:00.000+01:00 - Phase 110 done: in-memory store, M1, M2 and count check
 
@@ -239,6 +245,10 @@ Plan drafted from the 2026-12-13 design discussion, together with FEAT feat-2-sp
 ### Decisions Made
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-13 22:34:20.675+01:00 - M1b procedure and metrics (Phase 120)
+
+Decided in the implementation of Task 120.100, within RM: (1) Schemas are prepared once per process (RM 10 allows "per process or worker"), before the fixture check and outside `load_phase`; the workers share the prepared schemas read-only, and the fixture check runs every schema once single-threaded before the parallel load. `schema_prepare` covers reading and building the 14 schema files. (2) `validate_sum` includes the conversion to the library input form; `convert_sum` is that part on its own (consistent with FEAT feat-2-spike-py, where `jsonschema-rs` cannot separate it). (3) `jsonschema-net` validates a `JsonElement` built from the parsed entity of the store (written with `Utf8JsonWriter`, raw `attrs` copied, then `JsonDocument.Parse`), not the original line; `njsonschema` parses each line a second time with Newtonsoft, with `DateParseHandling.None` (else timestamps become dates and fail the pattern). JsonSchema.Net uses `OutputFormat.Flag` (pass/fail only) and a local schema registry with one base URI per schema. (4) A fixture mismatch writes one `failed` record (metric `run`) whose reason names the first mismatching case, `fixture check: <case>`; all mismatches go to stderr (job log), because a second `run` record of the same cell would be a duplicate.
 
 #### 2026-12-13 22:20:00.000+01:00 - Load procedure and store layout (Phase 110)
 
