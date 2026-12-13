@@ -4,7 +4,7 @@ created: '2026-12-13T11:59:05.661+01:00'
 id: feat-3-spike-base
 status: progress
 type: feat
-updated: '2026-12-13T13:50:30.684+01:00'
+updated: '2026-12-13T14:18:49.380+01:00'
 version: 1.0.0
 ---
 
@@ -230,13 +230,13 @@ spike/perf/
 
 #### Phase 120: Generator
 
-- [ ] Task 120.100: Implement the generator for all sizes, ratios and shard widths (REQ-002).
-- [ ] Task 120.110: Generate the start lists, write lists and byte-identity sample lists (REQ-003).
-- [ ] Task 120.120: Generate the schemas in both copies and the invalid-line fixtures (REQ-004).
-- [ ] Task 120.130: Check determinism, sorting, key order, canonical encoding, counts, ratios and line sizes at s10k and s100k.
-- [ ] Task 120.140: Check data validity against the schemas and the fixture verdicts with the reference validator (ACC-010).
-- [ ] Task 120.150: Compute the reference visited counts (REQ-014).
-- [ ] Task 120.160: Write the shared SQL definitions and check them at s10k in both SQLite bindings (REQ-013, ACC-011).
+- [x] Task 120.100: Implement the generator for all sizes, ratios and shard widths (REQ-002).
+- [x] Task 120.110: Generate the start lists, write lists and byte-identity sample lists (REQ-003).
+- [x] Task 120.120: Generate the schemas in both copies and the invalid-line fixtures (REQ-004).
+- [x] Task 120.130: Check determinism, sorting, key order, canonical encoding, counts, ratios and line sizes at s10k and s100k.
+- [x] Task 120.140: Check data validity against the schemas and the fixture verdicts with the reference validator (ACC-010). The seeded 100 000-line sample of every s1m and s12m dataset (`check_validity.py --sample 100000`) runs in Phase 140, after the datasets exist.
+- [x] Task 120.150: Compute the reference visited counts (REQ-014).
+- [x] Task 120.160: Write the shared SQL definitions and check them at s10k in both SQLite bindings (REQ-013, ACC-011).
 
 #### Phase 130: Run Infrastructure
 
@@ -268,7 +268,7 @@ spike/perf/
 
 ### Current Status
 
-**As of 2026-12-13**: Phase 100 (Preparation and Hosts) and Phase 110 (Specification) are done; the owner approved `spike/perf/README.md` (Task 110.110). Next: Phase 120 (Generator).
+**As of 2026-12-13**: Phases 100 (Preparation and Hosts), 110 (Specification) and 120 (Generator) are done. The generator, schemas, fixtures, lists, reference visited counts and `spike/perf/sql/` exist and pass their checks at s10k and s100k (ACC-011 passed; ACC-010 passed for s10k and s100k, the s1m and s12m samples follow in Phase 140; ACC-003 files exist). Next: Phase 130 (Run Infrastructure).
 
 ### Blockers
 
@@ -278,6 +278,10 @@ spike/perf/
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-13 14:18:00.000+01:00 - Phase 120 done: generator, schemas, lists, visited counts, shared SQL
+
+Generator `spike/perf/generator/` (`spike-generator generate --data <dir> --size/--ratio/--chars | --all`, README section 7): builds with the pinned SDK in locked mode, 0 warnings, no packages. It writes every file of README section 6 into `<dataset>.partial/` and renames it when complete. Determinism: all 12 s10k and s100k datasets (3 ratios, 2 widths; 42 358 files) generated twice, and again after a clean rebuild, plus once through `--all` (model shared by both widths): SHA-256 of every file identical in all runs. Checks (new, in `spike/perf/scripts/`, run with the pinned CPython 3.14.11 environment): `check_dataset.py` (Task 120.130: file set, manifest, ASCII and line endings, canonical encoding and key order of every line, ids, sharding and sorting, counts per type against the formula and `counts.json`, edge rules, line sizes, start lists and BFS visited counts recomputed independently, write lists, samples, fixture format, identical content of both widths) passes for all 12 datasets; `check_validity.py` (ACC-010, `jsonschema` 4.26.0, both schema copies, every line; schema keyword and portable-regex audit; 32 fixture cases with 14 valid controls) passes for all 12; its seeded sample mode was tested at s100k, s1m and s12m. `spike/perf/sql/` (README.md with the build procedure, 18 SQL files; hop queries with `WITH RECURSIVE`, no JSON functions) passes `check_sql.py` (Python `sqlite3` 3.55.0, also on 3.14.11t) and `spike-bench check-sql` (Microsoft.Data.Sqlite 3.54.0; new file `dotnet/SqlCheck.cs`, no package or project change) for all 6 s10k datasets: build of `:memory:` and file databases, row counts, every visited count of `expected/visited.jsonl` in both databases, all rows serialized back byte-identical, 500 M6w updates read back byte-identical, M6c reconcile with 10 changed shards. Measured on nxt: line bytes (mean) email about 387, document 380, person 293, thread 257, tag 211, folder 217, edges 272; s100k about 1 s per dataset and 75 MiB; s1m about 4 s and 195 MiB, 0.28 to 0.29 GB; s12m (one throwaway run each of r3 and r10 at width 3, deleted afterwards) about 37 s and 1.6 GiB peak, 3.35 to 3.49 GB, 100 000-line sample valid. Projection for Task 140.105: all 24 datasets in about 5 minutes per host (nxt), about 22 GB.
 
 #### 2026-12-13 13:50:00.000+01:00 - Phase 110 done: README.md approved, quick runtime summaries added
 
@@ -306,6 +310,16 @@ Plan drafted from the 2026-12-13 design discussion and planning session (decisio
 ### Decisions Made
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-13 14:18:00.000+01:00 - Phase 120 decisions: generator and SQL details
+
+Implementation details within the approved README (open to change in the owner review of Task 140.120):
+
+- Streams: `<size>-r<ratio>/ids` (all node ids in creation order, then edge ids), `/nodes` (created, updated, a 64-bit content seed per node; the node text is rendered from its own stream seeded with that), `/edges`, `/writes/<list>`; width-dependent `<size>-r<ratio>-c<chars>/writes/m6c-<n>` and `/samples`. Uniform integers by Lemire's unbiased method; Zipf by integer weights `floor(2^44 / k)` and binary search, so no floating point is involved.
+- Creation order: person, document, thread, tag, folder, email; type counts by integer percent. Variable edges: email and type drawn first, grouped by email, then dsts drawn email by email (distinct per email); edge order per email `from`, `to`, `in_thread`, `in_folder`, variable edges, then per document `in_folder`, `authored_by`. Tag `system` true in 10 %; thread `last_activity` = its `updated`; email `ref` folder part is a random word.
+- Fixtures: the first entity of each type in creation order and its mutations; 14 valid controls and 18 invalid cases (the README list plus `edge-has-attachment-index-maximum`).
+- SQL: no primary keys in `schema.sql`, so the id indexes (unique) are created with the others after the bulk insert; indexes `edge(src, type, dst)` and `edge(dst, type, src)` cover the traversals; `pragmas.sql` WAL, `synchronous = NORMAL`, `temp_store = MEMORY`, 256 MiB cache; `shard` rows inserted after each shard's rows; `select_all_*` in id order; M6c-o does not modify the cache (README section 10 defines no cache update). The C# SQL check lives in `spike/perf/dotnet/` as command `check-sql` (the generator has no packages).
+- Start lists follow README 6.3 literally: where `k` exceeds the candidates (s10k: hop2 at all ratios, neighbours at r10), ids repeat, and `expected/visited.jsonl` repeats their lines (reported to the owner; no README change made).
 
 #### 2026-12-13 13:50:00.000+01:00 - Owner approval of README.md (Task 110.110) and quick runtime summaries
 

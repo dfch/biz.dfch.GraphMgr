@@ -12,7 +12,13 @@ if (args.Length == 1 && args[0] == "env")
     return Env.Print();
 }
 
-Console.Error.WriteLine("usage: spike-bench env");
+// Check of the shared SQL definitions (FEAT feat-3-spike-base, Task 120.160); see SqlCheck.cs.
+if (args.Length >= 1 && args[0] == "check-sql")
+{
+    return SqlCheck.Run(args[1..]);
+}
+
+Console.Error.WriteLine("usage: spike-bench env | check-sql <sql_dir> <tmp_dir> <dataset_dir>...");
 return 2;
 
 internal static class Env
