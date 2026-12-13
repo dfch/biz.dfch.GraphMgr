@@ -4,7 +4,7 @@ created: '2026-12-13T11:59:05.661+01:00'
 id: feat-3-spike-base
 status: progress
 type: feat
-updated: '2026-12-13T15:13:46.743+01:00'
+updated: '2026-12-13T18:49:01.959+01:00'
 version: 1.0.0
 ---
 
@@ -66,15 +66,15 @@ A performance spike measures this design in C# (FEAT feat-1-spike-cs, issue #1) 
 ### Acceptance Criteria
 
 - [x] ACC-001: `spike/perf/README.md` covers every item of REQ-001, and the owner has approved it before any measurement starts.
-- [ ] ACC-002: Two generator runs with the same parameters produce identical hashes for every file; all 24 datasets exist on every host; the cross-host hash check passes (REQ-007, REQ-017).
-- [ ] ACC-003: Start lists, write lists for every writing measurement, byte-identity sample lists, both schema copies, the invalid-line fixtures and `expected/visited.jsonl` exist and are documented in README.md.
+- [x] ACC-002: Two generator runs with the same parameters produce identical hashes for every file; all 24 datasets exist on every host; the cross-host hash check passes (REQ-007, REQ-017).
+- [x] ACC-003: Start lists, write lists for every writing measurement, byte-identity sample lists, both schema copies, the invalid-line fixtures and `expected/visited.jsonl` exist and are documented in README.md.
 - [ ] ACC-004: `results/env/<host>.json`, captured after the project skeletons exist, shows identical pinned versions of .NET SDK, NuGet packages, uv, CPython 3.14.x, CPython 3.14.xt, Python packages and git on all three hosts, or a documented override (REQ-006), plus the SQLite version of each binding.
 - [x] ACC-005: The memory watchdog works on every host: a test process tree that allocates without bound is stopped at the limit; a forked test tree with shared pages is measured by PSS without double counting; one poll with 120 processes takes less than 10 ms; a simulated low system memory triggers the system check; both stops are recorded with peaks and reason.
 - [x] ACC-006: The remote run tool runs a trivial benchmark on nxt, jsys0 and jsys1 through the launcher and watchdog, with `GRAPHMGR_SPIKE_DATA` passed through, the per-host lock held and the pre-flight hash check run, and collects its result files on nxt.
 - [ ] ACC-007: M7 results exist for all four host runs, all three ratios, s1m with both shard widths and s12m with 3-character shards.
 - [ ] ACC-008: `results/shared/RESULTS.md` contains the dataset table, the environment table, the hash check result and the M7 tables with a T7 verdict per host run, ratio and shard width, and the owner has reviewed it.
 - [x] ACC-009: After `fdatasync` and eviction, the cached share of a dataset is below 1 % on every host (REQ-009).
-- [ ] ACC-010: Every line of the s10k and s100k datasets, and a seeded sample of 100 000 lines of every s1m and s12m dataset, is valid against its schema (both copies) with the reference validator `jsonschema`; every fixture line gets its expected verdict.
+- [x] ACC-010: Every line of the s10k and s100k datasets, and a seeded sample of 100 000 lines of every s1m and s12m dataset, is valid against its schema (both copies) with the reference validator `jsonschema`; every fixture line gets its expected verdict.
 - [ ] ACC-011: `spike/perf/sql/` exists and runs without errors against s10k in both Microsoft.Data.Sqlite and Python `sqlite3`; the M5 queries in SQL return the counts of `expected/visited.jsonl`.
 - [ ] ACC-012: Both project skeletons build or install on all three hosts with identical lock files; the 3.14t exclusions and the lock mechanism used are documented.
 - [ ] ACC-013: The result checker validates the records of the trivial benchmark (ACC-006) and of M7.
@@ -248,9 +248,9 @@ spike/perf/
 
 #### Phase 140: Datasets on All Hosts
 
-- [ ] Task 140.100: Generate all 24 datasets on nxt, jsys0 and jsys1 (REQ-007).
-- [ ] Task 140.105: After generating the datasets on the first host (before the other hosts), report a quick summary to the owner: generation time and dataset sizes compared with the estimates of `spike/perf/README.md` section 15 and Design Notes (Resources), with the resulting projection for the other hosts (README section 15 rule (c)).
-- [ ] Task 140.110: Run the cross-host hash check; record file counts, bytes and line counts.
+- [x] Task 140.100: Generate all 24 datasets on nxt, jsys0 and jsys1 (REQ-007).
+- [x] Task 140.105: After generating the datasets on the first host (before the other hosts), report a quick summary to the owner: generation time and dataset sizes compared with the estimates of `spike/perf/README.md` section 15 and Design Notes (Resources), with the resulting projection for the other hosts (README section 15 rule (c)).
+- [x] Task 140.110: Run the cross-host hash check; record file counts, bytes and line counts.
 - [ ] Task 140.120: Owner review of Phases 100 to 140; open the intermediate pull request into `dev` and merge it after approval (ACC-014).
 
 #### Phase 150: Git Benchmark (M7)
@@ -268,7 +268,7 @@ spike/perf/
 
 ### Current Status
 
-**As of 2026-12-13**: Phases 100 (Preparation and Hosts), 110 (Specification), 120 (Generator) and 130 (Run Infrastructure) are done. The generator, schemas, fixtures, lists, reference visited counts and `spike/perf/sql/` exist and pass their checks at s10k and s100k (ACC-011 passed; ACC-010 passed for s10k and s100k, the s1m and s12m samples follow in Phase 140; ACC-003 files exist). The run infrastructure (eviction, memory watchdog, launcher, remote run tool with per-host lock and pre-flight hash check, result schema and checker) works on all three hosts (ACC-005, ACC-006, ACC-009, ACC-015 passed; ACC-013 passed for the trivial benchmark, the M7 part follows in Phase 150). The owner's README changes of 2026-12-13 (start lists without repeated ids, measured line sizes, reconcile statements for M6c only, watchdog sampling as implemented) are applied, and the generator and checks are adapted. Next: Phase 140 (Datasets on All Hosts).
+**As of 2026-12-13**: Phases 100 (Preparation and Hosts), 110 (Specification), 120 (Generator) and 130 (Run Infrastructure) and Tasks 140.100 to 140.110 are done. The pinned toolchains, locked skeletons and environment capture exist on all three hosts; `spike/perf/README.md` is approved, with the owner's changes of 2026-12-13 applied (ACC-001). The generator, schemas, fixtures, lists, reference visited counts and `spike/perf/sql/` exist and pass their checks (ACC-003, ACC-011 passed). The run infrastructure (eviction, memory watchdog, launcher, remote run tool with per-host lock and pre-flight hash check, result schema and checker) works on all three hosts (ACC-005, ACC-006, ACC-009, ACC-015 passed; ACC-013 passed for the trivial benchmark, the M7 part follows in Phase 150). All 24 datasets exist on nxt, jsys0 and jsys1 (95 146 files, 22 439 133 603 bytes, 79 064 570 lines per host), every dataset check passes on every host, and the cross-host hash check passes; the full hash files and `results/shared/datasets.json` are recorded (ACC-002, ACC-010 passed). Next: the intermediate pull request into `dev` is being opened for the owner's review and merge (Task 140.120, ACC-014); Phase 150 follows after the merge.
 
 ### Blockers
 
@@ -278,6 +278,16 @@ spike/perf/
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-13 16:36:00.000+01:00 - Phase 140 Tasks 140.100, 140.105, 140.110 done: datasets on all hosts, cross-host hash check
+
+Task 140.100: all 24 datasets generated into the data directory root (README section 2) on nxt, jsys0 and jsys1 with `remote_run.py exec --commit 2f482ed` (checkout of the committed code, per-host lock held), one `spike-generator generate --size/--ratio/--chars` process per dataset in ascending size order, timed with `/usr/bin/time`. Generation wall time for all 24: nxt 261 s, jsys0 169 s, jsys1 184 s; per dataset at s12m 36.8 to 40.0 s (nxt), 24.0 to 25.0 s (jsys0), 23.6 to 30.1 s (jsys1); peak RSS 1.4 to 2.0 GiB at s12m, below 0.25 GiB up to s1m. Per host: 95 146 files, 22 439 133 603 bytes (22.4 GB, about 22 GB on disk), 79 064 570 lines; bytes and lines read from disk equal `manifest.json` for every file of every dataset on every host. Free space afterwards: nxt 161 GB, jsys0 1.2 TB, jsys1 `/work` 77 GB (root disk untouched).
+
+Task 140.105 (README section 15 rule (c)): reported to the owner after nxt, before the other hosts: 261 s against the projected about 5 minutes, 22.4 GB against the estimated about 22 GB (Design Notes, Resources); dataset generation is not part of the section 15 host-run tables, so their projections (nxt about 200 h, jsys0 and jsys1 about 100 h each) are unchanged; projection for jsys0 and jsys1 of 5 to 8 minutes each, met (169 s and 184 s).
+
+Checks on every host (all pass, wall times nxt / jsys0 / jsys1): `check_dataset.py` on the 12 s10k and s100k datasets (33 / 21 / 18 s); `check_validity.py` with every line on the 12 s10k and s100k datasets (71 / 62 / 45 s; 32 fixture cases each, both schema copies, `jsonschema` 4.26.0, 0 errors); `check_validity.py --sample 100000` on the 6 s1m and 6 s12m datasets (183 / 119 / 87 s; 0 errors; ACC-010); `check_dataset.py` on the 6 s1m datasets (235 / 170 / 146 s, peak 1.4 GiB) and, one dataset at a time, on the 6 s12m datasets (506 to 597 s / 357 to 379 s / 308 to 370 s per dataset, about 55 / 37 / 33 min in total, peak 14.2 to 16.2 GiB; each includes the width check against the other width).
+
+Task 140.110: `remote_run.py hashes --commit 2f482ed` recomputed the XXH3-64 of every dataset file on each host under its lock (8.3 / 5.7 / 6.9 s) and compared them: PASS, 3 hosts, 24 datasets, 95 146 files, 0 problems; the three hash files are byte-identical (SHA-256 `48554c9c...`). With the two generator runs at s10k and s100k of Phase 120, ACC-002 is met: s1m and s12m were generated by three independent runs with identical hashes. New result files: `spike/perf/results/shared/hashes/{nxt,jsys0,jsys1}.json` (README 6.7, 4 797 697 bytes each) and `spike/perf/results/shared/datasets.json` (21.8 KB: per dataset and host the file count, bytes, line count, shard counts, shard bytes and lines, a dataset digest, generation wall time, peak RSS and disk use; the hash check verdict; totals per host), for `RESULTS.md` in Phase 160. `check_results.py spike/perf/results/shared` still passes (6 files, 185 records, 0 problems). No code changed. Cleanup: the old test datasets `p120/` on nxt, the Phase 100 `scratch/` on jsys0 and jsys1, all checkouts (`remote_run.py clean`) and the temporary files were removed; each data directory holds the 24 datasets (22 GB), `cache/`, `venv/`, `tmp/`, `bench.lock` and an empty `repo.git`. Also restored the heading of the Phase 120 Updates entry, which an earlier edit had merged into the end of the Phase 130 entry (text otherwise unchanged).
 
 #### 2026-12-13 15:13:00.000+01:00 - README changes approved by the owner applied; generator and checks adapted
 
@@ -293,7 +303,9 @@ New in `spike/perf/scripts/` (stdlib Python, run with the pinned CPython 3.14.11
 - ACC-006: `remote_run.py run --batch batches/m0-trivial.json` for `nxt`, `nxt-w8`, `jsys0`, `jsys1` (s10k-r5-c3, cold and warm, 20 `ok` records each): commit shipped without GitHub, `GRAPHMGR_SPIKE_DATA` passed, version check passed, lock held (a concurrent `exec --lock-wait 0` got exit 75; an `nxt-w8` run waited for the `nxt` batch), pre-flight hash check run and passed on the first run of each host (s10k datasets plus s100k-r5-c3 generated on all three hosts: 7 datasets, 24 624 files, identical XXH3-64; a changed byte and a doctored hash file both fail the check and block the batch), results collected on nxt.
 - ACC-013 (trivial benchmark part): `check_results.py spike/perf/results/shared`: 6 files, 185 records, 0 problems; a negative file with 8 broken records gives 17 problems (unit, null value, key order, vocabulary, host, missing key, run at s12m, duplicate cell).
 
-Result files committed under `spike/perf/results/shared/<host-run>/` (M0, not in the matrix, about 150 KB); job logs (`logs/`, `*.log`) stay local (ignored by `.gitignore`). Scratch datasets and test checkouts were removed from all hosts; each data directory keeps `bench.lock` and an empty `repo.git`.: generator, schemas, lists, visited counts, shared SQL
+Result files committed under `spike/perf/results/shared/<host-run>/` (M0, not in the matrix, about 150 KB); job logs (`logs/`, `*.log`) stay local (ignored by `.gitignore`). Scratch datasets and test checkouts were removed from all hosts; each data directory keeps `bench.lock` and an empty `repo.git`.
+
+#### 2026-12-13 14:18:00.000+01:00 - Phase 120 done: generator, schemas, lists, visited counts, shared SQL
 
 Generator `spike/perf/generator/` (`spike-generator generate --data <dir> --size/--ratio/--chars | --all`, README section 7): builds with the pinned SDK in locked mode, 0 warnings, no packages. It writes every file of README section 6 into `<dataset>.partial/` and renames it when complete. Determinism: all 12 s10k and s100k datasets (3 ratios, 2 widths; 42 358 files) generated twice, and again after a clean rebuild, plus once through `--all` (model shared by both widths): SHA-256 of every file identical in all runs. Checks (new, in `spike/perf/scripts/`, run with the pinned CPython 3.14.11 environment): `check_dataset.py` (Task 120.130: file set, manifest, ASCII and line endings, canonical encoding and key order of every line, ids, sharding and sorting, counts per type against the formula and `counts.json`, edge rules, line sizes, start lists and BFS visited counts recomputed independently, write lists, samples, fixture format, identical content of both widths) passes for all 12 datasets; `check_validity.py` (ACC-010, `jsonschema` 4.26.0, both schema copies, every line; schema keyword and portable-regex audit; 32 fixture cases with 14 valid controls) passes for all 12; its seeded sample mode was tested at s100k, s1m and s12m. `spike/perf/sql/` (README.md with the build procedure, 18 SQL files; hop queries with `WITH RECURSIVE`, no JSON functions) passes `check_sql.py` (Python `sqlite3` 3.55.0, also on 3.14.11t) and `spike-bench check-sql` (Microsoft.Data.Sqlite 3.54.0; new file `dotnet/SqlCheck.cs`, no package or project change) for all 6 s10k datasets: build of `:memory:` and file databases, row counts, every visited count of `expected/visited.jsonl` in both databases, all rows serialized back byte-identical, 500 M6w updates read back byte-identical, M6c reconcile with 10 changed shards. Measured on nxt: line bytes (mean) email about 387, document 380, person 293, thread 257, tag 211, folder 217, edges 272; s100k about 1 s per dataset and 75 MiB; s1m about 4 s and 195 MiB, 0.28 to 0.29 GB; s12m (one throwaway run each of r3 and r10 at width 3, deleted afterwards) about 37 s and 1.6 GiB peak, 3.35 to 3.49 GB, 100 000-line sample valid. Projection for Task 140.105: all 24 datasets in about 5 minutes per host (nxt), about 22 GB.
 
@@ -324,6 +336,16 @@ Plan drafted from the 2026-12-13 design discussion and planning session (decisio
 ### Decisions Made
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-13 18:49:00.000+01:00 - Owner decision: full hash files are committed
+
+The owner decided on 2026-12-13 (relayed by the orchestrator): the full hash files `spike/perf/results/shared/hashes/<host>.json` (one per host, about 4.8 MB each) are committed, as README section 6.7 specifies, together with `results/shared/datasets.json`.
+
+#### 2026-12-13 16:36:00.000+01:00 - Phase 140 decisions: generation, checks and dataset result files
+
+- Generation: one generator process per dataset (not `--all`), so that wall time and peak RSS are recorded per dataset; the model of a size and ratio is therefore built once per width (about 7 s extra per s12m pair). The data is identical either way (cross-host hash check).
+- `check_dataset.py` also runs on all s1m and s12m datasets on every host (orchestrator decision after the Task 140.105 summary: about 9 minutes and up to 16 GiB per s12m dataset on nxt); on jsys0 the checks run one at a time because of the other users.
+- Dataset result files (orchestrator decision): the full per-file hashes are written as README 6.7 specifies (`results/shared/hashes/<host>.json`, about 4.8 MB each); whether they are committed is decided by the owner in the review of Task 140.120. The small, machine-readable summary `results/shared/datasets.json` feeds `RESULTS.md` (Phase 160); its per-dataset `digest` is the XXH3-64 over the sorted lines `<dataset>/<path> <xxh3-64>\n` of the host's hash file, so a dataset can be compared without the full files. File counts, bytes and lines come from reading every file on each host and are checked against `manifest.json` (the files not listed there are `manifest.json` itself).
 
 #### 2026-12-13 15:13:00.000+01:00 - Owner decisions on README sections 6.3, 4.5, 8 and 9.7
 
