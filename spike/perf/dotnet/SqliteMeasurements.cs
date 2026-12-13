@@ -1,6 +1,6 @@
 // SQLite measurements of the C# spike with Microsoft.Data.Sqlite (FEAT feat-1-spike-cs REQ-008, REQ-009,
-// Tasks 140.110, 140.120; spike/perf/README.md sections 8, 9.4, 10, 12.2, 13). Phase 145 adds M6d, M6w, M6c, M6c-o
-// and prep-cache here, on the reusable layer of Sqlite.cs.
+// Tasks 140.110, 140.120; spike/perf/README.md sections 8, 9.4, 10, 12.2, 13): M6. M6d, M6w, M6c, M6c-o and
+// prep-cache are in SqliteModels.cs; both use the reusable layer of Sqlite.cs.
 internal static class SqliteMeasurements
 {
     /// <summary>M6 in <c>sqlite-mem</c> and <c>sqlite-file</c> (README 10): setup load from <c>data_dir</c>, ready,

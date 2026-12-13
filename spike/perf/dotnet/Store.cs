@@ -448,6 +448,115 @@ internal sealed class Store
         });
     }
 
+    /// <summary>A store from shards that are already parsed (M6c-o: the rows of the cache, README 10), in
+    /// known-shard-list order (node shards, then edge shards, file-name order); the indexes are built single-threaded
+    /// as in a setup load.</summary>
+    /// <exception cref="CheckFailedException">An id is duplicated or an edge end is not a node.</exception>
+    public static Store FromShards(int shardChars, Shard[] shards) => Index(shardChars, shards, parallel: null);
+
+    /// <summary>The M4b reload of one shard (README 10 M4b; also M4c and M6c-o): reads and parses the shard file of
+    /// <paramref name="dataDir"/>, removes the shard's old entities and their adjacency from all indexes and inserts
+    /// the new ones. Single-threaded.</summary>
+    /// <exception cref="CheckFailedException">The file does not parse, or the new entities break the store
+    /// (duplicate id, an edge end that is not a node, a removed node that still has edges).</exception>
+    public void ReloadShard(string dataDir, Shard shard)
+    {
+        byte[] data = File.ReadAllBytes(Path.Combine(dataDir, shard.RelativePath));
+        ReplaceEntities(shard, ShardParser.Parse(data, shard.Kind, shard.RelativePath));
+    }
+
+    /// <summary>Replaces the entities of <paramref name="shard"/> by <paramref name="fresh"/> in every index.
+    /// Node shard: a new node with the id of an old node takes over the old node's adjacency lists (the edges live
+    /// in edge shards); an old node without successor must have no edges. Edge shard: the old edges are removed from
+    /// the adjacency lists of their ends (one pass per affected list, keeping the order of the other edges), the new
+    /// edges are appended to the lists of their ends.</summary>
+    public void ReplaceEntities(Shard shard, Entity[] fresh)
+    {
+        Entity[] old = shard.Entities;
+        if (shard.Kind == EntityKind.Node)
+        {
+            foreach (Entity e in fresh)
+            {
+                if (ById.TryGetValue(e.Id, out Entity? prev) && prev is Node before && !ReferenceEquals(before, e))
+                {
+                    var after = (Node)e;
+                    after.Out = before.Out;
+                    after.In = before.In;
+                    before.Out = default;
+                    before.In = default;
+                }
+            }
+            foreach (Entity e in old)
+            {
+                var node = (Node)e;
+                if (node.Out.Count + node.In.Count > 0)
+                {
+                    throw new CheckFailedException(
+                        $"reload: {shard.RelativePath}: node {node.Id} was removed but still has edges");
+                }
+                Remove(e);
+            }
+            foreach (Entity e in fresh)
+            {
+                Add(e, shard);
+            }
+            NodeCount += fresh.Length - old.Length;
+        }
+        else
+        {
+            var removed = new HashSet<Edge>(old.Length, ReferenceEqualityComparer.Instance);
+            var sources = new HashSet<Node>(ReferenceEqualityComparer.Instance);
+            var targets = new HashSet<Node>(ReferenceEqualityComparer.Instance);
+            foreach (Entity e in old)
+            {
+                var edge = (Edge)e;
+                removed.Add(edge);
+                sources.Add(End(ById, edge, edge.Src, "src"));
+                targets.Add(End(ById, edge, edge.Dst, "dst"));
+                Remove(e);
+            }
+            foreach (Node node in sources)
+            {
+                node.Out.RemoveAll(removed.Contains);
+            }
+            foreach (Node node in targets)
+            {
+                node.In.RemoveAll(removed.Contains);
+            }
+            foreach (Entity e in fresh)
+            {
+                var edge = (Edge)e;
+                Node src = End(ById, edge, edge.Src, "src");
+                Node dst = End(ById, edge, edge.Dst, "dst");
+                Add(e, shard);
+                src.Out.Add(edge);
+                dst.In.Add(edge);
+            }
+            EdgeCount += fresh.Length - old.Length;
+        }
+        shard.Entities = fresh;
+    }
+
+    private void Remove(Entity e)
+    {
+        ById.Remove(e.Id);
+        ByType[e.Type].Remove(e);
+    }
+
+    private void Add(Entity e, Shard shard)
+    {
+        if (!ById.TryAdd(e.Id, e))
+        {
+            throw new CheckFailedException($"reload: duplicate id {e.Id} in {shard.RelativePath}");
+        }
+        if (!ByType.TryGetValue(e.Type, out HashSet<Entity>? set))
+        {
+            set = new HashSet<Entity>(EntityIdComparer.Instance);
+            ByType[e.Type] = set;
+        }
+        set.Add(e);
+    }
+
     private static int Partition(Guid id, int p) => (int)((uint)id.GetHashCode() % (uint)p);
 
     /// <summary>A loop over <c>0 .. count - 1</c>: sequential without options, else <see cref="RunParallel"/>.</summary>

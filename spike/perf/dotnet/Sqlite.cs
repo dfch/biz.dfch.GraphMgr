@@ -297,6 +297,194 @@ internal sealed class SqliteBuilder : IDisposable
     }
 }
 
+/// <summary>The build procedure with rows parsed from the JSONL files (M6d, M6w setup, prep-cache; sql/README.md
+/// "Build procedure", scripts/check_sql.py <c>build</c>).</summary>
+internal static class FileBuilder
+{
+    /// <summary>Opens <paramref name="target"/> and runs the whole build procedure: every shard of the known shard
+    /// file list of <paramref name="dataDir"/> (node shards, then edge shards, file-name order) is read, parsed with
+    /// <see cref="ShardParser"/> and inserted line by line; its <c>shard</c> row gets the exact <c>stat</c> of the
+    /// file. Ends after the index creation.</summary>
+    /// <param name="firstOpenNs">The clock read before opening the first shard file (README 12.2 M6d
+    /// <c>load_phase</c>).</param>
+    public static SqliteDb Build(string dataDir, int shardChars, string target, SqlDefinitions sql,
+        out long firstOpenNs)
+    {
+        var list = Store.ListShards(dataDir, shardChars);
+        SqliteDb db = SqliteDb.Open(target, sql);
+        try
+        {
+            using (var builder = new SqliteBuilder(db))
+            {
+                firstOpenNs = System.Diagnostics.Stopwatch.GetTimestamp();
+                foreach (var (kind, prefix) in list)
+                {
+                    string relative = Store.RelativePath(kind, prefix);
+                    string path = Path.Combine(dataDir, relative);
+                    foreach (Entity entity in ShardParser.Parse(File.ReadAllBytes(path), kind, relative))
+                    {
+                        builder.Insert(entity, relative);
+                    }
+                    builder.InsertShard(relative, Posix.Stat(Posix.Utf8Z(path)));
+                }
+                builder.Finish();
+            }
+            return db;
+        }
+        catch
+        {
+            db.Dispose();
+            throw;
+        }
+    }
+}
+
+/// <summary>Row counts of a database against <c>expected/counts.json</c> (README 9.4, as scripts/check_sql.py
+/// <c>counts</c>): <c>node</c>, <c>edge</c> and <c>shard</c> rows. Untimed; the count queries are check queries, not
+/// shared SQL of a measured step.</summary>
+internal static class SqlCountCheck
+{
+    /// <exception cref="CheckFailedException">A count differs (reason <c>count check: ...</c>).</exception>
+    public static void Run(SqliteDb db, string datasetDir)
+    {
+        using var doc = System.Text.Json.JsonDocument.Parse(
+            File.ReadAllBytes(Path.Combine(datasetDir, "expected", "counts.json")));
+        var c = doc.RootElement;
+        long[] expected =
+        [
+            c.GetProperty("nodes").GetInt64(), c.GetProperty("edges").GetInt64(),
+            c.GetProperty("node_shards").GetInt64() + c.GetProperty("edge_shards").GetInt64(),
+        ];
+        string[] tables = ["node", "edge", "shard"];
+        var problems = new List<string>();
+        for (int i = 0; i < tables.Length; i++)
+        {
+            using SqliteCommand cmd = db.Connection.CreateCommand();
+            cmd.CommandText = $"select count(*) from {tables[i]}";
+            long actual = (long)cmd.ExecuteScalar()!;
+            if (actual != expected[i])
+            {
+                problems.Add($"{tables[i]} rows {actual} != expected {expected[i]}");
+            }
+        }
+        if (problems.Count > 0)
+        {
+            throw new CheckFailedException($"count check: {string.Join("; ", problems)}");
+        }
+    }
+}
+
+/// <summary>Reads rows of <c>select_shard_*.sql</c> (M6w read-back) and <c>select_all_*.sql</c> (M6c-o) into
+/// entities, so the canonical serializer and the store take them as parsed lines. The column ordinals are resolved by
+/// name once per command.</summary>
+internal sealed class RowReader
+{
+    private readonly EntityKind kind;
+    private int[]? ordinals;
+
+    public RowReader(EntityKind kind)
+    {
+        this.kind = kind;
+    }
+
+    private static readonly string[] NodeColumns =
+        ["id", "type", "schema_version", "created", "updated", "name", "description", "ref", "attrs"];
+
+    private static readonly string[] EdgeColumns =
+        ["id", "type", "src", "dst", "directed", "schema_version", "created", "updated", "attrs"];
+
+    /// <summary>The entity of the current row.</summary>
+    public Entity Read(SqliteDataReader r)
+    {
+        string[] columns = kind == EntityKind.Node ? NodeColumns : EdgeColumns;
+        int[] o = ordinals ??= [.. columns.Select(r.GetOrdinal)];
+        if (kind == EntityKind.Node)
+        {
+            return new Node
+            {
+                Id = ParseGuid(r.GetString(o[0])),
+                Type = string.Intern(r.GetString(o[1])),
+                SchemaVersion = r.GetInt32(o[2]),
+                Created = Time(r.GetString(o[3])),
+                Updated = Time(r.GetString(o[4])),
+                Name = r.GetString(o[5]),
+                Description = r.IsDBNull(o[6]) ? null : r.GetString(o[6]),
+                Ref = r.IsDBNull(o[7]) ? null : r.GetString(o[7]),
+                Attrs = AttrsOf(r.GetString(o[8])),
+            };
+        }
+        return new Edge
+        {
+            Id = ParseGuid(r.GetString(o[0])),
+            Type = string.Intern(r.GetString(o[1])),
+            Src = ParseGuid(r.GetString(o[2])),
+            Dst = ParseGuid(r.GetString(o[3])),
+            Directed = r.GetInt64(o[4]) != 0,
+            SchemaVersion = r.GetInt32(o[5]),
+            Created = Time(r.GetString(o[6])),
+            Updated = Time(r.GetString(o[7])),
+            Attrs = AttrsOf(r.GetString(o[8])),
+        };
+    }
+
+    private static Guid ParseGuid(string text) =>
+        Guid.TryParseExact(text, "D", out Guid id) ? id : throw new CheckFailedException($"row: invalid id '{text}'");
+
+    private static Timestamp Time(string text)
+    {
+        Span<byte> utf8 = stackalloc byte[Timestamp.Length];
+        return text.Length == Timestamp.Length && Encoding.ASCII.GetBytes(text, utf8) == Timestamp.Length
+            ? Timestamp.FromUtf8(utf8)
+            : throw new CheckFailedException($"row: invalid timestamp '{text}'");
+    }
+
+    // The attrs column holds the canonical JSON text of the object (README 5), the same bytes as in the line.
+    private static byte[] AttrsOf(string text) => text == "{}" ? Attrs.Empty : Encoding.UTF8.GetBytes(text);
+}
+
+/// <summary>The stat sweep of M6c and M6c-o (sql/README.md "M6c and M6c-o" step 2, scripts/check_sql.py <c>m6c</c>):
+/// <c>select_shards.sql</c> gives the recorded <c>(path, size, mtime_ns)</c>; every shard file of the known shard
+/// file list of <c>data_dir</c> (directory listing) is changed when its exact <c>stat</c> (<c>st_size</c>,
+/// <c>st_mtime_ns</c>, REQ-006) differs from the recorded values.</summary>
+internal static class StatSweep
+{
+    /// <returns>The changed shards in known-shard-list order, with the <c>stat</c> taken by the sweep.</returns>
+    /// <exception cref="CheckFailedException">A shard file has no recorded row, or a recorded shard has no file.</exception>
+    public static List<(string Path, FileStat Stat)> Changed(SqliteDb db, string dataDir, int shardChars)
+    {
+        var recorded = new Dictionary<string, FileStat>(StringComparer.Ordinal);
+        using (SqliteCommand cmd = db.Prepare("select_shards.sql"))
+        using (SqliteDataReader r = cmd.ExecuteReader())
+        {
+            while (r.Read())
+            {
+                recorded[r.GetString(0)] = new FileStat(r.GetInt64(1), r.GetInt64(2));
+            }
+        }
+        var changed = new List<(string, FileStat)>();
+        var files = Store.ListShards(dataDir, shardChars);
+        foreach (var (kind, prefix) in files)
+        {
+            string relative = Store.RelativePath(kind, prefix);
+            FileStat stat = Posix.Stat(Posix.Utf8Z(Path.Combine(dataDir, relative)));
+            if (!recorded.TryGetValue(relative, out FileStat known))
+            {
+                throw new CheckFailedException($"stat sweep: {relative} has no row in table shard");
+            }
+            if (stat != known)
+            {
+                changed.Add((relative, stat));
+            }
+        }
+        if (files.Count != recorded.Count)
+        {
+            throw new CheckFailedException(
+                $"stat sweep: table shard has {recorded.Count} rows, data_dir has {files.Count} shard files");
+        }
+        return changed;
+    }
+}
+
 /// <summary>The M5 queries in SQL (<c>query_neighbours.sql</c>, <c>query_hop2.sql</c>, <c>query_hop3.sql</c>), prepared
 /// once on one connection, in the order of <see cref="QueryWorkload.Names"/>.</summary>
 internal sealed class SqlQueries : IDisposable

@@ -43,23 +43,23 @@ internal static class Measurements
 {
     public const string PrepCache = "prep-cache";
 
-    /// <summary>Every job measurement of the C# spike; <c>null</c>: not implemented yet (later phases plug in here).
-    /// M2 has no job of its own: the M1 warm job writes the M2 records (README 10).</summary>
+    /// <summary>Every job measurement of the C# spike; <c>null</c>: not implemented. M2 has no job of its own: the M1
+    /// warm job writes the M2 records (README 10).</summary>
     public static readonly IReadOnlyDictionary<string, Measurement?> All = new Dictionary<string, Measurement?>
     {
         ["M1"] = LoadMeasurements.M1,
         ["M1b"] = ValidationMeasurements.M1b,
         ["M3"] = ChangeMeasurements.M3,
         ["M4"] = ChangeMeasurements.M4,
-        ["M4b"] = null,
-        ["M4c"] = null,
+        ["M4b"] = ReactionMeasurements.M4b,
+        ["M4c"] = ReactionMeasurements.M4c,
         ["M5"] = TraversalMeasurements.M5,
         ["M6"] = SqliteMeasurements.M6,
-        ["M6d"] = null,
-        ["M6w"] = null,
-        ["M6c"] = null,
-        ["M6c-o"] = null,
-        [PrepCache] = null,
+        ["M6d"] = SqliteModelMeasurements.M6d,
+        ["M6w"] = SqliteModelMeasurements.M6w,
+        ["M6c"] = SqliteModelMeasurements.M6c,
+        ["M6c-o"] = SqliteModelMeasurements.M6cO,
+        [PrepCache] = SqliteModelMeasurements.PrepCache,
     };
 }
 
@@ -105,6 +105,11 @@ internal static class RunCommand
         catch (CheckFailedException e)
         {
             records.Failed(e.Metric, e.Message);
+            if (job.Measurement == "M1" && job.Series.Cache == "warm" && e.Metric == "run")
+            {
+                // README 10, 12.2: the M1 warm job also measures M2; its failure covers the M2 cells of the job too.
+                records.Failed("run", e.Message, measurement: "M2");
+            }
         }
         catch (Exception e)
         {

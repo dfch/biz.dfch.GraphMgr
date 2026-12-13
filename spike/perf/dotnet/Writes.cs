@@ -1,6 +1,6 @@
 // The write path of the C# spike (FEAT feat-1-spike-cs REQ-005, REQ-009; spike/perf/README.md sections 6.4, 9.4,
 // 9.5, 10 M3): write lists, applying one entry to the in-memory store and its shard file, and the write checks.
-// Used by M3 (Task 130.110) and reused by M4c and M6w (Phase 145):
+// Used by M3 (Task 130.110) and reused by M4b, M4c and M6w (Phase 145):
 //   WriteEntry.ReadList   reads writes/<list>.jsonl of the dataset (untimed)
 //   ShardWriter.Check     the "old" check before every applied change (untimed), returns the entity and its shard
 //   ShardWriter.Apply     the timed M3 operation: set updated, serialize the shard, write <shard>.tmp, rename
@@ -73,12 +73,13 @@ internal sealed class ShardWriter : IDisposable
     private readonly Dictionary<string, (string Path, string Temp, byte[] DirUtf8Z)> paths =
         new(StringComparer.Ordinal);
 
-    /// <param name="store">The store loaded from <paramref name="dataDir"/>.</param>
+    /// <param name="store">The store loaded from <paramref name="dataDir"/>; <c>null</c> where no store exists (M6w
+    /// writes bytes serialized from SQLite rows and checks <c>old</c> in SQLite).</param>
     /// <param name="dataDir">A run copy (README 9.5), never the dataset directory.</param>
     /// <param name="datasetDir">The dataset directory, only to refuse writing into it.</param>
     /// <param name="fsync">With fsync: <c>fsync</c> the temporary file, rename, <c>fsync</c> the directory.</param>
     /// <exception cref="CheckFailedException"><paramref name="dataDir"/> is the dataset directory.</exception>
-    public ShardWriter(Store store, string dataDir, string datasetDir, bool fsync)
+    public ShardWriter(Store? store, string dataDir, string datasetDir, bool fsync)
     {
         if (Posix.SameFile(dataDir, datasetDir))
         {
@@ -89,7 +90,7 @@ internal sealed class ShardWriter : IDisposable
         Fsync = fsync;
     }
 
-    public Store Store { get; }
+    public Store? Store { get; }
 
     public string DataDir { get; }
 
@@ -101,13 +102,14 @@ internal sealed class ShardWriter : IDisposable
     /// <exception cref="CheckFailedException">Reason <c>old check: ...</c>.</exception>
     public (Entity Entity, Shard Shard) Check(WriteEntry entry, string list)
     {
+        Store store = Store ?? throw new InvalidOperationException("ShardWriter.Check needs a store");
         string where = $"old check: {list} seq {entry.Seq}: {entry.KindName} {entry.IdText}";
-        if (!Store.ById.TryGetValue(entry.Id, out Entity? entity) || entity.Kind != entry.Kind)
+        if (!store.ById.TryGetValue(entry.Id, out Entity? entity) || entity.Kind != entry.Kind)
         {
             throw new CheckFailedException($"{where}: no such {entry.KindName} in the store");
         }
-        string shardPath = Store.RelativePath(entry.Kind, Store.Prefix(entry.Id));
-        if (shardPath != entry.Shard || !Store.ShardsByPath.TryGetValue(shardPath, out Shard? shard))
+        string shardPath = Store.RelativePath(entry.Kind, store.Prefix(entry.Id));
+        if (shardPath != entry.Shard || !store.ShardsByPath.TryGetValue(shardPath, out Shard? shard))
         {
             throw new CheckFailedException($"{where}: shard {entry.Shard} is not the entity's shard {shardPath}");
         }
