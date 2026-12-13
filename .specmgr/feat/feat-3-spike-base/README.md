@@ -2,9 +2,9 @@
 classification: null
 created: '2026-12-13T11:59:05.661+01:00'
 id: feat-3-spike-base
-status: progress
+status: review
 type: feat
-updated: '2026-12-13T20:14:13.612+01:00'
+updated: '2026-12-13T20:22:34.094+01:00'
 version: 1.0.0
 ---
 
@@ -75,7 +75,7 @@ A performance spike measures this design in C# (FEAT feat-1-spike-cs, issue #1) 
 - [ ] ACC-008: `results/shared/RESULTS.md` contains the dataset table, the environment table, the hash check result and the M7 tables with a T7 verdict per host run, ratio and shard width, and the owner has reviewed it.
 - [x] ACC-009: After `fdatasync` and eviction, the cached share of a dataset is below 1 % on every host (REQ-009).
 - [x] ACC-010: Every line of the s10k and s100k datasets, and a seeded sample of 100 000 lines of every s1m and s12m dataset, is valid against its schema (both copies) with the reference validator `jsonschema`; every fixture line gets its expected verdict.
-- [ ] ACC-011: `spike/perf/sql/` exists and runs without errors against s10k in both Microsoft.Data.Sqlite and Python `sqlite3`; the M5 queries in SQL return the counts of `expected/visited.jsonl`.
+- [x] ACC-011: `spike/perf/sql/` exists and runs without errors against s10k in both Microsoft.Data.Sqlite and Python `sqlite3`; the M5 queries in SQL return the counts of `expected/visited.jsonl`.
 - [x] ACC-012: Both project skeletons build or install on all three hosts with identical lock files; the 3.14t exclusions and the lock mechanism used are documented.
 - [x] ACC-013: The result checker validates the records of the trivial benchmark (ACC-006) and of M7.
 - [x] ACC-014: The intermediate pull request (Task 140.120) is merged into `dev`.
@@ -261,14 +261,14 @@ spike/perf/
 
 #### Phase 160: Report
 
-- [ ] Task 160.100: Repeat the cross-host hash check (REQ-017); write `results/shared/RESULTS.md` (REQ-012).
+- [x] Task 160.100: Repeat the cross-host hash check (REQ-017); write `results/shared/RESULTS.md` (REQ-012).
 - [ ] Task 160.110: Owner review of RESULTS.md; open the final pull request into `dev` and merge after approval (ACC-016).
 
 ## Progress
 
 ### Current Status
 
-**As of 2026-12-13**: Phases 100 (Preparation and Hosts), 110 (Specification), 120 (Generator) and 130 (Run Infrastructure) and Tasks 140.100 to 140.110 are done. The pinned toolchains, locked skeletons and environment capture exist on all three hosts; `spike/perf/README.md` is approved, with the owner's changes of 2026-12-13 applied (ACC-001). The generator, schemas, fixtures, lists, reference visited counts and `spike/perf/sql/` exist and pass their checks (ACC-003, ACC-011 passed). The run infrastructure (eviction, memory watchdog, launcher, remote run tool with per-host lock and pre-flight hash check, result schema and checker) works on all three hosts (ACC-005, ACC-006, ACC-009, ACC-015 passed; ACC-013 passed for the trivial benchmark, the M7 part follows in Phase 150). All 24 datasets exist on nxt, jsys0 and jsys1 (95 146 files, 22 439 133 603 bytes, 79 064 570 lines per host), every dataset check passes on every host, and the cross-host hash check passes; the full hash files and `results/shared/datasets.json` are recorded (ACC-002, ACC-010 passed). The intermediate pull request PR #5 is merged into `dev` (Task 140.120; ACC-004, ACC-012, ACC-014 met). Phase 150 (Git Benchmark, M7) is done: `scripts/git_bench.py` and the M7 batch passed the s10k test (Task 150.100); the owner approved the size-delta interpretation, and README sections 10 and 12.2 were updated (Decisions Made, 2026-12-13 19:15); M7 ran at commit 90ea41b on all four host runs with 444 `ok` records each, complete against the section 13 matrix, and every T7 input passes (Tasks 150.105, 150.110; ACC-007, ACC-013 met). Next: Phase 160 (repeat the cross-host hash check, `RESULTS.md`, final pull request).
+**As of 2026-12-13**: Phases 100 (Preparation and Hosts), 110 (Specification), 120 (Generator) and 130 (Run Infrastructure) and Tasks 140.100 to 140.110 are done. The pinned toolchains, locked skeletons and environment capture exist on all three hosts; `spike/perf/README.md` is approved, with the owner's changes of 2026-12-13 applied (ACC-001). The generator, schemas, fixtures, lists, reference visited counts and `spike/perf/sql/` exist and pass their checks (ACC-003, ACC-011 passed). The run infrastructure (eviction, memory watchdog, launcher, remote run tool with per-host lock and pre-flight hash check, result schema and checker) works on all three hosts (ACC-005, ACC-006, ACC-009, ACC-015 passed; ACC-013 passed for the trivial benchmark, the M7 part follows in Phase 150). All 24 datasets exist on nxt, jsys0 and jsys1 (95 146 files, 22 439 133 603 bytes, 79 064 570 lines per host), every dataset check passes on every host, and the cross-host hash check passes; the full hash files and `results/shared/datasets.json` are recorded (ACC-002, ACC-010 passed). The intermediate pull request PR #5 is merged into `dev` (Task 140.120; ACC-004, ACC-012, ACC-014 met). Phase 150 (Git Benchmark, M7) is done: `scripts/git_bench.py` and the M7 batch passed the s10k test (Task 150.100); the owner approved the size-delta interpretation, and README sections 10 and 12.2 were updated (Decisions Made, 2026-12-13 19:15); M7 ran at commit 90ea41b on all four host runs with 444 `ok` records each, complete against the section 13 matrix, and every T7 input passes (Tasks 150.105, 150.110; ACC-007, ACC-013 met). Task 160.100 is done: the repeated cross-host hash check passes (commit 0947cd1), and `spike/perf/results/shared/RESULTS.md`, generated by `scripts/make_results.py` from the committed results, contains the dataset, environment and hash check tables, the M7 tables and a T7 verdict per host run, ratio and shard width (36 of 36 pass). ACC-008 is only partly met and stays unticked: RESULTS.md exists, but the owner review is still open. ACC-011 is ticked on the Phase 120 evidence (`check_sql.py` and `spike-bench check-sql` passed at s10k in both bindings, the M5 SQL counts match `expected/visited.jsonl`; the check was re-run after commit 2f482ed). All tasks except Task 160.110 are done. The final pull request into `dev` is being opened for the owner review of RESULTS.md (ACC-008) and the merge (ACC-016); ACC-008, ACC-016 and Task 160.110 stay open until then.
 
 ### Blockers
 
@@ -278,6 +278,12 @@ spike/perf/
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-13 20:21:00.000+01:00 - Task 160.100 done: hash check repeated, RESULTS.md written
+
+Cross-host hash check repeated before the final report (REQ-017): `remote_run.py hashes --commit 0947cd1ba18061095c90a530710f0341a286e651` on 2026-12-13 19:16 UTC recomputed the XXH3-64 of every dataset file on nxt, jsys0 and jsys1 under each host's lock (6.7 / 5.8 / 7.2 s) and compared them: PASS, 3 hosts, 24 datasets, 95 146 files, 22 439 133 603 bytes, 0 problems. The rewritten `results/shared/hashes/<host>.json` are byte-identical to the committed Phase 140 files (SHA-256 `48554c9c...`, no diff). The result is recorded in the new file `results/shared/hash-check-final.json`. Afterwards the checkouts were removed on all hosts (`remote_run.py clean`).
+
+New `spike/perf/scripts/make_results.py` (standard library only; `--check` exits 1 if the report is out of date) generates `spike/perf/results/shared/RESULTS.md` from `datasets.json`, `hash-check-final.json`, `results/env/<host>.json` and the M7 records (newest batch wins per cell, README 12.1). Sections: datasets (files, bytes, lines, shards, digest per dataset and host, totals, generation time and peak RSS); environments (CPU, RAM, OS, kernel, virtualization, mount and filesystem, pinned tools, NuGet and Python packages, lock file hashes, SQLite versions, overrides: none; M7 git settings per host run from the records); both hash checks; M7 per host run, ratio and shard width (initial steps and `baseline_bytes`; `status`, `add`, `commit` and `git_bytes_delta` for 1, 100 and 10 000 changes as min / median / max; `gc` and `gc_bytes` at s1m); T7 verdict per host run, ratio and shard width at s1m and s12m, on medians (add + commit as sum of medians, README 14), with margin as limit minus value and value divided by limit: 36 of 36 pass, largest value/limit 0.117 (`nxt-w8` s1m r10 c2, both parts; `nxt` s1m r10 c2, `add` + `commit`); the Task 150.105 runtime summary (batch span 0.40 to 0.56 h per host run against the 2.5 h estimate); limitations; sources (record files, `bench_commit` 90ea41b). No recommendations. Three T7 numbers were cross-checked by hand with `jq` against the jsonl records. Checks: `check_results.py spike/perf/results/shared` (10 files, 1 961 records, 0 problems); `uvx ruff check` and `uvx ruff format --check` with `--line-length 120` pass on `make_results.py`; `make_results.py --check` passes. Note: RESULTS.md computes the T7 values from the unrounded records; three values of the Phase 150 T7 table below differ by 1 ms through rounding (RESULTS.md: `nxt` s1m r10 c2 add + commit 1 169, not 1 170; `nxt` s1m r10 c3 add + commit 198, not 199; `nxt-w8` s1m r10 c2 status 233, not 234); RESULTS.md is authoritative.
 
 #### 2026-12-13 20:15:00.000+01:00 - Phase 150 done: M7 on all four host runs (Tasks 150.105, 150.110)
 
