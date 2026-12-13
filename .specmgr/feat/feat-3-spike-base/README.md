@@ -1,0 +1,316 @@
+---
+classification: null
+created: '2026-12-13T11:59:05.661+01:00'
+id: feat-3-spike-base
+status: planning
+type: feat
+updated: '2026-12-13T12:55:21.708+01:00'
+version: 1.0.0
+---
+
+# Feature: Perf Spike: Shared Base
+
+## Plan
+
+### Overview
+
+The GraphMgr storage design is being revised (design discussion 2026-12-13, not yet recorded as DEC): nodes and edges live in sharded JSONL files (`nodes/<prefix>.jsonl`, `edges/<prefix>.jsonl`, one entity per line, sorted by id), the graph is held in memory at runtime, every API write rewrites only the affected shard, and git commits happen only at stable states, made by the user, not by GraphMgr. This contradicts REQ d851888c-2f99-4f84-b0b9-f9de01b55c9b (one git commit per API write) and the "Planned architecture" section of AGENTS.md; both are handled by FEAT feat-4-spike-cmp.
+
+A performance spike measures this design in C# (FEAT feat-1-spike-cs, issue #1) and Python (FEAT feat-2-spike-py, issue #2); FEAT feat-4-spike-cmp (issue #4) compares both and answers the decisions D1 to D6 defined there (D6 as a feasibility check of the agreed git workflow). This feature provides everything both language spikes share, so that they measure identical bytes with the same protocol, on the same machines, with the same tool versions (each language uses its own libraries, including its own SQLite):
+
+- the data specification, the measurement catalogue, the measurement protocol, the result record format and the thresholds (`spike/perf/README.md`);
+- a deterministic data generator with JSON Schemas per type, invalid-line fixtures, query start lists, write lists, byte-identity sample lists and reference visited counts;
+- the shared SQL definitions for all SQLite measurements;
+- identical, pinned toolchains and locked project skeletons (C#, Python) on the three hosts nxt, jsys0 and jsys1;
+- the run infrastructure (launcher, page-cache eviction, memory watchdog, remote run with one benchmark per host at a time, environment capture, result checker);
+- the datasets on every host;
+- the language-independent git benchmark M7, which checks the feasibility of D6 and, with both shard widths at s1m, informs D3.
+
+### Requirements
+
+- REQ-001: `spike/perf/README.md` documents, so that each language spike can be implemented from it without reading another spike's code:
+  - the data specification (node and edge types, line format, fixed key order, type ratios per node-to-edge ratio, degree distribution, id scheme, seeds, sorting, file layout);
+  - the canonical encoding of a line: compact separators; the generated data contains only printable ASCII, so no character needs escaping except `"` and `\`, and any `\u` escape a writer emits uses lowercase hex; optional keys (`description`, `ref`) are left out, never written as `null`; integers without exponent; `\n` after every line including the last;
+  - the measurement catalogue with the exact definition of every measurement, including its parallelism and the rationale for measurements that run with 3-character shards only (entity order is identical at both widths, so the object store and a database built from it are identical);
+  - the rule that every repetition runs in a new process started by the launcher (REQ-020), and that T1 includes process start (runtime start, JIT or imports);
+  - the runtime settings every result must record (for C#: GC mode, concurrent GC, tiered compilation, TieredPGO, ReadyToRun, effective processor count; for Python: GC policy, multiprocessing start method);
+  - the measurement protocol, the cap and stop policy (REQ-018) and an expected runtime per host run, including the worst case of M1b;
+  - the host runs, the result record format (REQ-016) with the metric vocabulary, the `variant` and `lib` naming scheme (including optional and conditional variants such as `cpython-st-slots` and `cpython-st-json`), the `lang` values (`csharp`, `python`, `shared`) and the expected-record matrix used by the completeness check of FEAT feat-4-spike-cmp;
+  - the threshold table with the variant, model and measurement each threshold judges;
+  - how README.md, the naming scheme and the matrix change after the intermediate pull request: only by a pull request into `dev` with owner approval.
+- REQ-002: The generator produces datasets deterministically: ids and timestamps come from a seeded pseudo-random generator (never from `Guid.NewGuid()` or the clock), the seed is fixed in README.md, and the same seed, size, ratio and shard width give byte-identical files on every host. It generates every combination of the sizes s10k, s100k, s1m and s12m (total number of entities, fixed across ratios), the node-to-edge ratios 1:3, 1:5 and 1:10, and the shard widths 2 and 3 hex characters: 24 datasets per host.
+- REQ-003: The generator writes, per dataset, into the dataset directory:
+  - query start lists chosen deterministically (1000 node ids for neighbour queries, 500 person ids for 2-hop and 100 for 3-hop queries, evenly spaced over the sorted ids, plus the 10 persons with the highest degree in every list);
+  - a seeded write list for every measurement that writes (M3, M4b, M4c, M6w, M6c with 1, 10 and 100 changed shards, M7 with 1, 100 and 10 000 changes), each entry naming the entity, the changed field (`updated`) and the exact new value;
+  - the seeded list of shards used for the byte-identity sample (64 shards per s1m and s12m dataset);
+
+  so that every variant on every host queries, writes and checks the same entities with the same bytes.
+- REQ-004: The generator writes one JSON Schema per node type and per edge type, in a layout adapted from DEC 2c4a32c5-c9a7-4ad7-8740-53288b3ff15b (`schemas/<draft>/node/<type>.json`, `schemas/<draft>/edge/<type>.json`), in two copies that differ only in the `$schema` declaration (draft 7 and draft 2020-12). The schemas use only keywords that both drafts interpret identically (`type`, `properties`, `required`, `enum`, `pattern`, `additionalProperties`, `minLength`, `maximum`, and `items` only in its single-schema form); `pattern` uses only a portable regex subset (ASCII character classes and anchors; no lookaround, no `\d`, `\w` or `\s`). A fixture file of deliberately invalid lines (at least: wrong type, missing required field, invalid enum value, pattern violation, unknown property), each with its expected verdict, accompanies them.
+- REQ-005: On each host (nxt, jsys0, jsys1) the same pinned versions are used, installed in the user's home directory without administrator rights: the .NET 10 SDK via `dotnet-install.sh` into `~/.dotnet` (on nxt too, instead of the system SDK), pinned by `global.json` without roll-forward; a pinned uv version with CPython 3.14.x and free-threaded CPython 3.14.xt of identical versions; git 2.53.x (the system git where its version equals the pin, otherwise built from source in the home directory, which is expected on jsys0).
+- REQ-006: An environment capture writes `results/env/<host>.json` (CPU model and count, RAM, kernel, filesystem and mount options of the data directory, virtualization, every tool and package version, and the SQLite version of each language's binding). A run starts only if the versions match the pinned versions in `spike/perf/versions.json`; a deviation that cannot be removed is allowed only through a per-host override entry in that file, which names the reason and is copied into `env/<host>.json` and into every result of that host. The SQLite versions are recorded, not pinned: each language uses the SQLite of its own binding.
+- REQ-007: All spike working files live under the per-host data directory (`GRAPHMGR_SPIKE_DATA`): datasets, repository checkouts of the remote run tool, M7 repository copies, temporary files, and on jsys1 also the NuGet and uv caches. The data directory is `~/graphmgr-spike-data` on nxt and jsys0 and `/work/graphmgr-spike-data` on jsys1. Each host generates its own datasets; a cross-host check confirms that the XXH3-64 hash of every dataset file is identical on all hosts.
+- REQ-008: A memory watchdog guards every benchmark run without cgroups and without `ulimit`: every 100 ms it sums the proportional set size (PSS, from `/proc/<pid>/smaps_rollup`) of the benchmark's whole process tree and stops the tree when the sum exceeds the run's limit (the available memory at the start of the run minus 5 % of the host's total RAM); it also stops the tree when the system's available memory falls below 5 % of total RAM. The run records the limit, the PSS peak and the sampled RSS peak of the tree, and the sum of the kernel-tracked per-process peaks (`VmHWM`). A stopped run is recorded as a result with the size, the peaks and the reason, not as a failure of the spike. A run stopped within 5 % of its limit is rerun once before the stop counts as a finding.
+- REQ-009: A page-cache eviction tool prepares cold-cache measurements by evicting the data files only (runtimes and libraries stay cached, as after a normal restart): `fdatasync` and then `posix_fadvise(POSIX_FADV_DONTNEED)` on every data file, no root rights; it reports the cached share of the files before and after eviction (`mincore`).
+- REQ-010: A remote run tool checks out a given commit on a host (under the data directory), passes `GRAPHMGR_SPIKE_DATA`, and runs a given benchmark through the launcher (REQ-020) and the memory watchdog; it copies the result files back to `spike/perf/results/<lang>/<host-run>/` on nxt. Every measured run goes through this tool, on nxt too (`nxt` and `nxt-w8`). It holds a per-host lock, so that only one benchmark process runs per host at a time across all spike features (REQ-019), and it runs the cross-host hash check of the dataset as a pre-flight step before the first full run on a host (REQ-017).
+- REQ-011: M7 (git) is measured on every host run, for all three ratios, at s1m with both shard widths and at s12m with 3-character shards, in a temporary repository under the data directory; copies are created one at a time and deleted after use. The git configuration is pinned and recorded: `core.fsmonitor=false`, `core.untrackedCache=false`, `feature.manyFiles=false`, `core.preloadIndex=true` (`false` in `nxt-w8`, where additionally `index.threads=8` and `pack.threads=8`), `gc.auto=0`, `maintenance.auto=false`, `commit.gpgsign=false`, no hooks, fixed `user.name` and `user.email`. Steps: initial `add` plus `commit`; `git status` on a clean tree; then, each starting from the clean initial commit (`git reset --hard`, followed outside the timed region by `git reflog expire --expire=now --all` and `git gc --prune=now` to restore the size baseline), the 1, 100 and 10 000 changes of the write list, each followed by `git status`, `git add -A` and `git commit` (timed separately); the size of `.git` after each step relative to the baseline; `git gc` time and resulting size at s1m. Warm cache; 3 repetitions, with a fresh repository per repetition at s1m; at s12m the initial commit is measured once and the steps are repeated after reset.
+- REQ-012: Every measured value is written as a result record (REQ-016); `spike/perf/results/shared/RESULTS.md` reports the datasets (file counts, bytes, line counts per dataset and host), the environments, the cross-host hash check and M7 per host run, ratio and shard width, with a T7 verdict per host run, ratio and shard width.
+- REQ-013: `spike/perf/sql/` holds the shared SQL definitions used unchanged by both language spikes: schema, indexes, the build procedure (PRAGMAs, transaction size, prepared inserts, index creation after the bulk insert), the M5 queries in SQL (`WITH RECURSIVE`), and the statements for M6c (reconcile a cache with changed shards), M6c-o (read all rows of a cache file into the object store) and M6w (update one row, read back one shard). For M6d the host language parses the JSONL and inserts through the prepared statements; SQLite JSON functions are not used. Every M6 result records `sqlite_version()`.
+- REQ-014: The generator computes, with a simple single-threaded breadth-first search, the expected visited count for every start node and query, and writes it to `<dataset>/expected/visited.jsonl` (`start_id`, `query`, `visited`). Both language spikes check their M5 and M6 results against it.
+- REQ-015: This feature creates the locked project skeletons that the language spikes fill with code: `spike/perf/generator/` (C#), `spike/perf/dotnet/` with System.IO.Hashing, Microsoft.Data.Sqlite, JsonSchema.Net and NJsonSchema and a `packages.lock.json`, and `spike/perf/python/` with orjson, xxhash, jsonschema, fastjsonschema, jsonschema-rs, watchdog and inotify_simple, locked for CPython 3.14.x and 3.14.xt on all hosts (binary-only installs). Whether one `uv.lock` can separate 3.14t from 3.14 is checked first; if not, two locked projects are used. A package without a 3.14t wheel (including transitive ones such as `rpds-py`) is excluded for 3.14t and listed in README.md, with the affected variants and measurements.
+- REQ-016: Each result record is one JSON line with the fields `lang`, `variant`, `lib`, `host`, `host_run`, `measurement`, `metric`, `size`, `ratio`, `shard_chars`, `value`, `unit`, `run` (repetition index; the discarded warm-up is 0 and not written), `status`, `reason` (when not `ok`), `timestamp`, and a mandatory `params` object (at least: cache, threads, workers, fsync, kind, gc, parser, runtime settings, seed, limit_bytes, peak_pss_bytes, peak_rss_bytes, peak_hwm_bytes, machine_load, bench_commit, sqlite_version where applicable, override). `status` is `ok`, `stopped` (memory limit, watchdog or time cap), `skipped` (not run because of the stop policy), or `failed` (crash, correctness or fixture check failure). A JSON Schema for the record and a checker validate collected results.
+- REQ-017: No measurement changes the shared datasets: every write (M3, M4b, M4c, M6c, M6c-o, M6w, M7) works on a per-run copy of the affected dataset or shards. The cross-host hash check runs before the first full run on each host (REQ-010) and again before the final report.
+- REQ-018: Cap and stop policy: every repetition of every measurement is capped at 30 minutes; the warm-up does not count toward cap or stop. Sizes run in ascending order. After a repetition is stopped (cap, memory limit or watchdog), the remaining repetitions of that configuration and the larger sizes of the same configuration are not run and are recorded as `skipped` with the stop as reason. A configuration is the combination of `lang`, `variant`, `lib`, `measurement`, `ratio`, `shard_chars` and `host_run`.
+- REQ-019: Only one benchmark process runs per host at a time, across all spike features (enforced by REQ-010); `nxt` and `nxt-w8` runs never overlap.
+- REQ-020: A launcher in `spike/perf/scripts/` runs each repetition: it records a monotonic timestamp before starting the benchmark process, starts it in a new process with `oom_score_adj` 1000 (inherited by its children), attaches the watchdog, receives the benchmark's "ready" signal (the end of T1), enforces the time cap, applies the stop policy, and writes the `stopped`, `skipped` and `failed` records for processes that cannot write their own. The benchmark processes write their own `ok` records.
+
+### Acceptance Criteria
+
+- [ ] ACC-001: `spike/perf/README.md` covers every item of REQ-001, and the owner has approved it before any measurement starts.
+- [ ] ACC-002: Two generator runs with the same parameters produce identical hashes for every file; all 24 datasets exist on every host; the cross-host hash check passes (REQ-007, REQ-017).
+- [ ] ACC-003: Start lists, write lists for every writing measurement, byte-identity sample lists, both schema copies, the invalid-line fixtures and `expected/visited.jsonl` exist and are documented in README.md.
+- [ ] ACC-004: `results/env/<host>.json`, captured after the project skeletons exist, shows identical pinned versions of .NET SDK, NuGet packages, uv, CPython 3.14.x, CPython 3.14.xt, Python packages and git on all three hosts, or a documented override (REQ-006), plus the SQLite version of each binding.
+- [ ] ACC-005: The memory watchdog works on every host: a test process tree that allocates without bound is stopped at the limit; a forked test tree with shared pages is measured by PSS without double counting; one poll with 120 processes takes less than 10 ms; a simulated low system memory triggers the system check; both stops are recorded with peaks and reason.
+- [ ] ACC-006: The remote run tool runs a trivial benchmark on nxt, jsys0 and jsys1 through the launcher and watchdog, with `GRAPHMGR_SPIKE_DATA` passed through, the per-host lock held and the pre-flight hash check run, and collects its result files on nxt.
+- [ ] ACC-007: M7 results exist for all four host runs, all three ratios, s1m with both shard widths and s12m with 3-character shards.
+- [ ] ACC-008: `results/shared/RESULTS.md` contains the dataset table, the environment table, the hash check result and the M7 tables with a T7 verdict per host run, ratio and shard width, and the owner has reviewed it.
+- [ ] ACC-009: After `fdatasync` and eviction, the cached share of a dataset is below 1 % on every host (REQ-009).
+- [ ] ACC-010: Every line of the s10k and s100k datasets, and a seeded sample of 100 000 lines of every s1m and s12m dataset, is valid against its schema (both copies) with the reference validator `jsonschema`; every fixture line gets its expected verdict.
+- [ ] ACC-011: `spike/perf/sql/` exists and runs without errors against s10k in both Microsoft.Data.Sqlite and Python `sqlite3`; the M5 queries in SQL return the counts of `expected/visited.jsonl`.
+- [ ] ACC-012: Both project skeletons build or install on all three hosts with identical lock files; the 3.14t exclusions and the lock mechanism used are documented.
+- [ ] ACC-013: The result checker validates the records of the trivial benchmark (ACC-006) and of M7.
+- [ ] ACC-014: The intermediate pull request (Task 140.120) is merged into `dev`.
+- [ ] ACC-015: The launcher is shown to work: a benchmark killed by the watchdog and one exceeding the time cap each produce a `stopped` record; the following repetitions and larger sizes produce `skipped` records; a crashing benchmark produces a `failed` record; T1 is measured from before process start to the ready signal.
+- [ ] ACC-016: The final pull request (Task 160.110) is merged into `dev`.
+
+### Scope
+
+#### Included
+
+- README.md, `versions.json`, the shared SQL definitions, the result record schema and checker.
+- Generator, schemas, fixtures, start lists, write lists, sample lists, reference visited counts; datasets on all hosts.
+- Toolchain installation and locked project skeletons on nxt, jsys0 and jsys1; environment capture and version check.
+- Run infrastructure: launcher, eviction, memory watchdog, remote run with per-host lock.
+- The git benchmark M7 and the shared results report.
+
+#### Explicitly Out Of Scope
+
+- The language-specific measurements (FEAT feat-1-spike-cs, FEAT feat-2-spike-py).
+- The comparison, the decisions and the DECs (FEAT feat-4-spike-cmp).
+- Aligning library versions across languages (each language uses its own libraries, including SQLite).
+- Embeddings, REST, MCP, storage providers and attachments.
+- System-wide installation of any tool (no `sudo`, no system packages), cgroups and `ulimit` limits.
+- Production code quality and reuse of spike code in the product.
+
+### Dependencies
+
+#### Depends On
+
+- SSH access from nxt to jsys0 and jsys1 (available at planning time).
+
+#### Blocks
+
+- FEAT feat-1-spike-cs and FEAT feat-2-spike-py: start after the intermediate pull request of Task 140.120 is merged into `dev`.
+- FEAT feat-4-spike-cmp: needs `results/shared/RESULTS.md` (final pull request, Task 160.110).
+
+### Design Notes
+
+**Hosts (at planning time, 2026-12-13):**
+
+| Host | CPU | RAM | Data directory | Notes |
+|---|---|---|---|---|
+| nxt | Intel Core Ultra 9 285HX, 24 threads | 122 GiB | `~/graphmgr-spike-data` (ext4) | owner's workstation, shared with other work |
+| jsys0 | Intel Xeon w9-3595X, 120 threads | 502 GiB | `~/graphmgr-spike-data` (ext4 on RAID) | 12 users; git 2.34 installed, 2.53 to be built |
+| jsys1 | AMD EPYC 9565, 72 threads | 235 GiB | `/work/graphmgr-spike-data` (ext4, separate 100 GB virtual disk, `noatime`) | VM; root disk has only about 12 GB free |
+
+**Host runs.** Each host run gets its own threshold verdicts and is its own deployment class for the recommendations of FEAT feat-4-spike-cmp:
+
+- `nxt`: all cores.
+- `nxt-w8`: on nxt, every parallel step limited to 8 workers (thread pools, process pools, .NET effective processor count and server-GC heaps without CPU affinity, git threads). The process is not pinned to CPUs.
+- `jsys0`: all cores.
+- `jsys1`: all cores.
+
+**Measurement catalogue (exact definitions go into README.md):**
+
+| Id | Measurement | Shard widths | Feature |
+|---|---|---|---|
+| M1 | Load: read, parse and index all shards; cold and warm cache; single-threaded and parallel; parse time and index time separately (wall times of the phases) | both | feat-1, feat-2 |
+| M1b | JSON Schema validation of all loaded entities, per library, separately from M1; in parallel variants per shard in the parsing workers, in single-threaded variants serially; schema preparation time (once per process or worker) reported separately | both | feat-1, feat-2 |
+| M2 | Memory after load (`VmRSS` after a full GC; for C# also the managed heap; for multi-process variants the PSS peak of the tree) | both | feat-1, feat-2 |
+| M3 | Single write: change one entity from the write list, rewrite its shard via temporary file and rename; with and without fsync; nodes and edges; p50/p95/p99; s1m and s12m | both | feat-1, feat-2 |
+| M4 | Change detection, in two parts: (s) stat sweep over the known shard file list and XXH3-64 of one median shard, single-threaded; (h) full hash sweep, parallel; s1m and s12m | both | feat-1, feat-2 |
+| M4b | Reload one shard: parse a changed shard, remove its old entities and adjacency from memory and indexes, insert the new ones; p50/p95/p99 | both | feat-1, feat-2 |
+| M4c | Watcher latency with an inotify-based watcher per language library: write a shard, time until the watcher reports it and until the M4b reload is done; s1m and s12m | both | feat-1, feat-2 |
+| M5 | Traversal in memory: neighbours; 2-hop and 3-hop over `from`, `to`, `cc` ignoring direction; p50/p95/p99 and visited count | 3 only | feat-1, feat-2 |
+| M6 | SQLite `:memory:` and file, built from the loaded object store: build time, memory increase (RSS delta) or file size, M5 queries in SQL; the query times also stand for the SQLite-only model, whose database has the same content | 3 only | feat-1, feat-2 |
+| M6d | SQLite-only model: load the JSONL files directly into SQLite without an object store (`:memory:` and file): load time and resident memory | both | feat-1, feat-2 |
+| M6w | SQLite write path: update one row from the write list, read its shard back from SQLite, write the shard (temporary file and rename); p50/p95/p99 | both | feat-1, feat-2 |
+| M6c | Reopen a SQLite cache: open an existing cache file, stat sweep, reparse and apply 1, 10 and 100 changed shards, until SQL queries work | both | feat-1, feat-2 |
+| M6c-o | Objects from cache: read all rows of an existing cache file into the object store, stat sweep, reparse and apply 1, 10 and 100 changed shards, until in-memory queries work | both | feat-1, feat-2 |
+| M7 | Git: initial commit, status, add and commit after 1/100/10 000 changes, repository size relative to baseline, gc | s1m both, s12m 3 | this feature |
+
+All measurements run for every size, ratio and host run unless the table restricts them. Shard width "3 only" means the measurement does not depend on shard width (see REQ-001).
+
+**Data model (summary; README.md is authoritative):**
+
+- Node types: email, document, person, thread, tag, folder. Edge types: from, to, cc, in_thread, in_folder, tagged, has_attachment (email); in_folder, authored_by (document). Person popularity is skewed (power law), so some start persons are hubs. The ratio (1:3, 1:5, 1:10) is reached by varying edges per email (recipients, cc, tags); a size is a fixed total of entities, so s12m is 3M nodes and 9M edges at 1:3, 2M and 10M at 1:5, about 1.1M and 10.9M at 1:10.
+- Node line: `id, type, schema_version, created, updated, name, description?, ref?, attrs`. Edge line: `id, type, src, dst, directed, schema_version, created, updated, attrs`. Keys in this fixed order; printable ASCII only; no floats; timestamps `yyyy-MM-ddTHH:mm:ss.fffZ`; ids as lowercase UUID strings.
+- Ids are random UUIDv4 from the seeded generator; the shard is the first 2 or 3 hex characters; lines are sorted by id within a shard.
+- Target line sizes: about 300 to 400 bytes per node, about 200 bytes per edge.
+
+**Measurement protocol:** before each run, record the machine load; one discarded warm-up repetition; at least 5 repetitions (3 at s12m); every repetition in a new process through the launcher; report minimum, median and maximum of the repetitions; latency measurements report p50/p95/p99 over their operations. Cold-cache runs evict the data files first (REQ-009). One benchmark per host at a time (REQ-019). Cap and stop policy: REQ-018.
+
+**Thresholds (confirmed by the owner on 2026-12-13); memory in GiB.** The D2 models are: (a) objects only, (b) hybrid (objects plus SQLite index), (c) SQLite only.
+
+| Id | Metric | s1m | s12m | Judged on |
+|---|---|---|---|---|
+| T1 | Cold start until queries work | ≤ 10 s | ≤ 60 s | (a) M1 cold; (b) M1 cold + M6 build; (c) M6d cold; cache options M6c / M6c-o at 10 changed shards |
+| T2 | Memory after load | ≤ 2 GiB | ≤ 16 GiB | (a) M2; (b) M2 + M6 memory increase; (c) M6d |
+| T3 | Single write, p99, without fsync | ≤ 20 ms | ≤ 50 ms | (a) M3; (b) M3 + the row update of M6w; (c) M6w |
+| T4 | Neighbour query, p99 | ≤ 1 ms | ≤ 5 ms | (a) M5; (b) the faster of M5 and M6 queries; (c) M6 queries |
+| T5 | 2-hop query, p99 | ≤ 50 ms | ≤ 500 ms | as T4 |
+| T6 | Change check before a read (stat sweep over all shards) | ≤ 2 ms | ≤ 2 ms | M4 part (s) |
+| T7 | `git status` / `git add -A` plus `git commit` (sum) after 100 changes | ≤ 2 s / ≤ 10 s | ≤ 5 s / ≤ 30 s | M7; both parts must pass |
+
+Rules: thresholds are decision criteria, not gates; a miss does not stop the spike, and the margin is reported. A verdict (pass, fail, stopped, skipped, not measured) is given per host run, ratio, shard width, variant and library, for s1m and s12m only; s10k and s100k show scaling and are not judged. The hybrid values (b) are sums of separately measured parts and are labelled as an approximation. T1 is judged without validation and reported a second time including M1b, per library, for information. Writes with fsync, 3-hop queries, M4b, M4c and the combined latency of a check plus a read have no threshold and are reported for information. How verdicts become recommendations is defined in FEAT feat-4-spike-cmp.
+
+**Repository layout (spike code is throwaway):**
+
+```
+spike/perf/
+  README.md               data spec, encoding, catalogue, protocol, host runs, format, thresholds
+  versions.json           pinned versions and per-host overrides
+  generator/              C# generator (locked project)
+  dotnet/                 C# benchmark skeleton (locked); code by FEAT feat-1-spike-cs
+  python/                 Python benchmark skeleton (locked); code by FEAT feat-2-spike-py
+  sql/                    shared SQL definitions
+  scripts/                launcher, evict, watchdog, remote run, env capture, git_bench, result checker
+  results/schema.json     result record schema
+  results/env/            <host>.json
+  results/shared/         <host-run>/*.jsonl (M7), datasets and hash check, RESULTS.md
+  results/csharp/         (FEAT feat-1-spike-cs)
+  results/python/         (FEAT feat-2-spike-py)
+<data dir>/<size>-<ratio>-<chars>/{nodes,edges}/<prefix>.jsonl, schemas/, fixtures/, start/, writes/, samples/, expected/
+```
+
+**Resources:** per host about 22 GB for the 24 datasets, plus one M7 repository copy at a time (up to about 8 GB), plus per-run copies for write measurements; free space at planning time: nxt about 190 GB, jsys0 about 1.2 TB, jsys1 `/work` about 98 GB.
+
+**Risks:**
+
+- Synthetic data may not match real mail data (mitigation: README documents the distribution; the generator is parameterized).
+- Load from other users on jsys0 and other work on nxt adds noise (mitigation: record load, repeat, report spread).
+- jsys1 is a VM: disk and fsync numbers reflect a virtual disk, and the hypervisor's page cache cannot be evicted from inside the VM, so its cold-cache numbers may be optimistic (recorded in `env`).
+- Building git on jsys0 may fail without build dependencies (fallback: override entry with git 2.34, owner informed).
+- The watchdog samples every 100 ms, so a fast allocation spike can exceed the limit briefly (mitigation: `oom_score_adj` 1000 makes the benchmark the kernel's first victim; `VmHWM` records the true per-process peak).
+- Reading `smaps_rollup` for many processes costs time (checked in ACC-005).
+- The expected runtime is long because M1b runs completely (owner decision S9); the worst case is estimated in README.md, and the cap and stop policy bounds it.
+
+### Related Decisions
+
+- DEC 2c4a32c5-c9a7-4ad7-8740-53288b3ff15b: overall approach; stays accepted; its driver "every node and edge its own file" gets a clarifying update in FEAT feat-4-spike-cmp.
+- DEC a6235507-22fa-4aed-a45e-d9707c0f13bd: storage layout; expected to be superseded (D3).
+- DEC 4a3b078a-852c-4a4e-87b5-816e17dd0a44: derived state and query layer; expected to be superseded by the D2/D5 and D6 DECs together, with carried-forward parts.
+- DEC 3cccd4cb-f488-4a6f-8005-f38d2b5e92ef: change detection; expected to be superseded with carried-forward parts (D4).
+
+### Task List
+
+#### Phase 100: Preparation and Hosts
+
+- [ ] Task 100.100: Create branch `feat-3-spike-base` from `dev`.
+- [ ] Task 100.110: Choose the pinned versions (.NET 10 SDK, uv, CPython 3.14.x and 3.14.xt, git 2.53.x) and record them in `spike/perf/versions.json`.
+- [ ] Task 100.120: Install the .NET SDK and uv in the home directory on nxt, jsys0 and jsys1; install CPython 3.14.x and 3.14.xt with uv on all three.
+- [ ] Task 100.130: Provide git 2.53.x on all hosts: use the system git where it matches the pin, otherwise build from source in the home directory (expected on jsys0); if a build fails, add an override entry and inform the owner.
+- [ ] Task 100.140: Implement the environment capture and the version check with the override mechanism (REQ-006).
+- [ ] Task 100.150: Create the locked project skeletons (generator, C#, Python); check the 3.14t lock mechanism and wheel availability; check that they build or install on all hosts (REQ-015).
+- [ ] Task 100.160: Run the environment capture and version check on all hosts after the skeletons exist (ACC-004).
+
+#### Phase 110: Specification
+
+- [ ] Task 110.100: Write `spike/perf/README.md` (REQ-001), including the result record format, metric vocabulary, naming scheme, expected-record matrix and runtime estimate.
+- [ ] Task 110.110: Owner review and approval of README.md; record it in Decisions Made.
+
+#### Phase 120: Generator
+
+- [ ] Task 120.100: Implement the generator for all sizes, ratios and shard widths (REQ-002).
+- [ ] Task 120.110: Generate the start lists, write lists and byte-identity sample lists (REQ-003).
+- [ ] Task 120.120: Generate the schemas in both copies and the invalid-line fixtures (REQ-004).
+- [ ] Task 120.130: Check determinism, sorting, key order, canonical encoding, counts, ratios and line sizes at s10k and s100k.
+- [ ] Task 120.140: Check data validity against the schemas and the fixture verdicts with the reference validator (ACC-010).
+- [ ] Task 120.150: Compute the reference visited counts (REQ-014).
+- [ ] Task 120.160: Write the shared SQL definitions and check them at s10k in both SQLite bindings (REQ-013, ACC-011).
+
+#### Phase 130: Run Infrastructure
+
+- [ ] Task 130.100: Implement the page-cache eviction tool with `fdatasync` and the `mincore` check (REQ-009, ACC-009).
+- [ ] Task 130.110: Implement the memory watchdog with PSS sums and peak recording (REQ-008); test it on every host (ACC-005).
+- [ ] Task 130.120: Implement the remote run tool with the per-host lock and the pre-flight hash check (REQ-010, REQ-019); test on nxt, jsys0 and jsys1 (ACC-006).
+- [ ] Task 130.130: Implement the result record schema and checker (REQ-016, ACC-013).
+- [ ] Task 130.140: Implement the launcher with process-start timing, ready signal, `oom_score_adj`, time cap and stop policy (REQ-018, REQ-020); test it (ACC-015).
+
+#### Phase 140: Datasets on All Hosts
+
+- [ ] Task 140.100: Generate all 24 datasets on nxt, jsys0 and jsys1 (REQ-007).
+- [ ] Task 140.110: Run the cross-host hash check; record file counts, bytes and line counts.
+- [ ] Task 140.120: Owner review of Phases 100 to 140; open the intermediate pull request into `dev` and merge it after approval (ACC-014).
+
+#### Phase 150: Git Benchmark (M7)
+
+- [ ] Task 150.100: Implement `scripts/git_bench` (REQ-011) and test it at s10k.
+- [ ] Task 150.110: Run M7 on all four host runs: all ratios, s1m with both shard widths, s12m with 3-character shards.
+
+#### Phase 160: Report
+
+- [ ] Task 160.100: Repeat the cross-host hash check (REQ-017); write `results/shared/RESULTS.md` (REQ-012).
+- [ ] Task 160.110: Owner review of RESULTS.md; open the final pull request into `dev` and merge after approval (ACC-016).
+
+## Progress
+
+### Current Status
+
+**As of 2026-12-13**: Plan revised after the second refinement review and the owner decisions S1 to S10; ready for owner review together with FEAT feat-1-spike-cs, FEAT feat-2-spike-py and FEAT feat-4-spike-cmp. No spike code exists.
+
+### Blockers
+
+- [ ] Owner review of this plan.
+- [ ] The four approved plans are committed to `dev` (planning decision 2).
+
+### Updates
+
+<!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-13 12:54:00.000+01:00 - Revised after second refinement review
+
+Applied the owner decisions S1 to S10 and the mechanical findings of the second refinement review: watcher packages and M4c definition; SQLite versions recorded, not aligned; three D2 models with hybrid threshold sums; M6c-o and T1 for cache options at 10 changed shards; PSS-based watchdog; data-only eviction with `fdatasync`; launcher (REQ-020) with process-start timing, `oom_score_adj`, time cap for every measurement and `stopped`/`skipped`/`failed` records; extended write lists with exact changes and sample lists; completed canonical encoding and portable regex subset; M7 git configuration (`gc.auto=0` and others), size baseline and repetition design; verdict key with shard width; T7 both parts; machine load and benchmark commit in the record; environment capture after the skeletons; pre-flight hash check; final pull request criterion; minimum, median and maximum of the repetitions.
+
+#### 2026-12-13 12:29:00.000+01:00 - Revised after refinement review
+
+Applied the owner decisions R1 to R8 and the mechanical findings of the first refinement review.
+
+#### 2026-12-13 11:58:00.000+01:00 - Created
+
+Plan drafted from the 2026-12-13 design discussion and planning session (decisions 1 to 8). GitHub issue #3 created.
+
+### Decisions Made
+
+<!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-13 12:54:00.000+01:00 - Decisions after the second refinement review
+
+The owner decided on 2026-12-13: (S1) Python measures M4c with `watchdog` and `inotify_simple`, C# with `FileSystemWatcher`; (S2) each language uses the SQLite of its own binding, the versions are recorded and differences named as a known limitation; (S3) no new thresholds for D4, which is decided on margins and qualitatively; (S4) D2 has three models (objects only, hybrid, SQLite only), the hybrid judged by sums of measured parts; (S5) M6c-o (objects loaded from the SQLite cache) is added, T1 for cache options judged at 10 changed shards; (S6) D6 is a feasibility check of the agreed git workflow; (S7) failure isolation is per line, and a shard with invalid lines is read-only for the API until fixed (design decision for the D4 DEC, not measured); (S8) the watchdog limits on the PSS sum of the process tree; (S9) M1b runs completely in all load variants, libraries, sizes, ratios, shard widths and host runs; (S10) cold-cache runs evict the data files only.
+
+#### 2026-12-13 12:29:00.000+01:00 - Decisions after the refinement review
+
+The owner decided on 2026-12-13: (R1) intermediate pull request into `dev` after Phase 140, final pull request after Phase 160; (R2) the shared SQL definitions and reference visited counts belong to this feature, so the language spikes do not depend on each other; (R3) this feature creates the locked project skeletons for C# and Python; (R4) memory is limited by a process-tree watchdog only, no cgroups; (R5) extra measurements M6c, M4b, M7 with 2-character shards, the SQLite-only model (M6d, M6w) and watcher latency (M4c); (R6a) all variants are shown side by side, none is chosen as the representative of its language; (R6b) one recommendation per host run, each host run being its own deployment class, and the owner chooses the target; (R7) the comparison and results become specmgr TXT documents, raw data is kept by a git tag; (R8) the new DECs fully supersede the old ones and carry still-valid parts forward, DEC 2c4a32c5 stays with a clarifying update. Applied without separate confirmation and open to reversal: M5 and M6 (built from the object store) run with 3-character shards only, because they do not depend on shard width.
+
+#### 2026-12-13 11:58:00.000+01:00 - Planning decisions for the spike
+
+The owner decided on 2026-12-13: (1) the shared parts get their own feature (this one); (2) one branch per feature, merged into `dev` by pull request, plans committed to `dev` after approval; (3) sizes s10k, s100k, s1m and s12m as fixed totals, with three complete ratio runs 1:3, 1:5 and 1:10; (4) the threshold table as shown in Design Notes, verdict per host run, with four host runs (`nxt`, `nxt-w8`, `jsys0`, `jsys1`); toolchains installed in the home directory on all three hosts with identical pinned versions, git 2.53 built on jsys0, data on `/work` on jsys1; parallel steps use all cores, plus the `nxt-w8` run; (5) M1b schema validation measured completely, schemas limited to keywords that draft 7 and 2020-12 interpret identically, libraries JsonSchema.Net, NJsonSchema, jsonschema, fastjsonschema and jsonschema-rs, 30-minute cap per validation run; (6) memory limit of available memory minus 5 % of RAM, with a watchdog; (7) the unplanned `spike/` scaffold was deleted; (8) the comparison feature is created now.
+
+### Related PRs / Commits
+
+- [Issue #3](https://github.com/dfch/biz.dfch.GraphMgr/issues/3): tracking issue for this feature.
+- [Issue #1](https://github.com/dfch/biz.dfch.GraphMgr/issues/1), [Issue #2](https://github.com/dfch/biz.dfch.GraphMgr/issues/2): the language spikes that depend on this feature.
+- [Issue #4](https://github.com/dfch/biz.dfch.GraphMgr/issues/4): the comparison.
+
+### More Information
+
+The estimates that motivated the spike (memory per entity, rewrite cost per shard width, stat-sweep cost) come from the 2026-12-13 design discussion; they are deliberately not repeated, so that the measured numbers are not anchored on them.
