@@ -1,0 +1,20 @@
+cell: {"size": "s10k", "series": {"cache": null, "changes": null}, "run": 2} config: {"lib": "none", "measurement": "M0", "variant": "trivial-crash", "ratio": 5, "shard_chars": 3, "sizes": ["s10k", "s100k"]}
+job_id: 95afe470-75ec-4371-80c2-2a2aa6c84b9d; batch: 20261213T134955Z-m0-launcher-test; started: 2026-12-13T13:50:19.974Z
+cached_share: None; machine_load: {'load1': 5.88, 'load5': 5.9, 'load15': 4.34}
+command: /home/user/graphmgr-spike-data/venv/cpython-3.14.11/bin/python /home/user/graphmgr-spike-data/checkout/ec8f50e61caf24efa2851ceafbea6b1f1926858a/spike/perf/scripts/trivial_bench.py run /home/user/graphmgr-spike-data/tmp/run-95afe470-75ec-4371-80c2-2a2aa6c84b9d/job.json
+extra env: {}
+t0_ns: 359739553396938
+exit: 1 (code)
+ready_ns: 359739595883305; received_ns: 359739595989761; end_ns: 359739631026885
+t1_ms (ready - t0): 42.486; receive delay ms: 0.106
+wall ms (t0 to exit seen): 77.630
+watchdog: {"limit_bytes": 268435456, "peak_pss_bytes": 281600, "peak_rss_bytes": 1585152, "peak_hwm_bytes": 1060864, "reason": null, "polls": 1, "pss_polls": 1, "last_pss_ms": 0.333, "max_procs": 1}
+stderr (last 50 lines):
+  Traceback (most recent call last):
+    File "/home/user/graphmgr-spike-data/checkout/ec8f50e61caf24efa2851ceafbea6b1f1926858a/spike/perf/scripts/trivial_bench.py", line 150, in <module>
+      sys.exit(main())
+               ~~~~^^
+    File "/home/user/graphmgr-spike-data/checkout/ec8f50e61caf24efa2851ceafbea6b1f1926858a/spike/perf/scripts/trivial_bench.py", line 139, in main
+      raise RuntimeError("trivial-crash: deliberate crash")
+  RuntimeError: trivial-crash: deliberate crash
+outcome: failed; reason: exit code 1: RuntimeError: trivial-crash: deliberate crash
