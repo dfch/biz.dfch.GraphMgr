@@ -4,7 +4,7 @@ created: '2026-12-13T11:27:27.517+01:00'
 id: feat-2-spike-py
 status: progress
 type: feat
-updated: '2026-12-13T21:59:50.046+01:00'
+updated: '2026-12-13T22:15:46.920+01:00'
 version: 1.0.0
 ---
 
@@ -168,12 +168,12 @@ spike/perf/results/python/    <host-run>/<yyyyMMddTHHmmssZ>-<label>.jsonl, RESUL
 
 #### Phase 110: In-Memory Store, Load and Memory (M1, M2)
 
-- [ ] Task 110.100: Implement the JSONL loader and the in-memory store with adjacency keyed by edge id (REQ-002).
-- [ ] Task 110.110: Implement the M1 load benchmark for all load variants, cold and warm, with the phase timings (`cpython-pp` parse phase including pool start) and the GC policy of Design Notes (REQ-003).
-- [ ] Task 110.120: Implement M2 inside the warm M1 job (REQ-003): after ready (in `cpython-pp` after pool shutdown), `gc.collect()` and `gc.freeze()`, then `rss` and `post_load_gc` with `measurement` = `M2`, then `gc.enable()`; no M2 configuration in any batch; and the extra `cpython-st-slots` run (REQ-014).
-- [ ] Task 110.130: Implement the result writer that appends records to `records_path` with `params`, leaving the launcher fields null (REQ-010, ACC-008).
-- [ ] Task 110.140: Implement the entity-count check after load (REQ-009).
-- [ ] Task 110.150: Implement `cpython-st-json` (stdlib `json` on the GIL build) (REQ-016).
+- [x] Task 110.100: Implement the JSONL loader and the in-memory store with adjacency keyed by edge id (REQ-002).
+- [x] Task 110.110: Implement the M1 load benchmark for all load variants, cold and warm, with the phase timings (`cpython-pp` parse phase including pool start) and the GC policy of Design Notes (REQ-003).
+- [x] Task 110.120: Implement M2 inside the warm M1 job (REQ-003): after ready (in `cpython-pp` after pool shutdown), `gc.collect()` and `gc.freeze()`, then `rss` and `post_load_gc` with `measurement` = `M2`, then `gc.enable()`; no M2 configuration in any batch; and the extra `cpython-st-slots` run (REQ-014).
+- [x] Task 110.130: Implement the result writer that appends records to `records_path` with `params`, leaving the launcher fields null (REQ-010, ACC-008).
+- [x] Task 110.140: Implement the entity-count check after load (REQ-009).
+- [x] Task 110.150: Implement `cpython-st-json` (stdlib `json` on the GIL build) (REQ-016).
 
 #### Phase 120: Schema Validation (M1b)
 
@@ -219,7 +219,7 @@ spike/perf/results/python/    <host-run>/<yyyyMMddTHHmmssZ>-<label>.jsonl, RESUL
 
 ### Current Status
 
-**As of 2026-12-13**: Implementing; status `progress`. Phase 100 (Preparation) is done: branch `feat-2-spike-py` (from `dev` 28dc309) and the process contract skeleton in `spike/perf/python/` (`bench.py`, `bench_contract.py`; every measurement still writes a `failed` record "not implemented" and exits 3, `prep-cache` exits 2). Next: Phase 110 (in-memory store, M1, M2), starting with Task 110.100.
+**As of 2026-12-13**: Implementing; status `progress`. Phase 100 (Preparation) and Phase 110 (in-memory store, M1, M2) are done: `spike/perf/python/bench_store.py` (loader and store, reused as the setup load) and `bench_m1.py` (M1 in all six M1 variants, M2 in the warm job, entity-count check). All other measurements still write a `failed` record "not implemented" and exit 3, `prep-cache` exits 2. Next: Phase 120 (M1b), Task 120.100.
 
 ### Blockers
 
@@ -229,6 +229,12 @@ spike/perf/results/python/    <host-run>/<yyyyMMddTHHmmssZ>-<label>.jsonl, RESUL
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-13 22:16:00.000+01:00 - Phase 110: in-memory store, M1 and M2
+
+Task 110.100 (REQ-002): new `spike/perf/python/bench_store.py`: `shard_files` (known shard file list, `nodes/*.jsonl` then `edges/*.jsonl` in name order), `parse_shard` (one shard, lines in file order; orjson on bytes lines, stdlib `json` on the decoded text), `parse_task` (a chunk of shards in a pool process or thread, returns its own parse time), `Store` (`entities` by id, `out`/`inc` node id -> {edge id: (edge type, neighbour id)} created on a node's first edge, `by_type` type -> set of ids, `shards` relative path -> entities in file order) and `load(data_dir, variant, P)` returning the store, the phase clock reads and the pool. Task 110.110 (REQ-003): new `bench_m1.py`, registered for M1 in `bench.py`: `gc.disable()`, load, ready right after the index phase; records `t1`, `parse_phase`, `index_phase`, `load_phase`, `entities`, and `worker_parse_sum` in `cpython-pp`. `cpython-pp`: `multiprocessing.get_context("forkserver").Pool(P)` (exactly `P` processes, `gc.disable()` in the initializer), started after the parse phase begins, 4 contiguous shard chunks per worker through `imap_unordered`, results sorted by chunk; `cpython-ft-tp`: `ThreadPoolExecutor(P)` with the same chunks; index phase = the parent's merge in file order. Task 110.120: after ready the pool is shut down, then `gc.collect()` and `gc.freeze()` (`post_load_gc`), `VmRSS` (`rss`), `gc.enable()`; the warm job writes `rss` and `post_load_gc` with `measurement` = `M2` (the cold job runs the same sequence without M2 records); `cpython-st-slots` uses `Node`/`Edge` classes with `__slots__` and ids as 128-bit `int` in a `SlotStore`. Task 110.130: the writer of Phase 100 (`Bench.record`/`write`) is used unchanged; `bench_contract.py` gains `vm_rss_bytes()` and `ms()`. Task 110.140 (REQ-009): `check_counts` compares `nodes`, `edges`, `node_types`, `edge_types` and the number of distinct ids after ready; a mismatch writes `failed` records (metric `run`; M1, and M2 in the warm job), prints the reason to stderr and exits 3. Task 110.150 (REQ-016): `cpython-st-json` parses with stdlib `json` on the GIL build.
+
+Gate: `uvx ruff check --line-length 120 spike/perf/python` and `uvx ruff format --check --line-length 120 spike/perf/python` pass. Local launcher runs on nxt under `bench.lock` (`GRAPHMGR_SPIKE_DATA` and `TMPDIR` in a scratch folder, `--dataset-root` the real datasets, scratch `--results-dir`; all deleted afterwards, nothing committed): M1 s10k ratio 5, widths 2 and 3, all six M1 variants, cache cold and warm, on `nxt` and `nxt-w8`: 740 `ok` records each (M1 plus M2 from the warm jobs), no launcher failure (ready and `t1` checks pass, count checks pass); M1 s100k r5 c3 in all six variants on `nxt`: 370 `ok`; one s1m r5 c3 `cpython-st` warm configuration on `nxt`: 35 `ok`. `check_results.py <scratch>/results`: 4 files, 1885 records, 0 problems. A scratch copy of `s10k-r5-c3` with `edges` and `edge_types.cc` raised by one: every job exits 3 with `failed` records `count check: edges 8334 != expected 8335; edge_types.cc 1328 != expected 1329` (M1 and M2 in the warm job), `check_results.py`: 0 problems. `params`: `gc` = `disable-during-load`, `runtime.gc_policy` = `disable-during-load,collect-freeze-after-ready`, `parser` `orjson` (`cpython-st`, `cpython-pp`, `cpython-st-slots`) or `json` (`cpython-ft-st`, `cpython-ft-tp`, `cpython-st-json`), `threads`/`workers` 1/0 except `cpython-pp` 1/`P` and `cpython-ft-tp` `P`/0 (`P` = 24 on `nxt`, 8 on `nxt-w8`), `start_method` `forkserver` only in `cpython-pp`. Sanity numbers (nxt, r5 c3, warm, medians): s100k `t1` / M2 `rss`: `cpython-st` 404 ms / 136 MiB, `cpython-pp` 582 ms / 139 MiB, `cpython-ft-st` 590 ms / 200 MiB, `cpython-ft-tp` 437 ms / 217 MiB, `cpython-st-json` 563 ms / 171 MiB, `cpython-st-slots` 433 ms / 109 MiB; s1m `cpython-st`: `t1` 4.58 s (parse 1.56 s, index 2.99 s), `rss` 1168 MiB, `post_load_gc` 0.86 s. Observations for later phases: the index phase dominates at s1m; stdlib `json` uses about 26 % more memory than orjson (orjson caches keys across calls, `json` memoizes keys only within one `loads` call); in `cpython-ft-tp` the index phase is slower than in `cpython-ft-st` (objects created by other threads).
 
 #### 2026-12-13 22:05:00.000+01:00 - Phase 100: process contract skeleton
 
@@ -259,6 +265,10 @@ Plan drafted from the 2026-12-13 design discussion, together with FEAT feat-1-sp
 ### Decisions Made
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-13 22:16:00.000+01:00 - Load phases, pool plumbing and count failures (Phase 110)
+
+Within the room RM 10 and 12.2 leave: (1) the parse phase starts just before the shard directories are listed (the known shard file list is taken at load) and, in every variant, ends when all shards are parsed; the index phase then indexes the parsed shards in file order, so the single-threaded variants also separate the phases cleanly; imports of the parser and pool modules happen before the parse phase (they are in T1). (2) `cpython-pp` uses `multiprocessing.Pool` on the `forkserver` context (starts exactly `P` processes) with 4 contiguous shard chunks per worker and `imap_unordered` (load balance, fewer pickled results); `cpython-ft-tp` uses the same chunks on `ThreadPoolExecutor(P)`; `worker_parse_sum` sums each task's own wall time from opening its first shard to its last parsed line (without pickling). (3) The per-shard parse function `parse_shard` and the task function `parse_task` are shared by the parent, the processes and the threads, so M1b inserts its per-shard validation (GC toggled per shard) there. (4) The cold M1 job runs the same after-ready sequence (pool shutdown, collect, freeze, enable) without M2 records. (5) A failed count check writes only `failed` records (metric `run`; M1 and, in the warm job, M2) and no timings, since timings of a wrong load are not valid. (6) `cpython-st-slots` changes only the entity representation (`__slots__`, `int` ids, absent optional keys as `None`); strings such as types and timestamps are not interned, so the variant isolates the effect REQ-014 names.
 
 #### 2026-12-13 22:05:00.000+01:00 - Skeleton layout and start-up checks (Phase 100)
 

@@ -203,6 +203,23 @@ def check_gil(variant: str) -> str | None:
     )
 
 
+def vm_rss_bytes() -> int:
+    """``VmRSS`` of this process from ``/proc/self/status``, in bytes (README 10, M2 and M6)."""
+    with open("/proc/self/status", "rb") as fh:
+        for line in fh:
+            if line.startswith(b"VmRSS:"):
+                kb, unit = line.split()[1:3]
+                if unit != b"kB":
+                    raise RuntimeError(f"unexpected VmRSS unit {unit!r}")
+                return int(kb) * 1024
+    raise RuntimeError("no VmRSS in /proc/self/status")
+
+
+def ms(ns: int) -> float:
+    """A duration in ns as ms with three decimals (README 9.1)."""
+    return round(ns / 1e6, 3)
+
+
 def _utc_now() -> str:
     """UTC timestamp yyyy-MM-ddTHH:mm:ss.fffZ (README 12.1, field ``timestamp``)."""
     import datetime
