@@ -4,7 +4,7 @@ created: '2026-12-13T11:27:27.517+01:00'
 id: feat-2-spike-py
 status: progress
 type: feat
-updated: '2026-12-13T22:15:46.920+01:00'
+updated: '2026-12-13T22:39:07.729+01:00'
 version: 1.0.0
 ---
 
@@ -177,7 +177,7 @@ spike/perf/results/python/    <host-run>/<yyyyMMddTHHmmssZ>-<label>.jsonl, RESUL
 
 #### Phase 120: Schema Validation (M1b)
 
-- [ ] Task 120.100: Implement the fixture check (`failed` with `fixture check: <case>`) and M1b for `jsonschema`, `fastjsonschema` and `jsonschema-rs` in all M1b load variants, warm only, with GC turned on before validation (Design Notes) and preparation and conversion metrics (REQ-004).
+- [x] Task 120.100: Implement the fixture check (`failed` with `fixture check: <case>`) and M1b for `jsonschema`, `fastjsonschema` and `jsonschema-rs` in all M1b load variants, warm only, with GC turned on before validation (Design Notes) and preparation and conversion metrics (REQ-004).
 
 #### Phase 130: Writes and Change Detection (M3, M4)
 
@@ -219,7 +219,7 @@ spike/perf/results/python/    <host-run>/<yyyyMMddTHHmmssZ>-<label>.jsonl, RESUL
 
 ### Current Status
 
-**As of 2026-12-13**: Implementing; status `progress`. Phase 100 (Preparation) and Phase 110 (in-memory store, M1, M2) are done: `spike/perf/python/bench_store.py` (loader and store, reused as the setup load) and `bench_m1.py` (M1 in all six M1 variants, M2 in the warm job, entity-count check). All other measurements still write a `failed` record "not implemented" and exit 3, `prep-cache` exits 2. Next: Phase 120 (M1b), Task 120.100.
+**As of 2026-12-13**: Implementing; status `progress`. Phase 100 (Preparation), Phase 110 (in-memory store, M1, M2) and Phase 120 (M1b) are done: `spike/perf/python/bench_store.py` (loader and store, reused as the setup load), `bench_m1.py` (M1 in all six M1 variants, M2 in the warm job, entity-count check) and `bench_m1b.py` (fixture check and M1b with `jsonschema`, `fastjsonschema` and `jsonschema-rs` in the four M1b variants). All other measurements still write a `failed` record "not implemented" and exit 3, `prep-cache` exits 2. Next: Phase 130 (M3, M4), Task 130.100.
 
 ### Blockers
 
@@ -229,6 +229,12 @@ spike/perf/results/python/    <host-run>/<yyyyMMddTHHmmssZ>-<label>.jsonl, RESUL
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-13 22:37:00.000+01:00 - Phase 120: schema validation (M1b)
+
+Task 120.100 (REQ-004, REQ-009): new `spike/perf/python/bench_m1b.py`, registered for M1b in `bench.py`. Order of a job: `gc.disable()`; import the library and the parser (in T1, before `load_phase`); the parent prepares the schemas of its copy (README 6.1: `jsonschema` and `jsonschema-rs` the draft 2020-12 copy, `fastjsonschema` the draft 7 copy; `jsonschema`: `validator_for`, `check_schema`, `is_valid`; `fastjsonschema`: `compile`; `jsonschema-rs`: `validator_for`, `is_valid`) and runs the fixture check (every case of `fixtures/invalid-lines.jsonl`, parsed with the variant's parser, against `<kind>/<schema>`; a mismatch writes `failed` `fixture check: <case>` (first mismatching case; all printed to stderr) and exits 3 without ready signal and timings); then the load of M1 with a parse-and-validate chunk task (`bench_store.load` gained the optional parameters `task`, `task_extra`, `initializer`, `initargs`, `pool_gc` and `Load.extras`; M1 uses the defaults, its code path is unchanged): per shard parse, then validate in the process or thread that parsed it (schema by the line's `type`, `node/` or `edge/` by the shard directory), with GC off for parsing and on for validation (`cpython-st`, `cpython-ft-st`, `cpython-pp` workers; `cpython-ft-tp`: see Decisions Made); index phase with GC off; ready; pool shutdown, `gc.collect()`, `gc.freeze()`, `gc.enable()` (untimed). Checks after ready: no invalid entity (else `failed` `validation: <n> of <m> entities invalid with <lib>; first: <shard> line <k> (type ...)`), `entities_validated` = entities, entity counts = `expected/counts.json`; exit 3 on failure. Records: `t1`, `load_phase`, `validate_sum`, `schema_prepare` (maximum over the parent's and every worker's preparation, `fastjsonschema` compile included), `entities_validated`; `convert_sum` is not written (no library has a separable conversion step; `jsonschema-rs` converts inside `is_valid`).
+
+Gate: `uvx ruff check --line-length 120 spike/perf/python` and `uvx ruff format --check --line-length 120 spike/perf/python` pass. Local launcher runs on nxt under `bench.lock` (scratch `GRAPHMGR_SPIKE_DATA`, `TMPDIR` and `--results-dir`, `--dataset-root` the real datasets; deleted afterwards, nothing committed): M1b s10k ratio 5, widths 2 and 3, the four M1b variants × three libraries, warm, on `nxt` and `nxt-w8`: 600 `ok` records each; s100k r5 c3 for every library in `cpython-st` and `cpython-pp` on `nxt`: 150 `ok`; s1m r5 c3 `cpython-st` `fastjsonschema` on `nxt`: 25 `ok`; every job's `t1` record equals the ready line (launcher check). Fixture check: in all 324 job logs every library classifies 32 of 32 cases as expected (14 valid, 18 invalid). Scratch copy of `s10k-r5-c3` with the expectation of `node-tag-name-empty` flipped to `valid`: every job (3 variants × 3 libraries) exits 3 without ready signal, 45 records `failed` `fixture check: node-tag-name-empty`; scratch copy with `schema_version` 2 in line 2 of `nodes/000.jsonl`: 45 records `failed` `validation: 1 of 10000 entities invalid with <lib>; first: nodes/000.jsonl line 2 (type 'email')`, exit 3. M1 regression smoke s10k r5, widths 2 and 3, `cpython-st`, `cpython-pp`, `cpython-ft-tp`, `cpython-st-json`, cold and warm: 500 `ok`. `check_results.py` on every scratch result directory: 0 problems (2 265 records, including the GC comparison of Decisions Made). After a final lint-only change (exception tuples, so that ruff passes for both target versions), a confirmation batch M1b s10k r5 c3, four variants × three libraries on `nxt`: 300 `ok`, fixture check 32 of 32 in every job, `check_results.py` 0 problems. Sanity numbers (nxt, r5 c3, medians; nxt was busy, load about 20): s100k `t1` / `validate_sum` / `schema_prepare`: `cpython-st` `jsonschema` 5.38 s / 4.80 s / 45 ms, `fastjsonschema` 0.97 s / 0.48 s / 39 ms, `jsonschema-rs` 0.90 s / 0.23 s / 2.3 ms; `cpython-pp` (24 workers) `jsonschema` 2.32 s / 20.4 s / 299 ms, `fastjsonschema` 1.76 s / 2.61 s / 379 ms, `jsonschema-rs` 2.03 s / 1.79 s / 46 ms; `cpython-ft-tp` (24 threads) `jsonschema` 6.42 s / 94.9 s / 809 ms, `fastjsonschema` 1.06 s / 2.49 s / 368 ms, `jsonschema-rs` 0.93 s / 0.79 s / 39 ms; s1m `cpython-st` `fastjsonschema`: `t1` 11.0 s, `validate_sum` 6.09 s. Observations for later phases: `jsonschema` does not scale on the free-threaded thread pool (summed validation time about 20 times the single-threaded one, slower than `cpython-st`); `validate_sum` in the parallel variants sums over busy workers and grows with contention; the launcher reports "killed 2 leftover processes" (forkserver server and resource tracker) for `cpython-pp` jobs, as in M1.
 
 #### 2026-12-13 22:16:00.000+01:00 - Phase 110: in-memory store, M1 and M2
 
@@ -265,6 +271,10 @@ Plan drafted from the 2026-12-13 design discussion, together with FEAT feat-1-sp
 ### Decisions Made
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-13 22:37:00.000+01:00 - M1b preparation, workers and GC in the thread pool (Phase 120)
+
+Within the room RM 10, 12.2 and Design Notes leave (to be confirmed by the owner where marked): (1) Schema preparation = reading the 14 schema files of the library's copy and building one validator each, timed without the library import (the import is in T1, before `load_phase`, like the parser in M1); `jsonschema` also runs `check_schema`, because `jsonschema-rs` and `fastjsonschema` check the schema while building, and data-driven schemas would be checked in production. (2) The parent always prepares (it needs validators for the fixture check, which runs before any timing); the single-threaded variants reuse them, so there `schema_prepare` lies before `load_phase` (inside T1). "Once per process or worker": every `cpython-pp` worker process and every `cpython-ft-tp` pool thread prepares its own validators on its first chunk (inside `load_phase`); `schema_prepare` is the maximum over all preparations of the job, the parent's included. Reading a thread as the "worker" of `cpython-ft-tp` is a reading of RM 10 (owner to confirm; the alternative is one shared set of validators per process). (3) `cpython-ft-tp` GC (orchestrator's reading of Design Notes "applied by the main thread around the thread-pool load, as in `cpython-st`"): the main thread enables GC for the whole thread-pool stage, because validation happens throughout it and the M1b rule (owner decision of 2026-12-13) puts validation under GC, and disables it before the index phase; the threads do not toggle it, so parsing in this variant also runs with GC on. Measured alternative (GC off during the pool stage, scratch run, nxt r5 c3 medians): s100k `t1` `jsonschema-rs` 0.64 s off vs 0.93 s on, `fastjsonschema` 1.13 s vs 1.06 s, `jsonschema` 5.75 s vs 6.42 s; owner to confirm. (4) `convert_sum` is not written: no Python library has a separable conversion step. (5) An invalid entity in a real dataset is a benchmark failure (`failed`, exit 3, no timings), checked after ready together with `entities_validated` = entities and the entity counts; the fixture-check failure names the first mismatching case.
 
 #### 2026-12-13 22:16:00.000+01:00 - Load phases, pool plumbing and count failures (Phase 110)
 

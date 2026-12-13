@@ -16,8 +16,9 @@ Load (``load``), in the variants of the plan's Design Notes; every parallel step
 
 Parse phase: from listing and opening the first shard file until the parent holds all parsed shards. Index phase:
 building the global indexes from the parsed shards in file order (in the parallel variants the parent's merge). The
-per-shard parse function (``parse_shard``) is the single place where a later per-shard step (M1b validation with GC
-toggled per shard) is inserted; it runs in the parent, in the pool processes and in the pool threads alike.
+per-shard parse function (``parse_shard``) runs in the parent, in the pool processes and in the pool threads alike;
+M1b (``bench_m1b``) passes its own chunk task to ``load``, which calls ``parse_shard`` and validates each shard right
+after parsing it (GC toggled per shard), in the same places.
 
 The caller owns the GC policy (Design Notes "GC policy"): ``gc.disable()`` before ``load``; after the ready signal
 ``Load.shutdown()`` (pool shutdown), then ``settle_gc()`` (``gc.collect()``, ``gc.freeze()``), then ``gc.enable()``.
@@ -272,7 +273,7 @@ class SlotStore(Store):
 class Load:
     """One load: the store, the phase clock reads (``CLOCK_MONOTONIC`` ns) and the pool to shut down after ready."""
 
-    __slots__ = ("pool", "store", "t_indexed_ns", "t_parsed_ns", "t_start_ns", "worker_parse_ns")
+    __slots__ = ("extras", "pool", "store", "t_indexed_ns", "t_parsed_ns", "t_start_ns", "worker_parse_ns")
 
     def __init__(self) -> None:
         self.store: Store = Store()
@@ -280,6 +281,7 @@ class Load:
         self.t_parsed_ns = 0
         self.t_indexed_ns = 0
         self.worker_parse_ns: int | None = None
+        self.extras: list = []  # per-chunk results of an M1b task, in chunk order
         self.pool: object | None = None
 
     def shutdown(self) -> None:
@@ -294,15 +296,31 @@ class Load:
             pool.shutdown(wait=True)
 
 
-def load(data_dir: str, variant: str, parallelism: int) -> Load:
+def load(
+    data_dir: str,
+    variant: str,
+    parallelism: int,
+    task=None,  # per-chunk task function (default parse_task); M1b passes its parse-and-validate task
+    task_extra: tuple = (),
+    initializer=init_worker,
+    initargs: tuple = (),
+    pool_gc: bool = False,
+) -> Load:
     """Load all shards of ``data_dir`` into a new store in the variant's way (module docstring).
 
     Imports of the variant (parser, pool modules) happen before the parse phase starts; the pool itself is started
     inside it (README 10, M1). The pool of a parallel variant stays alive: the caller shuts it down after ready.
+
+    M1 uses the defaults. M1b (``bench_m1b``) passes ``task``, a function of the task tuple
+    ``(index, data_dir, relpaths, parser, slots, *task_extra)`` that returns ``(index, [(relpath, items)], parse_ns,
+    extra)`` (``extra`` is kept in ``Load.extras`` in chunk order), runs it in the parent in the single-threaded
+    variants, and its own pool ``initializer``/``initargs`` in ``cpython-pp``. ``pool_gc`` (``cpython-ft-tp`` M1b):
+    the main thread enables GC for the thread-pool stage and disables it again before the index phase.
     """
     parser = parser_of(variant)
     slots = variant == SLOTS_VARIANT
     result = Load()
+    task_fn = parse_task if task is None else task
     if slots:
         result.store = SlotStore()
     if variant == "cpython-pp":
@@ -312,31 +330,41 @@ def load(data_dir: str, variant: str, parallelism: int) -> Load:
         ctx = multiprocessing.get_context("forkserver")
         result.t_start_ns = time.monotonic_ns()
         files = shard_files(data_dir)
-        tasks = [(i, data_dir, c, parser, slots) for i, c in enumerate(chunks(files, parallelism))]
-        pool = ctx.Pool(parallelism, initializer=init_worker)
+        tasks = [(i, data_dir, c, parser, slots, *task_extra) for i, c in enumerate(chunks(files, parallelism))]
+        pool = ctx.Pool(parallelism, initializer=initializer, initargs=initargs)
         result.pool = pool
-        parsed = sorted(pool.imap_unordered(parse_task, tasks), key=lambda r: r[0])
+        parsed = sorted(pool.imap_unordered(task_fn, tasks), key=lambda r: r[0])
     elif variant == "cpython-ft-tp":
+        import gc
         from concurrent.futures import ThreadPoolExecutor
 
         loads_of(parser)
         result.t_start_ns = time.monotonic_ns()
         files = shard_files(data_dir)
-        tasks = [(i, data_dir, c, parser, slots) for i, c in enumerate(chunks(files, parallelism))]
+        tasks = [(i, data_dir, c, parser, slots, *task_extra) for i, c in enumerate(chunks(files, parallelism))]
         pool = ThreadPoolExecutor(max_workers=parallelism)
         result.pool = pool
-        parsed = list(pool.map(parse_task, tasks))
+        if pool_gc:
+            gc.enable()
+        parsed = list(pool.map(task_fn, tasks))
+        if pool_gc:
+            gc.disable()
     else:
         loads_of(parser)
         result.t_start_ns = time.monotonic_ns()
         files = shard_files(data_dir)
-        parsed = [(0, [(rel, parse_shard(data_dir, rel, parser, slots)) for rel in files], 0)]
+        if task is None:
+            parsed = [(0, [(rel, parse_shard(data_dir, rel, parser, slots)) for rel in files], 0)]
+        else:
+            parsed = [task_fn((0, data_dir, files, parser, slots, *task_extra))]
     result.t_parsed_ns = time.monotonic_ns()
     if variant == "cpython-pp":
         result.worker_parse_ns = sum(p[2] for p in parsed)
+    if task is not None:
+        result.extras = [p[3] for p in parsed]
     store = result.store
-    for _, shards, _ in parsed:
-        for relpath, items in shards:
+    for p in parsed:
+        for relpath, items in p[1]:
             store.add_shard(relpath, items)
     del parsed
     result.t_indexed_ns = time.monotonic_ns()

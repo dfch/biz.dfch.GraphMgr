@@ -20,7 +20,7 @@ import sys
 # Measurement (or the preparation job of RM 9.6) -> module with ``run(bench: Bench) -> int``; None: not implemented.
 MEASUREMENTS: dict[str, str | None] = {
     "M1": "bench_m1",  # also writes M2 in the warm job
-    "M1b": None,  # Phase 120
+    "M1b": "bench_m1b",
     "M3": None,  # Phase 130
     "M4": None,  # Phase 130
     "M5": None,  # Phase 140
