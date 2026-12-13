@@ -2,9 +2,9 @@
 classification: null
 created: '2026-12-13T11:59:05.661+01:00'
 id: feat-3-spike-base
-status: planning
+status: progress
 type: feat
-updated: '2026-12-13T12:55:21.708+01:00'
+updated: '2026-12-13T13:24:23.994+01:00'
 version: 1.0.0
 ---
 
@@ -215,13 +215,13 @@ spike/perf/
 
 #### Phase 100: Preparation and Hosts
 
-- [ ] Task 100.100: Create branch `feat-3-spike-base` from `dev`.
-- [ ] Task 100.110: Choose the pinned versions (.NET 10 SDK, uv, CPython 3.14.x and 3.14.xt, git 2.53.x) and record them in `spike/perf/versions.json`.
-- [ ] Task 100.120: Install the .NET SDK and uv in the home directory on nxt, jsys0 and jsys1; install CPython 3.14.x and 3.14.xt with uv on all three.
-- [ ] Task 100.130: Provide git 2.53.x on all hosts: use the system git where it matches the pin, otherwise build from source in the home directory (expected on jsys0); if a build fails, add an override entry and inform the owner.
-- [ ] Task 100.140: Implement the environment capture and the version check with the override mechanism (REQ-006).
-- [ ] Task 100.150: Create the locked project skeletons (generator, C#, Python); check the 3.14t lock mechanism and wheel availability; check that they build or install on all hosts (REQ-015).
-- [ ] Task 100.160: Run the environment capture and version check on all hosts after the skeletons exist (ACC-004).
+- [x] Task 100.100: Create branch `feat-3-spike-base` from `dev`.
+- [x] Task 100.110: Choose the pinned versions (.NET 10 SDK, uv, CPython 3.14.x and 3.14.xt, git 2.53.x) and record them in `spike/perf/versions.json`.
+- [x] Task 100.120: Install the .NET SDK and uv in the home directory on nxt, jsys0 and jsys1; install CPython 3.14.x and 3.14.xt with uv on all three.
+- [x] Task 100.130: Provide git 2.53.x on all hosts: use the system git where it matches the pin, otherwise build from source in the home directory (expected on jsys0); if a build fails, add an override entry and inform the owner.
+- [x] Task 100.140: Implement the environment capture and the version check with the override mechanism (REQ-006).
+- [x] Task 100.150: Create the locked project skeletons (generator, C#, Python); check the 3.14t lock mechanism and wheel availability; check that they build or install on all hosts (REQ-015).
+- [x] Task 100.160: Run the environment capture and version check on all hosts after the skeletons exist (ACC-004).
 
 #### Phase 110: Specification
 
@@ -266,16 +266,20 @@ spike/perf/
 
 ### Current Status
 
-**As of 2026-12-13**: Plan revised after the second refinement review and the owner decisions S1 to S10; ready for owner review together with FEAT feat-1-spike-cs, FEAT feat-2-spike-py and FEAT feat-4-spike-cmp. No spike code exists.
+**As of 2026-12-13**: Phase 100 (Preparation and Hosts) is done: pinned toolchains on nxt, jsys0 and jsys1, locked C# and Python skeletons building or installing with identical lock files on all three hosts, environment capture and version check passing on all three (`spike/perf/results/env/<host>.json`, cross-host compare passes, no overrides). Next: Phase 110 (Specification).
 
 ### Blockers
 
-- [ ] Owner review of this plan.
-- [ ] The four approved plans are committed to `dev` (planning decision 2).
+- [x] Owner review of this plan.
+- [x] The four approved plans are committed to `dev` (planning decision 2).
 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-13 13:24:00.000+01:00 - Phase 100 done: toolchains, skeletons, environment capture
+
+Pins in `spike/perf/versions.json`: .NET SDK 10.0.405 (runtime 10.0.16), uv 0.13.15, CPython 3.14.11 and 3.14.11t, git 2.53.0. `scripts/install_toolchain.sh` installed uv into `~/.graphmgr-spike/uv/0.13.15/`, both CPythons into `~/.graphmgr-spike/python/` and the SDK into `~/.dotnet` (dotnet-install.sh) on all three hosts; `scripts/spike_env.sh` sets PATH, `GRAPHMGR_SPIKE_HOST`, `GRAPHMGR_SPIKE_DATA` and puts the NuGet and uv caches, the Python environments and `TMPDIR` under the data directory on every host. git: system 2.53.0 on nxt and jsys1; built from source on jsys0 into `~/.graphmgr-spike/git/2.53.0/` (with a static zlib 1.4, no curl, expat, OpenSSL or gettext), so no override is needed. Skeletons: `spike/perf/generator/` and `spike/perf/dotnet/` (System.IO.Hashing 10.0.16, Microsoft.Data.Sqlite 10.0.16, JsonSchema.Net 9.7.2, NJsonSchema 11.6.2, `packages.lock.json`, `global.json` without roll-forward, `nuget.config` with nuget.org only) and `spike/perf/python/` (one `uv.lock`, binary-only). `scripts/setup_skeletons.sh` restored in locked mode, built and installed on all three hosts; lock file SHA-256 identical on all hosts (generator `a29c6aa8...`, dotnet `baa220bc...`, `uv.lock` `60850be0...`). `scripts/env_capture.py` wrote `results/env/{nxt,jsys0,jsys1}.json`; version check passes on all three; `--compare` passes. SQLite versions recorded: Microsoft.Data.Sqlite 3.54.0, Python `sqlite3` 3.55.0 (both builds), identical on all hosts.
 
 #### 2026-12-13 12:54:00.000+01:00 - Revised after second refinement review
 
@@ -292,6 +296,18 @@ Plan drafted from the 2026-12-13 design discussion and planning session (decisio
 ### Decisions Made
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-13 13:24:00.000+01:00 - Phase 100 decisions: pins, 3.14t lock mechanism, tool layout
+
+- Pinned versions (latest stable on 2026-12-13 unless noted): .NET SDK 10.0.405 with runtime 10.0.16 (2026-12-08); uv 0.13.15 (2026-12-12); CPython 3.14.11 and 3.14.11t (python-build-standalone builds that uv 0.13.15 installs; build stamps identical on all hosts). git 2.53.0, not the newer 2.53.1: 2.53.0 is the system git on nxt and jsys1 (Ubuntu `1:2.53.0-1ubuntu1.2`, which already carries the CVE fixes of 2.53.1 as backports), so the plan's "system git where it matches, build on jsys0" holds; 2.53.1 would have required source builds on all three hosts. The 2.53.1 changes are security fixes only and do not affect local repository performance. The jsys0 build is upstream 2.53.0 without Ubuntu patches.
+- NuGet: System.IO.Hashing and Microsoft.Data.Sqlite at 10.0.16, aligned with the pinned .NET 10 runtime, not the newer 11.0.x packages; JsonSchema.Net 9.7.2 and NJsonSchema 11.6.2 (latest). Transitive: SQLitePCLRaw 2.1.14, Newtonsoft.Json 13.0.3 and others, fixed by `packages.lock.json`.
+- 3.14t lock mechanism (REQ-015): environment markers cannot tell 3.14 from 3.14t (uv 0.13.15 rejects `sys_abi_features`), but one `uv.lock` serves both builds: packages without a cp314t wheel go into the optional extra `gil`, installed only into the GIL environment (`uv sync --locked --no-build --extra gil`); the free-threaded environment is synced from the same lock without the extra. Two locked projects are therefore not needed. Wheel check: only orjson 3.13.0 has no cp314t wheel and is excluded for 3.14t; all others, including the transitive rpds-py 2026.9.1, have cp314t or pure wheels, and after importing all modules the free-threaded interpreter still runs without the GIL. To be documented in README.md in Phase 110: orjson excluded for 3.14t, so the free-threaded variants (`cpython-ft-st`, `cpython-ft-tp`) use the stdlib `json` parser and serializer, which makes the conditional variant `cpython-st-json` (FEAT feat-2-spike-py REQ-016) needed.
+- Tool layout: uv, the CPythons and the jsys0 git live under `~/.graphmgr-spike/` (versioned subdirectories), the SDK in `~/.dotnet`; uv installs Python without links in `~/.local/bin`, so existing user tools are untouched. The NuGet and uv caches, the Python environments (`venv/cpython-<version>`) and temporary files are under the data directory on every host, not only on jsys1, for one uniform rule. Scripts are bash (setup) and stdlib-only Python run with the pinned CPython through `uv run --no-project` (environment capture).
+- Version check: `env_capture.py` checks hostname, data directory, SDK, runtime, uv, git, both CPythons, the installed Python packages against `uv.lock` per environment, and the loaded NuGet assembly versions against `packages.lock.json`; overrides are `{"<host>": [{"item", "actual", "reason"}]}` in `versions.json`, accepted only for an exactly matching actual value and copied into `env/<host>.json`. The C# skeleton keeps an `env` command, used by the capture to read the runtime settings and the Microsoft.Data.Sqlite SQLite version.
+
+#### 2026-12-13 13:20:00.000+01:00 - Owner approval of the plan
+
+The owner approved this plan (together with FEAT feat-1-spike-cs, FEAT feat-2-spike-py and FEAT feat-4-spike-cmp) on 2026-12-13 by starting implementation; the four plans are on `dev` (commit 6781a24). Status set to `progress`.
 
 #### 2026-12-13 12:54:00.000+01:00 - Decisions after the second refinement review
 
