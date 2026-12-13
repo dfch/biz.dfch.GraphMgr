@@ -4,7 +4,7 @@ created: '2026-12-13T11:26:47.641+01:00'
 id: feat-1-spike-cs
 status: planning
 type: feat
-updated: '2026-12-13T22:55:44.419+01:00'
+updated: '2026-12-13T23:06:11.436+01:00'
 version: 1.0.0
 ---
 
@@ -162,9 +162,9 @@ spike/perf/results/csharp/    <host-run>/<yyyyMMddTHHmmssZ>-<label>.jsonl, RESUL
 
 #### Phase 140: Traversal and SQLite (M5, M6)
 
-- [ ] Task 140.100: Implement M5 over the start lists (REQ-007).
-- [ ] Task 140.110: Implement M6 with the shared SQL definitions, `rss_delta` after a full GC and `file_size` for `sqlite-file` (REQ-008), with `scripts/check_sql.py` and `spike-bench check-sql` as the reference.
-- [ ] Task 140.120: Implement the check of M5 and M6 against `expected/visited.jsonl` (REQ-009).
+- [x] Task 140.100: Implement M5 over the start lists (REQ-007).
+- [x] Task 140.110: Implement M6 with the shared SQL definitions, `rss_delta` after a full GC and `file_size` for `sqlite-file` (REQ-008), with `scripts/check_sql.py` and `spike-bench check-sql` as the reference.
+- [x] Task 140.120: Implement the check of M5 and M6 against `expected/visited.jsonl` (REQ-009).
 
 #### Phase 145: Change Reaction and SQLite Models (M4b, M4c, M6d, M6w, M6c, M6c-o)
 
@@ -195,7 +195,7 @@ spike/perf/results/csharp/    <host-run>/<yyyyMMddTHHmmssZ>-<label>.jsonl, RESUL
 
 ### Current Status
 
-**As of 2026-12-13**: Phases 100 (2f80b05), 110 (533cf10), 120 (71249d1) and 130 done (Phase 130 not yet committed). `spike/perf/dotnet/` has the process contract of `spike-bench run <job.json>`, the reusable in-memory store with its JSONL parser and a per-shard hook (`Store.cs`), M1 with M2 in the warm job plus the entity-count check (`Load.cs`), M1b with the fixture check for `jsonschema-net` and `njsonschema` (`Validation.cs`), the canonical serializer, the byte-identity check and `spike-bench check-identity` (`Canonical.cs`), the reusable write path with the `old` and first-10-shards checks (`Writes.cs`), the exact `stat` and directory `fsync` by P/Invoke (`Posix.cs`), and M3 and M4 (`Change.cs`); `check-identity` passes on all 12 s10k and s100k datasets. M4b, M4c, M5, M6, M6d, M6w, M6c, M6c-o and `prep-cache` still write a `failed` record with exit code 3. The runs follow TSK f4c94fce-f68e-46e3-b7c6-896239a76ef0. Next: Phase 140 (Tasks 140.100 to 140.120).
+**As of 2026-12-13**: Phases 100 (2f80b05), 110 (533cf10), 120 (71249d1), 130 (d253efc) and 140 done (Phase 140 not yet committed). `spike/perf/dotnet/` has the process contract of `spike-bench run <job.json>`, the reusable in-memory store with its JSONL parser and a per-shard hook (`Store.cs`), M1 with M2 in the warm job plus the entity-count check (`Load.cs`), M1b with the fixture check for `jsonschema-net` and `njsonschema` (`Validation.cs`), the canonical serializer, the byte-identity check and `spike-bench check-identity` (`Canonical.cs`), the reusable write path with the `old` and first-10-shards checks (`Writes.cs`), the exact `stat` and directory `fsync` by P/Invoke (`Posix.cs`), and M3 and M4 (`Change.cs`); `check-identity` passes on all 12 s10k and s100k datasets. Phase 140 added M5 with the shared query protocol and the visited check (`Traversal.cs`), the reusable SQLite layer (`Sqlite.cs`: SQL files, connection with `pragmas.sql`, row inserter, build procedure, SQL queries) and M6 (`SqliteMeasurements.cs`). M4b, M4c, M6d, M6w, M6c, M6c-o and `prep-cache` still write a `failed` record with exit code 3. The runs follow TSK f4c94fce-f68e-46e3-b7c6-896239a76ef0. Next: Phase 145 (Tasks 145.100 to 145.140).
 
 ### Blockers
 
@@ -205,6 +205,12 @@ spike/perf/results/csharp/    <host-run>/<yyyyMMddTHHmmssZ>-<label>.jsonl, RESUL
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-13 23:05:32.133+01:00 - Phase 140 done: M5, M6 and the visited check
+
+Task 140.100: `Traversal.cs` holds M5 in `st`: setup load from `data_dir`, ready, count check, then the query protocol. `Traversal.Neighbours` returns the set (`HashSet<Guid>`) of the `dst` of the outgoing and the `src` of the incoming edges of the start node, start excluded. `Traversal.Hops` (depth 2 or 3) is a breadth-first search by levels over `from`, `to` and `cc` edges in both directions (type strings are interned, so the filter compares references); every node is expanded at most once, and the nodes of the last level are not looked up. The timed operation includes the lookup of the start node and the creation of the result set; the start ids are parsed into `Guid` before the timing. Task 140.110: `Sqlite.cs` is the reusable SQLite layer for M6 and for M6d, M6w, M6c, M6c-o and `prep-cache` (Phase 145): `SqlDefinitions` (all files of `<spike_perf_dir>/sql/` read once, before any timing), `SqliteDb` (open `:memory:` or `<work_dir>/db.sqlite`, run `pragmas.sql`, `Exec`, `ExecFile`, `Prepare` of a one-statement file, `Version`, `FileSize` = db + `-wal` + `-journal`; `Dispose` clears the connection's pool, then closes it), `RowInserter` (prepared `insert_node.sql` and `insert_edge.sql`, bound from a parsed `Node` or `Edge`: ids in lowercase `D` format, raw timestamps, `attrs` as the raw canonical text, `NULL` for absent `description` and `ref`, `directed` 1), `SqliteBuilder` (build steps 3 to 6 of `sql/README.md`: `schema.sql`, inserts in file order with `COMMIT`/`BEGIN` every 100 000 entity rows, one `shard` row after each shard, `indexes.sql` in its own transaction; `FromStore` runs the whole build from the loaded store, with the exact `stat` of each shard file at build time) and `SqlQueries` (the three prepared `query_*.sql`; every row's id is read as a string into a list, visited = number of rows). `SqliteMeasurements.M6` in `sqlite-mem` and `sqlite-file`: setup load, ready, count check, `VmRSS` after `GC.Collect(2, GCCollectionMode.Forced, true, true)`, the timed build (from opening the connection to the end of the index creation), `VmRSS` after the same full GC (store still loaded), `file_size` (file only), `params.sqlite_version`, then the query protocol on the SQL queries. Records: `build`, `rss_delta`, `file_size`, and per `query` `query_*` and `visited_sum`. Task 140.120: `QueryWorkload` reads `start/<query>.txt` and `expected/visited.jsonl` and checks that the expected lines list the start ids in start-list order. `QueryProtocol.Run` (shared by M5 and M6) runs, per query, an untimed pass and a timed pass (one clock read before and one after each start id). After each pass, outside the timed region, every visited count is compared with the expected count; a difference is one `failed` record (`visited check: <M> <query> <start>: visited <n> != expected <m> (<pass> pass)`) with exit code 3. On success, one stderr line per job gives the counts.
+
+Gate (`$GRAPHMGR_SPIKE_DATA/tmp/feat1-gate-140/`, `run.sh` re-runs it under `bench.lock`): `dotnet restore --locked-mode` and `dotnet build -c Release --no-restore --no-incremental` gave 0 warnings and 0 errors, and `packages.lock.json` is unchanged. `spike-bench env`, `check-sql` on s10k-r5-c3 and `check-identity` on s10k-r5-c3 and s10k-r10-c2 pass. The launcher batch was M5 (`st`) and M6 (`sqlite-mem`, `sqlite-file`) at width 3 for s10k at all three ratios and for s100k-r10-c3. It gave 1 000 `ok` records, 0 `failed`, and `check_results.py` reported 0 problems (`sqlite_version` 3.54.0 on the SQLite records, null on M5). Every one of the 72 job logs has its visited-check line (for example s100k-r10-c3: neighbours 1 008, hop2 502, hop3 109 start ids, 3 238 counts). Negative test, on a temporary hard-linked root of s10k-r5-c3 via `--dataset-root`, where `expected/visited.jsonl` was unlinked and rewritten with the first hop2 count + 1: every M5, M6 `sqlite-mem` and M6 `sqlite-file` job wrote the `failed` record `visited check: <M> hop2 00fc67b6-...: visited 129 != expected 130 (untimed pass)` and exited with code 3 (18 of 18 jobs), and `check_results.py` reported 0 problems. The root was deleted, and the real `visited.jsonl` files are unchanged (sha256). Timings on nxt (run 1, not measured runs), s100k-r10-c3: M5 `query_p50` neighbours 0.002 ms, hop2 0.043 ms, hop3 1.34 ms; M6 `sqlite-mem` `build` 1.18 s, `rss_delta` 79 MB, `query_p50` 0.027, 0.25 and 18.2 ms; M6 `sqlite-file` `build` 1.29 s, `rss_delta` 78 MB, `file_size` 75 MB, `query_p50` 0.027, 0.36 and 21.9 ms.
 
 #### 2026-12-13 22:54:56.733+01:00 - Phase 130 done: canonical serializer, M3 and M4
 
@@ -251,6 +257,10 @@ Plan drafted from the 2026-12-13 design discussion, together with FEAT feat-2-sp
 ### Decisions Made
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-13 23:05:32.133+01:00 - Query protocol, M6 build and SQLite layer (Phase 140)
+
+These decisions were made while implementing Phase 140 and stay within RM. (1) The timed query operation is "start id in, set of visited ids out". M5 includes the start-node lookup and builds a `HashSet<Guid>`. M6 binds `:start`, executes the prepared statement and reads every row's id as a string into a list, so both return materialized ids, not only a count. Start ids are converted (M5: `Guid`) before the timing. (2) The visited check runs after the untimed pass and after the timed pass of every query (both counts are checked). A failure stops the job with one `failed` record (metric `run`); the `ok` records are written at the end of the job. (3) M6 `rss_delta` keeps the store loaded across both `VmRSS` reads, so the delta is the database (including the SQLite page cache, which `pragmas.sql` sets to 256 MiB). `file_size` is read directly after the build, before the queries. The `shard` rows of M6 use the exact `stat` (P/Invoke) of the shard files in `data_dir`, taken inside the build, as in `prep-cache`. (4) The SQL files are read once per process before any timing. The build time covers opening the connection, `pragmas.sql`, `schema.sql`, preparing the statements, the inserts and the indexes. (5) Connections use the default connection string (`Data Source=<target>`, pooling on), as `spike-bench check-sql` does. `SqliteDb.Dispose` clears the connection's pool before closing it, so that a file database is really closed (`prep-cache` in Phase 145 also calls `SqliteConnection.ClearAllPools()`, RM 9.6). (6) Boxed values for `schema_version` and `directed` are cached, and the parameter objects are kept, so binding a row allocates only the strings that Microsoft.Data.Sqlite binds (ids, timestamps, `attrs`).
 
 #### 2026-12-13 22:54:56.733+01:00 - Write path, `stat` API and M4 procedure (Phase 130)
 
