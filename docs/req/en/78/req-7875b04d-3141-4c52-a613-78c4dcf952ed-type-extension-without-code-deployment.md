@@ -23,7 +23,7 @@ Type schemas are data-driven JSON Schema files (schemas/node/ and schemas/edge/)
 
 ## Level
 
-MUST
+SRS
 
 ## Priority
 

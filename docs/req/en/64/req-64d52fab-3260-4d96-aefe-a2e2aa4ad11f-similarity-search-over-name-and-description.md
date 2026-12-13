@@ -23,7 +23,7 @@ Each entity's name and description text is embedded with a small local model (fa
 
 ## Level
 
-MUST
+SRS
 
 ## Priority
 

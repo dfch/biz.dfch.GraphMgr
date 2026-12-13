@@ -23,7 +23,7 @@ Git commits form the audit trail of API-driven changes: one commit per logical w
 
 ## Level
 
-MUST
+SRS
 
 ## Priority
 

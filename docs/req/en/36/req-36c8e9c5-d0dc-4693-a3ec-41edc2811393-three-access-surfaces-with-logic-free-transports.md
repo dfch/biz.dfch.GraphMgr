@@ -23,7 +23,7 @@ One shared core library implements validation, locking, file I/O, git commit, in
 
 ## Level
 
-MUST
+SRS
 
 ## Priority
 

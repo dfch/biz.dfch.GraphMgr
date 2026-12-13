@@ -22,7 +22,7 @@ A watch event can fire while a file is only half-written, and hand edits can be 
 
 ## Level
 
-MUST
+SRS
 
 ## Priority
 

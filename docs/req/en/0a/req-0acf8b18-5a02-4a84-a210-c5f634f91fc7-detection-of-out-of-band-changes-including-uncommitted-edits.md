@@ -23,7 +23,7 @@ Detection must work for the full set of scenarios: uncommitted edit, local commi
 
 ## Level
 
-MUST
+SRS
 
 ## Priority
 

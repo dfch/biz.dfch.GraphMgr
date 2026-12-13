@@ -24,7 +24,7 @@ On Linux, inotify watches are per-directory and a recursive watcher must hold on
 
 ## Level
 
-MUST
+SRS
 
 ## Priority
 

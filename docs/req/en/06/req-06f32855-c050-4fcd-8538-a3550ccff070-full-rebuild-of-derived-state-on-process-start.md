@@ -23,7 +23,7 @@ This is the single consistency invariant for all derived state: process start me
 
 ## Level
 
-MUST
+SRS
 
 ## Priority
 

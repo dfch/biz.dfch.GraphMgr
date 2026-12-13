@@ -23,7 +23,7 @@ The change-detection manifest maps each tracked path to mtime, size, and content
 
 ## Level
 
-MUST
+SRS
 
 ## Priority
 

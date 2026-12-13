@@ -19,7 +19,8 @@
 - Accepted decisions to follow when implementing: `dec-2c4a32c5` (bespoke system following the specmgr pattern; type schemas as data-driven JSON Schema files under `schemas/node/` and `schemas/edge/` — those directories do not exist yet), `dec-a6235507` (storage: one file per entity, 256 id-prefix shard dirs, nodes as folders with attachments), `dec-4a3b078a` (derived sqlite index, full rebuild on startup), `dec-3cccd4cb` (git-independent filesystem manifest + hybrid watch/poll change detection).
 - `docs/history/` is a verbatim historical record from the old "RelMgr" working name — do not modify it.
 - `session-first-conversation-ses_ed8c.md` in the repo root is a local-only raw transcript, excluded by `.gitignore` — never commit it.
-- Language variants exist under `docs/req/{de,fr}/0a/` (specmgr i18n). Both currently fail to parse: the `de` variant uses a translated RFC-level word (`Level` must stay English `MUST|SHOULD|MUST NOT|SHOULD NOT|MAY` even in translations), and `fr` has no packaged heading-mapping table, so fr documents cannot be read or written until one exists. Check variant status with `list_languages` / `check_translation_drift` before touching them.
+- Specs are English only (`en/`); do not create language variants.
+- REQ `## Level` holds the ISO/IEC/IEEE 29148 specification kind, not an RFC 2119 word. All GraphMgr requirements use `SRS`; express obligation in the statement wording ("shall").
 
 ## diagrams/
 

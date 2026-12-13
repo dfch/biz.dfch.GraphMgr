@@ -22,7 +22,7 @@ Edge type is immutable once created. This simplifies schema handling: an existin
 
 ## Level
 
-MUST
+SRS
 
 ## Priority
 

@@ -23,7 +23,7 @@ Dedicated edge entities (rather than inline reference tags) let the API enforce 
 
 ## Level
 
-MUST
+SRS
 
 ## Priority
 

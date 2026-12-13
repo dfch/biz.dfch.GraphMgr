@@ -22,7 +22,7 @@ Edges are not inline references inside node files. They are their own records wi
 
 ## Level
 
-MUST
+SRS
 
 ## Priority
 

@@ -22,7 +22,7 @@ Non-type edge attributes (for example label or weight) do get updated in place; 
 
 ## Level
 
-MUST
+SRS
 
 ## Priority
 

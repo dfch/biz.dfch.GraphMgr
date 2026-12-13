@@ -23,7 +23,7 @@ Precise, reviewable change tracking is the core driver of the project: every nod
 
 ## Level
 
-MUST
+SRS
 
 ## Priority
 

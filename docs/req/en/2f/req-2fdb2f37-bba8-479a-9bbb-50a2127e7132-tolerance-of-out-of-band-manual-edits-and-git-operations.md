@@ -23,7 +23,7 @@ The git write path is dual-mode: the API commits on every write it makes, and th
 
 ## Level
 
-MUST
+SRS
 
 ## Priority
 

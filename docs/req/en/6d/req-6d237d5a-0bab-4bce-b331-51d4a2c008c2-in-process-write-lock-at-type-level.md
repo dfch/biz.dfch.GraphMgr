@@ -23,7 +23,7 @@ Type-level locking is the starting point: coarser than per-id, simpler and safer
 
 ## Level
 
-MUST
+SRS
 
 ## Priority
 

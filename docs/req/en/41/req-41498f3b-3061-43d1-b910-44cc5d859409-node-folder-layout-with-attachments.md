@@ -23,7 +23,7 @@ Nodes must be able to hold additional data files. Folder-per-node keeps the node
 
 ## Level
 
-MUST
+SRS
 
 ## Priority
 

@@ -23,7 +23,7 @@ The core attribute set is fixed across all node types; the type-specific attribu
 
 ## Level
 
-MUST
+SRS
 
 ## Priority
 

@@ -23,7 +23,7 @@ Text files are weak at multi-hop queries, so the index loads them into SQLite, w
 
 ## Level
 
-MUST
+SRS
 
 ## Priority
 
