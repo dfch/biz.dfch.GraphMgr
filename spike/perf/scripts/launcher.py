@@ -284,6 +284,8 @@ class Launcher:
         if params.get("job_id") != cell["job_id"]:
             errs.append(f"job_id {params.get('job_id')!r} != job {cell['job_id']}")
         for k in SERIES_KEYS:
+            if k == "changes" and cfg["measurement"] == "M7":
+                continue  # M7: changes is an in-process series (README 10)
             if params.get(k) != cell["series"].get(k):
                 errs.append(f"params.{k} {params.get(k)!r} != job {cell['series'].get(k)!r}")
         return errs
@@ -323,7 +325,10 @@ class Launcher:
             shutil.copyfile(prepared, cache_db)
         files = data_files(data_dir) + ([cache_db] if cache_db else [])
         cache = cell["series"].get("cache")
-        warm_by_definition = meas == "M4" and cache is None and cfg["variant"] in ("st", "cpython-st")
+        # M4 part (s) and M7 run warm by their definition (README 9.2, 10): the data files are pre-read.
+        warm_by_definition = cache is None and (
+            meas == "M7" or (meas == "M4" and cfg["variant"] in ("st", "cpython-st"))
+        )
         if cache == "cold":
             evict(files)
         elif cache == "warm" or warm_by_definition:
@@ -593,7 +598,7 @@ class Launcher:
         series.sort(key=lambda s: (CACHE_ORDER[s["cache"]], s["changes"] or 0))
         result = []
         for size in sizes:
-            runs = 3 if size == "s12m" else 5
+            runs = 3 if size == "s12m" or cfg["measurement"] == "M7" else 5
             first = 1 if cfg["measurement"] == "M7" else 0
             for s in series:
                 for run in range(first, runs + 1):
@@ -624,6 +629,10 @@ class Launcher:
                 stop = (
                     f"stop policy: {self.host_run}/{cfg['measurement']}/{cell['size']}/run {cell['run']}: {out.reason}"
                 )
+        if cfg["measurement"] == "M7":
+            # README 10: one repository copy at a time; the s12m copy outlives its jobs until the last run, and a
+            # stopped or failed job may leave one behind.
+            shutil.rmtree(self.data / "m7", ignore_errors=True)
 
     def near_limit(self, out: Outcome) -> bool:
         """A memory stop whose PSS peak is within 5 % of the limit is rerun once (REQ-008)."""

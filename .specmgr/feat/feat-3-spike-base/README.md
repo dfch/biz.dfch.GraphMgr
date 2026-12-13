@@ -4,7 +4,7 @@ created: '2026-12-13T11:59:05.661+01:00'
 id: feat-3-spike-base
 status: progress
 type: feat
-updated: '2026-12-13T18:49:01.959+01:00'
+updated: '2026-12-13T19:05:14.543+01:00'
 version: 1.0.0
 ---
 
@@ -68,7 +68,7 @@ A performance spike measures this design in C# (FEAT feat-1-spike-cs, issue #1) 
 - [x] ACC-001: `spike/perf/README.md` covers every item of REQ-001, and the owner has approved it before any measurement starts.
 - [x] ACC-002: Two generator runs with the same parameters produce identical hashes for every file; all 24 datasets exist on every host; the cross-host hash check passes (REQ-007, REQ-017).
 - [x] ACC-003: Start lists, write lists for every writing measurement, byte-identity sample lists, both schema copies, the invalid-line fixtures and `expected/visited.jsonl` exist and are documented in README.md.
-- [ ] ACC-004: `results/env/<host>.json`, captured after the project skeletons exist, shows identical pinned versions of .NET SDK, NuGet packages, uv, CPython 3.14.x, CPython 3.14.xt, Python packages and git on all three hosts, or a documented override (REQ-006), plus the SQLite version of each binding.
+- [x] ACC-004: `results/env/<host>.json`, captured after the project skeletons exist, shows identical pinned versions of .NET SDK, NuGet packages, uv, CPython 3.14.x, CPython 3.14.xt, Python packages and git on all three hosts, or a documented override (REQ-006), plus the SQLite version of each binding.
 - [x] ACC-005: The memory watchdog works on every host: a test process tree that allocates without bound is stopped at the limit; a forked test tree with shared pages is measured by PSS without double counting; one poll with 120 processes takes less than 10 ms; a simulated low system memory triggers the system check; both stops are recorded with peaks and reason.
 - [x] ACC-006: The remote run tool runs a trivial benchmark on nxt, jsys0 and jsys1 through the launcher and watchdog, with `GRAPHMGR_SPIKE_DATA` passed through, the per-host lock held and the pre-flight hash check run, and collects its result files on nxt.
 - [ ] ACC-007: M7 results exist for all four host runs, all three ratios, s1m with both shard widths and s12m with 3-character shards.
@@ -76,9 +76,9 @@ A performance spike measures this design in C# (FEAT feat-1-spike-cs, issue #1) 
 - [x] ACC-009: After `fdatasync` and eviction, the cached share of a dataset is below 1 % on every host (REQ-009).
 - [x] ACC-010: Every line of the s10k and s100k datasets, and a seeded sample of 100 000 lines of every s1m and s12m dataset, is valid against its schema (both copies) with the reference validator `jsonschema`; every fixture line gets its expected verdict.
 - [ ] ACC-011: `spike/perf/sql/` exists and runs without errors against s10k in both Microsoft.Data.Sqlite and Python `sqlite3`; the M5 queries in SQL return the counts of `expected/visited.jsonl`.
-- [ ] ACC-012: Both project skeletons build or install on all three hosts with identical lock files; the 3.14t exclusions and the lock mechanism used are documented.
+- [x] ACC-012: Both project skeletons build or install on all three hosts with identical lock files; the 3.14t exclusions and the lock mechanism used are documented.
 - [ ] ACC-013: The result checker validates the records of the trivial benchmark (ACC-006) and of M7.
-- [ ] ACC-014: The intermediate pull request (Task 140.120) is merged into `dev`.
+- [x] ACC-014: The intermediate pull request (Task 140.120) is merged into `dev`.
 - [x] ACC-015: The launcher is shown to work: a benchmark killed by the watchdog and one exceeding the time cap each produce a `stopped` record; the following repetitions and larger sizes produce `skipped` records; a crashing benchmark produces a `failed` record; T1 is measured from before process start to the ready signal.
 - [ ] ACC-016: The final pull request (Task 160.110) is merged into `dev`.
 
@@ -251,11 +251,11 @@ spike/perf/
 - [x] Task 140.100: Generate all 24 datasets on nxt, jsys0 and jsys1 (REQ-007).
 - [x] Task 140.105: After generating the datasets on the first host (before the other hosts), report a quick summary to the owner: generation time and dataset sizes compared with the estimates of `spike/perf/README.md` section 15 and Design Notes (Resources), with the resulting projection for the other hosts (README section 15 rule (c)).
 - [x] Task 140.110: Run the cross-host hash check; record file counts, bytes and line counts.
-- [ ] Task 140.120: Owner review of Phases 100 to 140; open the intermediate pull request into `dev` and merge it after approval (ACC-014).
+- [x] Task 140.120: Owner review of Phases 100 to 140; open the intermediate pull request into `dev` and merge it after approval (ACC-014).
 
 #### Phase 150: Git Benchmark (M7)
 
-- [ ] Task 150.100: Implement `scripts/git_bench` (REQ-011) and test it at s10k.
+- [x] Task 150.100: Implement `scripts/git_bench` (REQ-011) and test it at s10k.
 - [ ] Task 150.105: Run Task 150.110 on the first host run first; then, before the remaining host runs, report a quick runtime summary to the owner: measured M7 wall time compared with the M7 estimate of `spike/perf/README.md` section 15 and the updated projection per host (README section 15 rule (c)).
 - [ ] Task 150.110: Run M7 on all four host runs: all ratios, s1m with both shard widths, s12m with 3-character shards.
 
@@ -268,7 +268,7 @@ spike/perf/
 
 ### Current Status
 
-**As of 2026-12-13**: Phases 100 (Preparation and Hosts), 110 (Specification), 120 (Generator) and 130 (Run Infrastructure) and Tasks 140.100 to 140.110 are done. The pinned toolchains, locked skeletons and environment capture exist on all three hosts; `spike/perf/README.md` is approved, with the owner's changes of 2026-12-13 applied (ACC-001). The generator, schemas, fixtures, lists, reference visited counts and `spike/perf/sql/` exist and pass their checks (ACC-003, ACC-011 passed). The run infrastructure (eviction, memory watchdog, launcher, remote run tool with per-host lock and pre-flight hash check, result schema and checker) works on all three hosts (ACC-005, ACC-006, ACC-009, ACC-015 passed; ACC-013 passed for the trivial benchmark, the M7 part follows in Phase 150). All 24 datasets exist on nxt, jsys0 and jsys1 (95 146 files, 22 439 133 603 bytes, 79 064 570 lines per host), every dataset check passes on every host, and the cross-host hash check passes; the full hash files and `results/shared/datasets.json` are recorded (ACC-002, ACC-010 passed). Next: the intermediate pull request into `dev` is being opened for the owner's review and merge (Task 140.120, ACC-014); Phase 150 follows after the merge.
+**As of 2026-12-13**: Phases 100 (Preparation and Hosts), 110 (Specification), 120 (Generator) and 130 (Run Infrastructure) and Tasks 140.100 to 140.110 are done. The pinned toolchains, locked skeletons and environment capture exist on all three hosts; `spike/perf/README.md` is approved, with the owner's changes of 2026-12-13 applied (ACC-001). The generator, schemas, fixtures, lists, reference visited counts and `spike/perf/sql/` exist and pass their checks (ACC-003, ACC-011 passed). The run infrastructure (eviction, memory watchdog, launcher, remote run tool with per-host lock and pre-flight hash check, result schema and checker) works on all three hosts (ACC-005, ACC-006, ACC-009, ACC-015 passed; ACC-013 passed for the trivial benchmark, the M7 part follows in Phase 150). All 24 datasets exist on nxt, jsys0 and jsys1 (95 146 files, 22 439 133 603 bytes, 79 064 570 lines per host), every dataset check passes on every host, and the cross-host hash check passes; the full hash files and `results/shared/datasets.json` are recorded (ACC-002, ACC-010 passed). The intermediate pull request PR #5 is merged into `dev` (Task 140.120; ACC-004, ACC-012, ACC-014 met). Phase 150: `scripts/git_bench.py` and the M7 batch exist and pass the s10k test on `nxt` and `nxt-w8` (Task 150.100); the owner approved the size-delta interpretation and README sections 10 and 12.2 were updated (Decisions Made, 2026-12-13 19:15). Next: the measured M7 runs on the first host run `nxt` at a committed `bench_commit`, then the runtime summary (Task 150.105).
 
 ### Blockers
 
@@ -278,6 +278,12 @@ spike/perf/
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-13 19:05:00.000+01:00 - Task 140.120 closed; Task 150.100 done: git_bench and M7 batch, tested at s10k
+
+Task 140.120 and ACC-014: the owner merged the intermediate pull request PR #5 into `dev` (squash commit dbb6c02, 2026-12-13). ACC-004 and ACC-012 were checked against the Phase 100 evidence and are met: `results/env/{nxt,jsys0,jsys1}.json` (captured after the skeletons) show `version_check` pass, identical SDK 10.0.405 and runtime 10.0.16, uv 0.13.15, CPython 3.14.11 and 3.14.11t, git 2.53.0, identical NuGet and Python package versions, no overrides, and the SQLite versions of each binding (3.54.0, 3.55.0); the lock files have identical SHA-256 on all hosts (generator `a29c6aa8...`, dotnet `baa220bc...`, `uv.lock` `60850be0...`); the skeletons built and installed on all three hosts (Phase 100, and again with every checkout of Phases 130 and 140); README section 3 documents the lock mechanism and the 3.14t exclusion.
+
+Task 150.100: new `spike/perf/scripts/git_bench.py` (README 10, REQ-011, standard library only) and the batch files `scripts/batches/m7-git.json` (all three ratios; s1m at width 2, s1m and s12m at width 3) and `m7-s10k-test.json`. `launcher.py`: M7 jobs get runs 1 to 3 at every size (no warm-up, as before), are pre-read as warm by definition (`cached_share` recorded, `cache` null), `params.changes` is accepted as an in-process series for M7, and `$GRAPHMGR_SPIKE_DATA/m7/` is deleted after every M7 configuration. Tests (snapshot commits, results not kept): `remote_run.py run --batch batches/m7-s10k-test.json --snapshot` on `nxt` and `nxt-w8`: 18 jobs and 324 `ok` records each, `check_results.py` 0 problems, `nxt-w8` records carry `core.preloadIndex=false`, `index.threads=8`, `pack.threads=8` and `threads` 8; the s12m reuse path, tested with a scratch dataset root that labels s10k-r5-c3 as s1m and s12m: 94 `ok` records (s12m run 1 with initial metrics, runs 2 and 3 change steps only, no `gc` at s12m); with `--cap-seconds 1`: 1 `stopped` and 5 `skipped` records; `m7/` was empty after every batch. Lint: `uvx ruff check --line-length 120` and `uvx ruff format --check --line-length 120` pass. Probe at s1m-r5-c3 (nxt, scratch): `.git` 101.7 MB after the initial commit (loose objects), 91.6 MB after the first `gc --prune=now`; initial `add` 5.0 s, `gc` 11.2 s.
 
 #### 2026-12-13 16:36:00.000+01:00 - Phase 140 Tasks 140.100, 140.105, 140.110 done: datasets on all hosts, cross-host hash check
 
@@ -336,6 +342,21 @@ Plan drafted from the 2026-12-13 design discussion and planning session (decisio
 ### Decisions Made
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-13 19:15:00.000+01:00 - Owner decision: M7 size delta relative to the restored state
+
+The owner approved on 2026-12-13 (relayed by the orchestrator) item 1 of the entry "Task 150.100 decisions": `git_bytes_delta` is the `.git` size after the step's commit minus the size right after that step's restore (reset, reflog expire, gc), measured before the changes are applied; `baseline_bytes` stays the size after the initial commit. `spike/perf/README.md` section 10 (M7 procedure) and the `git_bytes_delta` row of section 12.2 were changed accordingly (owner-approved change, goes to `dev` with the final pull request, README section 16); no metric was added, so section 13 and `results/schema.json` are unchanged. Items 2 to 6 of that entry stay pending the final review.
+
+#### 2026-12-13 19:05:00.000+01:00 - Task 150.100 decisions: git_bench details (pending owner review)
+
+Implementation details within README section 10; item 1 needs the owner's approval because it interprets the README text:
+
+1. Size baseline: the README restores the baseline with `git gc --prune=now` before every change step, but the first gc packs the loose objects of the initial commit (s1m-r5-c3: 101.7 MB to 91.6 MB), so a delta relative to the size "after the initial commit" would be negative (about -10 MB at 1 change). `git_bytes_delta` is therefore the `.git` size after the commit minus the size of the restored state (after reset, reflog expire and gc, measured before the changes are applied); `baseline_bytes` stays the size right after the initial commit. Proposed README text for section 10 and 12.2: "`git_bytes_delta`: `.git` size after the commit minus the size after the restore (reset, reflog expire, gc) of that step".
+2. Isolation: git runs with `GIT_CONFIG_NOSYSTEM=1`, `GIT_CONFIG_GLOBAL=/dev/null` and `LC_ALL=C`; the repository is created with `git init --template= --initial-branch=main`, so no hooks (not even samples) exist; the pinned keys are set with `git config --local`, read back and recorded in `params.runtime.git_config` (only the keys that are set; `index.threads` and `pack.threads` only in `nxt-w8`).
+3. Commands: `git commit --quiet --no-verify -m <msg>` (no summary diffstat, which at the initial commit would read every blob again); `git status` in the default format with output to `/dev/null`. Each step is timed with `CLOCK_MONOTONIC` around the git process (start to exit).
+4. Restore: after reset, reflog expire and gc, also untimed `git update-index -q --refresh`, so the racily clean index entries left by `reset --hard` do not make the next timed `git status` hash files. Changes are applied per shard in one temporary file and rename (all entries of a shard at once), with the `old` check of README 6.4.
+5. Checks (untimed, `failed` record and exit 3 on a mismatch): the initial commit tracks every shard file; after each change commit the committed paths equal the changed shards and the tree is clean.
+6. Repository location `$GRAPHMGR_SPIKE_DATA/m7/<dataset>/`; every other copy is deleted before a job starts; fresh-repository mode at every size except s12m (so the s10k test covers the s1m path including `gc`); reuse mode at s12m (run 1 creates, run 3 deletes). `params.threads` is the host run's parallel degree `P` (git's own threading), `workers` 0, `gc` `none`, `parser` null.
 
 #### 2026-12-13 18:49:00.000+01:00 - Owner decision: full hash files are committed
 
@@ -423,6 +444,7 @@ The owner decided on 2026-12-13: (1) the shared parts get their own feature (thi
 - [Issue #3](https://github.com/dfch/biz.dfch.GraphMgr/issues/3): tracking issue for this feature.
 - [Issue #1](https://github.com/dfch/biz.dfch.GraphMgr/issues/1), [Issue #2](https://github.com/dfch/biz.dfch.GraphMgr/issues/2): the language spikes that depend on this feature.
 - [Issue #4](https://github.com/dfch/biz.dfch.GraphMgr/issues/4): the comparison.
+- [PR #5](https://github.com/dfch/biz.dfch.GraphMgr/pull/5): intermediate pull request (Phases 100 to 140), squash-merged into `dev` as dbb6c02 on 2026-12-13 (Task 140.120, ACC-014).
 
 ### More Information
 

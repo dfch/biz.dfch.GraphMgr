@@ -638,8 +638,10 @@ GC; Python uses `sqlite3` on CPython 3.14 (GIL) with orjson.
 (timed separately); `git status` on the clean tree; then for 1, 100 and 10 000 changes: `git reset --hard` to the
 initial commit, then outside the timed region `git reflog expire --expire=now --all` and `git gc --prune=now`;
 apply `writes/m7-<n>.jsonl` (byte replacement, 6.4); time `git status`, `git add -A`, `git commit` separately;
-measure the size of `.git` (sum of the apparent sizes of all regular files) relative to the baseline after the
-initial commit. At s1m, after the 10 000-change commit: timed `git gc` and the resulting `.git` size. Warm cache
+measure the size of `.git` (sum of the apparent sizes of all regular files) after the commit minus its size after
+the restore (reset, reflog expire, gc) of that step, measured before the changes are applied; the size after the
+initial commit is the baseline `baseline_bytes` (loose objects; the first `gc` packs them, so the change steps do not
+start from it). At s1m, after the 10 000-change commit: timed `git gc` and the resulting `.git` size. Warm cache
 (the dataset is pre-read). No warm-up repetition. s1m: 3 runs, each with a fresh repository (one job per run).
 s12m: run 1 includes the initial commit; runs 2 and 3 reuse that repository and repeat only the change steps after
 the reset. One repository copy exists at a time; it is deleted after the last run of a dataset.
@@ -752,7 +754,7 @@ Latency quantities `<q>` are always written as the four metrics `<q>_p50`, `<q>_
 | M7 | `init_add`, `init_commit`, `status_clean` | ms | initial steps (s12m: run 1 only) |
 | M7 | `baseline_bytes` | bytes | `.git` size after the initial commit (s12m: run 1 only) |
 | M7 | `status`, `add`, `commit` | ms | per series `changes` |
-| M7 | `git_bytes_delta` | bytes | `.git` size after the commit minus baseline, per `changes` |
+| M7 | `git_bytes_delta` | bytes | `.git` size after the commit minus the size after the restore (reset, reflog expire, gc) of that step, per `changes` |
 | M7 | `gc`, `gc_bytes` | ms, bytes | s1m only, after the 10 000-change commit |
 | all | `run` | null | only for `stopped`, `skipped`, `failed` records covering a whole job |
 
