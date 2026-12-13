@@ -49,8 +49,8 @@ internal static class Measurements
     {
         ["M1"] = LoadMeasurements.M1,
         ["M1b"] = ValidationMeasurements.M1b,
-        ["M3"] = null,
-        ["M4"] = null,
+        ["M3"] = ChangeMeasurements.M3,
+        ["M4"] = ChangeMeasurements.M4,
         ["M4b"] = null,
         ["M4c"] = null,
         ["M5"] = null,
