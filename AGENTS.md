@@ -14,7 +14,7 @@
 
 ## docs/ — specmgr-managed specs (source of truth)
 
-- Files use the specmgr sharded layout `docs/<type>/<language>/<uuid[:2]>/<type>-<uuid>-<slug>.md` for `<type>` in `{prb,gol,dec,req,rsk,uc,vcr,qa}` (English sources under `en/`, e.g. `docs/req/en/0a/req-0acf8b18-....md`). Check placement with `uvx --from 'biz-dfch-specmgr[mcp]' specmgr lint <files...>` (pass files, not a directory). Change them via the specmgr MCP tools (`create_*`, `update`, `edit`, `set_status`, ...), not by hand: ids, frontmatter, and `updated` timestamps are tool-managed.
+- Files use the specmgr sharded layout `docs/<type>/<language>/<uuid[:2]>/<type>-<uuid>-<slug>.md` for `<type>` in `{prb,gol,dec,req,rsk,uc,vcr,qa,tsk}` (English sources under `en/`, e.g. `docs/req/en/0a/req-0acf8b18-....md`). TSKs have no type prefix: `docs/tsk/en/<uuid[:2]>/<uuid>-<slug>.md`. Check placement with `uvx --from 'biz-dfch-specmgr[mcp]' specmgr lint <files...>` (pass files, not a directory). Change them via the specmgr MCP tools (`create_*`, `update`, `edit`, `set_status`, ...), not by hand: ids, frontmatter, and `updated` timestamps are tool-managed.
 - `update`/`edit` replace body only (no frontmatter). A document that fails to parse cannot be fixed with the generic `update` tool — use the `repair` skill / doc-repairer agent instead.
 - Accepted decisions: `dec-2c4a32c5` (bespoke system, data-driven JSON Schemas) stays valid. `dec-a6235507` (storage layout), `dec-4a3b078a` (derived state) and `dec-3cccd4cb` (change detection) are under revision and will be superseded by `feat-4-spike-cmp`; do not implement storage, change detection or git handling before then.
 - `docs/history/` is a verbatim historical record from the old "RelMgr" working name — do not modify it.
@@ -30,6 +30,7 @@
 
 - The storage redesign (sharded JSONL, in-memory graph, user commits at stable states) is evaluated by the perf spike plans in `.specmgr/feat/` (issues #1-#4). Implement `feat-3-spike-base` first; `feat-1-spike-cs` and `feat-2-spike-py` follow its intermediate PR; `feat-4-spike-cmp` decides.
 - `spike/perf/README.md` is the binding contract for `feat-1-spike-cs` and `feat-2-spike-py` (data, lists, SQL, launcher and job contract, record format, matrix, thresholds); where it and a spike plan differ, the README wins. Its §16 change rule applies: the README, the naming scheme, the metric vocabulary, the matrix, `results/schema.json` and the shared files it defines (datasets, lists, `sql/`, the launcher contract) change only through a pull request into `dev` with owner approval; a spike never works around them.
+- The joint run schedule for `feat-1-spike-cs` and `feat-2-spike-py` is TSK `f4c94fce` (binding for both).
 
 ## Planned architecture (parts not under revision)
 
