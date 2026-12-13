@@ -1,0 +1,42 @@
+{
+  "comment": "Pinned toolchain versions for the GraphMgr perf spike (FEAT feat-3-spike-base, REQ-005, REQ-006). NuGet and Python package versions are pinned by spike/perf/dotnet/packages.lock.json, spike/perf/generator/packages.lock.json and spike/perf/python/uv.lock. SQLite versions are recorded, not pinned. Change only by pull request into dev.",
+  "pins": {
+    "dotnet_sdk": "10.0.405",
+    "dotnet_runtime": "10.0.16",
+    "uv": "0.13.15",
+    "cpython": "3.14.11",
+    "cpython_ft": "3.14.11t",
+    "git": "2.53.0"
+  },
+  "downloads": {
+    "uv_url": "https://github.com/astral-sh/uv/releases/download/0.13.15/uv-x86_64-unknown-linux-gnu.tar.gz",
+    "uv_sha256": "0bfe1e1319fcf977189b2cae1e39de6525f9412714a580b5c6d209d03e7dceab",
+    "dotnet_install_url": "https://dot.net/v1/dotnet-install.sh",
+    "git_url": "https://mirrors.edge.kernel.org/pub/software/scm/git/git-2.53.0.tar.xz",
+    "git_sha256": "5818bd7d80b061bbbdfec8a433d609dc8818a05991f731ffc4a561e2ca18c653",
+    "zlib_urls": [
+      "https://github.com/madler/zlib/releases/download/v1.4/zlib-1.4.tar.gz",
+      "https://zlib.net/zlib-1.4.tar.gz",
+      "https://zlib.net/fossils/zlib-1.4.tar.gz"
+    ],
+    "zlib_sha256": "02dd159783677a749c04adbdd02b55b8a2bcc7e054f51b76b549199a916ad584"
+  },
+  "hosts": {
+    "nxt": {
+      "hostname": "nxt",
+      "data_dir": "~/graphmgr-spike-data",
+      "git": "system"
+    },
+    "jsys0": {
+      "hostname": "sys0",
+      "data_dir": "~/graphmgr-spike-data",
+      "git": "build"
+    },
+    "jsys1": {
+      "hostname": "sys1",
+      "data_dir": "/work/graphmgr-spike-data",
+      "git": "system"
+    }
+  },
+  "overrides": {}
+}
