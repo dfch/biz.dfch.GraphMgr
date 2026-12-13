@@ -1,23 +1,25 @@
 """Launcher for the GraphMgr perf spike (FEAT feat-3-spike-base, REQ-018, REQ-020, README section 9).
 
-Runs every job of a batch file (README 9.3) in a new process: prepares the work directory (run copy with hard
-links, M6c changes, cache copy), evicts or pre-reads the data files and measures their cached share (REQ-009),
-records the machine load, writes the job file, records ``t0_ns`` (``CLOCK_MONOTONIC``) immediately before starting
-the benchmark with ``oom_score_adj`` 1000 (inherited by its children), ``GRAPHMGR_SPIKE_T0_NS`` and
-``GRAPHMGR_SPIKE_READY_FD`` (write end of a pipe), watches the process tree with the memory watchdog every 100 ms
-(REQ-008), receives the ready signal, enforces the time cap, and after exit fills the launcher fields into the
-benchmark's records, validates them (``results/schema.json``) and appends them to the batch result file, or writes
-the ``stopped`` / ``failed`` record itself; then applies the stop policy (``skipped`` records, REQ-018) and keeps a
-short log per job.
+Runs every job of a batch file (README 9.3) in a new process: records the machine load, prepares the work
+directory (run copy with hard links, M3 fsync copy, M6c changes, cache copy), evicts or pre-reads the data files and
+measures their cached share (REQ-009), writes the job file, computes the job's memory limit, records ``t0_ns``
+(``CLOCK_MONOTONIC``) immediately before starting the benchmark with ``oom_score_adj`` 1000 (inherited by its
+children), ``GRAPHMGR_SPIKE_T0_NS`` and ``GRAPHMGR_SPIKE_READY_FD`` (write end of a pipe), watches the process tree
+with the memory watchdog every 100 ms (REQ-008), receives the ready signal, enforces the time cap, and after exit
+fills the launcher fields into the benchmark's records, validates them (``results/schema.json``) and appends them to
+the batch result file, or writes the ``stopped`` / ``failed`` record itself; then applies the stop policy
+(``skipped`` records, REQ-018) and keeps a short log per job. A job whose preparation fails (missing dataset, run copy, M6c change, prepared cache) gets one
+``failed`` record, and the batch goes on.
 
 Normally started by ``scripts/remote_run.py`` (which holds the per-host lock and runs the pre-flight checks).
 Direct use, after ``source spike/perf/scripts/spike_env.sh``:
 
     "$GRAPHMGR_SPIKE_VENV/bin/python" spike/perf/scripts/launcher.py BATCH.json [options]
 
-Test options (never used for measured runs): ``--cap-seconds`` (default 1800), ``--limit-bytes`` (default:
-available memory at batch start minus 5 % of RAM), ``--simulate-low-memory-after S`` (the watchdog's system
-check fires S seconds after each job start), ``--dataset-root`` (default ``$GRAPHMGR_SPIKE_DATA``).
+Test options (never used for measured runs): ``--cap-seconds`` (default 1800), ``--limit-bytes`` (default: per
+job, the available memory at job start minus 5 % of RAM), ``--simulate-low-after S`` (the watchdog's system check
+fires S seconds after each job start), ``--dataset-root`` (default ``$GRAPHMGR_SPIKE_DATA``), ``--test-command``
+(run this script instead of the benchmark of every job and preparation job, e.g. ``scripts/test_bench.py``).
 
 Writes ``<results-dir>/<lang>/<host_run>/<yyyyMMddTHHmmssZ>-<label>.jsonl`` and ``.../logs/<batch>/<job_id>.log``
 (``--results-dir`` defaults to ``spike/perf/results``). Exit code 0 when the batch ran to the end (whatever the
@@ -26,7 +28,6 @@ job outcomes), 2 on a usage or setup error. Standard library plus ``jsonschema``
 
 import argparse
 import ctypes
-import datetime
 import json
 import os
 import re
@@ -43,11 +44,11 @@ from pathlib import Path
 from typing import Any
 
 from check_results import KEYS, PARAM_KEYS, RecordChecker
+from common import HOST_OF_RUN, SEED, batch_stamp, utc_now
 from evict import cached_share, data_files, evict, preread
 from memwatch import POLL_S, MemWatch, default_limit
 
 PERF = Path(__file__).resolve().parent.parent
-SEED = 20261213
 SIZES = ["s10k", "s100k", "s1m", "s12m"]
 CAP_SECONDS = 1800
 WRITING = {"M3", "M4b", "M4c", "M6w", "M6c", "M6c-o"}
@@ -55,13 +56,7 @@ CACHE_JOBS = {"M6c", "M6c-o"}
 SERIES_KEYS = ("cache", "changes")
 CACHE_ORDER = {"cold": 0, "warm": 1, None: 2}
 LABEL = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
-HOST_OF_RUN = {"nxt": "nxt", "nxt-w8": "nxt", "jsys0": "jsys0", "jsys1": "jsys1"}
 PR_SET_CHILD_SUBREAPER = 36
-
-
-def utc_now() -> str:
-    """UTC timestamp yyyy-MM-ddTHH:mm:ss.fffZ."""
-    return datetime.datetime.now(datetime.UTC).strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "Z"
 
 
 def mono_ns() -> int:
@@ -149,8 +144,9 @@ class Launcher:
             raise SystemExit("launcher: batch label must match [a-z0-9]+(-[a-z0-9]+)*")
         self.parallelism = 8 if self.host_run == "nxt-w8" else os.cpu_count() or 1
         self.cap = args.cap_seconds
-        self.limit = args.limit_bytes if args.limit_bytes is not None else default_limit()
-        self.name = datetime.datetime.now(datetime.UTC).strftime("%Y%m%dT%H%M%SZ") + "-" + batch["label"]
+        # README 9.7: the limit is computed per job at job start; --limit-bytes (test only) fixes it.
+        self.fixed_limit: int | None = args.limit_bytes
+        self.name = batch_stamp() + "-" + batch["label"]
         results = Path(args.results_dir) if args.results_dir else PERF / "results"
         self.out_dir = results / self.lang / self.host_run
         self.result_file = self.out_dir / f"{self.name}.jsonl"
@@ -168,7 +164,13 @@ class Launcher:
     def command(self, variant: str, job_path: Path) -> tuple[list[str], dict[str, str]]:
         """Command and extra environment for a job (README 9.3 table)."""
         extra: dict[str, str] = {}
-        if self.lang == "csharp":
+        if self.args.test_command:
+            cmd = [
+                f"{os.environ['GRAPHMGR_SPIKE_VENV']}/bin/python",
+                str(Path(self.args.test_command).resolve()),
+                "run",
+            ]
+        elif self.lang == "csharp":
             cmd = [str(PERF / "dotnet/bin/Release/net10.0/spike-bench"), "run"]
             if self.host_run == "nxt-w8":
                 extra |= {"DOTNET_PROCESSOR_COUNT": "8", "DOTNET_GCNoAffinitize": "1"}
@@ -266,14 +268,21 @@ class Launcher:
         return out
 
     def identity_errors(self, rec: dict[str, Any], cfg: dict[str, Any], cell: dict[str, Any]) -> list[str]:
-        """Fields a benchmark record must copy from its job."""
+        """Fields a benchmark record must copy from its job.
+
+        README 10: M2 is measured in the M1 ``warm`` job, so an M1 job with cache ``warm`` may also write records with
+        ``measurement`` = ``M2``.
+        """
+        meas = cfg["measurement"]
+        if rec.get("measurement") == "M2" and meas == "M1" and cell["series"].get("cache") == "warm":
+            meas = "M2"
         want = {
             "lang": self.lang,
             "variant": cfg["variant"],
             "lib": cfg["lib"],
             "host": self.host,
             "host_run": self.host_run,
-            "measurement": cfg["measurement"],
+            "measurement": meas,
             "size": cell["size"],
             "ratio": cfg["ratio"],
             "shard_chars": cfg["shard_chars"],
@@ -284,6 +293,8 @@ class Launcher:
         if params.get("job_id") != cell["job_id"]:
             errs.append(f"job_id {params.get('job_id')!r} != job {cell['job_id']}")
         for k in SERIES_KEYS:
+            if k == "changes" and cfg["measurement"] == "M7":
+                continue  # M7: changes is an in-process series (README 10)
             if params.get(k) != cell["series"].get(k):
                 errs.append(f"params.{k} {params.get(k)!r} != job {cell['series'].get(k)!r}")
         return errs
@@ -300,7 +311,10 @@ class Launcher:
     # -- one job ------------------------------------------------------------------------------------------------
 
     def prepare(self, cfg: dict[str, Any], cell: dict[str, Any], work: Path) -> dict[str, Any]:
-        """Work directory, run copy, cache copy, eviction or pre-read, cached share, machine load, job file."""
+        """Work directory, run copies, cache copy, eviction or pre-read, cached share, job file.
+
+        The machine load is read before, in ``run_cell`` (README 9.3 step 1).
+        """
         dataset = f"{cell['size']}-r{cfg['ratio']}-c{cfg['shard_chars']}"
         dataset_dir = self.dataset_root / dataset
         if not (dataset_dir / "manifest.json").is_file():
@@ -311,6 +325,9 @@ class Launcher:
         if meas in WRITING:
             data_dir = work / "data"
             hardlink_copy(dataset_dir, data_dir)
+        if meas == "M3":
+            # README 6.4, 10: the fsync series starts from a fresh run copy (both lists apply to original bytes).
+            hardlink_copy(dataset_dir, work / "data-fsync")
         cache_db = None
         if meas in CACHE_JOBS:
             changes = cell["series"].get("changes")
@@ -321,15 +338,17 @@ class Launcher:
                 self.prep_cache(cfg, cell, dataset_dir, prepared)
             cache_db = work / "cache.db"
             shutil.copyfile(prepared, cache_db)
-        files = data_files(data_dir) + ([cache_db] if cache_db else [])
+        files = data_files(data_dir) + ([cache_db] if cache_db else [])  # data-fsync holds the same files
         cache = cell["series"].get("cache")
-        warm_by_definition = meas == "M4" and cache is None and cfg["variant"] in ("st", "cpython-st")
+        # M4 part (s) and M7 run warm by their definition (README 9.2, 10): the data files are pre-read.
+        warm_by_definition = cache is None and (
+            meas == "M7" or (meas == "M4" and cfg["variant"] in ("st", "cpython-st"))
+        )
         if cache == "cold":
             evict(files)
         elif cache == "warm" or warm_by_definition:
             preread(files)
         cell["cached_share"] = round(cached_share(files), 6) if cache or warm_by_definition else None
-        cell["machine_load"] = machine_load()
         job = {
             "job_id": cell["job_id"],
             "lang": self.lang,
@@ -356,7 +375,11 @@ class Launcher:
         return job
 
     def prep_cache(self, cfg: dict[str, Any], cell: dict[str, Any], dataset_dir: Path, target: Path) -> None:
-        """README 9.6: build the prepared SQLite cache with a preparation job (no records)."""
+        """README 9.6: build the prepared SQLite cache with a preparation job (no records).
+
+        Success: exit code 0, ``cache_db`` exists and no non-empty ``-wal`` file is left next to it (the job must
+        checkpoint before it exits, because only ``cache.db`` is copied into the jobs).
+        """
         job_id = str(uuid.uuid4())
         work = self.data / "tmp" / f"run-{job_id}"
         work.mkdir(parents=True)
@@ -386,9 +409,16 @@ class Launcher:
         (work / "job.json").write_text(json.dumps(job, indent=1) + "\n")
         out = self.execute(cfg, job, work, prep=True)
         shutil.rmtree(work, ignore_errors=True)
-        if out.status != "ok" or not target.is_file():
-            target.unlink(missing_ok=True)
-            raise PrepError(f"prep-cache failed: {out.reason or 'no cache file'}")
+        wal = target.with_name(target.name + "-wal")
+        reason = out.reason if out.status != "ok" else None
+        if reason is None and not target.is_file():
+            reason = "no cache file"
+        if reason is None and wal.is_file() and wal.stat().st_size > 0:
+            reason = f"{wal.name} not empty ({wal.stat().st_size} bytes): no checkpoint before exit"
+        if reason is not None:
+            for f in (target, wal, target.with_name(target.name + "-shm")):
+                f.unlink(missing_ok=True)
+            raise PrepError(f"prep-cache failed: {reason}")
 
     def execute(self, cfg: dict[str, Any], job: dict[str, Any], work: Path, prep: bool = False) -> Outcome:
         """Start the benchmark process and supervise it until exit (steps 2 to 5 of README 9.3).
@@ -401,6 +431,8 @@ class Launcher:
         r_fd, w_fd = os.pipe()
         env["GRAPHMGR_SPIKE_READY_FD"] = str(w_fd)
         out = Outcome("ok")
+        # README 9.7, REQ-008: available memory at job start minus 5 % of RAM (after preparation, before T0).
+        limit = self.fixed_limit if self.fixed_limit is not None else default_limit()
         with open(work / "stdout.txt", "wb") as stdout, open(work / "stderr.txt", "wb") as stderr:
             t0 = mono_ns()
             env["GRAPHMGR_SPIKE_T0_NS"] = str(t0)
@@ -418,8 +450,10 @@ class Launcher:
         os.close(w_fd)
         out.log.append(f"command: {' '.join(cmd)}")
         out.log.append(f"extra env: {extra}")
-        out.log.append(f"t0_ns: {t0}")
-        watch = MemWatch(os.getpid(), self.limit, include_root=False, simulate_low_after=self.args.simulate_low_after)
+        out.log.append(
+            f"t0_ns: {t0}; limit_bytes: {limit} ({'fixed' if self.fixed_limit is not None else 'job start'})"
+        )
+        watch = MemWatch(os.getpid(), limit, include_root=False, simulate_low_after=self.args.simulate_low_after)
         ready_ns = ready_recv = None
         buf = b""
         pipe_open = True
@@ -547,13 +581,21 @@ class Launcher:
         work = self.data / "tmp" / f"run-{cell['job_id']}"
         log = [f"cell: {json.dumps({k: v for k, v in cell.items() if k != 'job_id'})} config: {json.dumps(cfg)}"]
         log.append(f"job_id: {cell['job_id']}; batch: {self.name}; started: {utc_now()}")
+        # README 9.1, 9.3 step 1: the machine load before the job, read before preparation, eviction or pre-read,
+        # so that a failed preparation still gets a valid failed record.
+        cell["machine_load"] = machine_load()
+        cell["cached_share"] = None
+        log.append(f"machine_load: {cell['machine_load']}")
         try:
             try:
                 job = self.prepare(cfg, cell, work)
-            except (PrepError, OSError, RuntimeError) as e:
-                out = Outcome("failed", f"prepare: {e}")
+            except (PrepError, OSError, RuntimeError, ValueError, KeyError) as e:
+                # Any preparation failure is a failed job (one failed record); the batch goes on.
+                out = Outcome(
+                    "failed", f"prepare: {e}" if isinstance(e, PrepError) else f"prepare: {type(e).__name__}: {e}"
+                )
             else:
-                log.append(f"cached_share: {cell['cached_share']}; machine_load: {cell['machine_load']}")
+                log.append(f"cached_share: {cell['cached_share']}")
                 out = self.execute(cfg, job, work)
         finally:
             shutil.rmtree(work, ignore_errors=True)
@@ -593,7 +635,7 @@ class Launcher:
         series.sort(key=lambda s: (CACHE_ORDER[s["cache"]], s["changes"] or 0))
         result = []
         for size in sizes:
-            runs = 3 if size == "s12m" else 5
+            runs = 3 if size == "s12m" or cfg["measurement"] == "M7" else 5
             first = 1 if cfg["measurement"] == "M7" else 0
             for s in series:
                 for run in range(first, runs + 1):
@@ -615,22 +657,30 @@ class Launcher:
             if out.status == "stopped" and cell["run"] > 0 and self.near_limit(out):
                 print(f"rerun    {tag}: {out.reason} (pss peak within 5 % of the limit)", flush=True)
                 out = self.run_cell(cfg, cell)
+            if cell["run"] > 0:
+                self.record_outcome(cfg, cell, out)  # may turn the outcome into failed (invalid records)
             shown = "failed" if out.status == "failed-by-benchmark" else out.status
             print(f"{shown:8} {tag}{': ' + out.reason if out.reason else ''}", flush=True)
             if cell["run"] == 0:
                 continue  # warm-up: never written, triggers nothing
-            self.record_outcome(cfg, cell, out)
             if out.status == "stopped":
                 stop = (
                     f"stop policy: {self.host_run}/{cfg['measurement']}/{cell['size']}/run {cell['run']}: {out.reason}"
                 )
+        if cfg["measurement"] == "M7":
+            # README 10: one repository copy at a time; the s12m copy outlives its jobs until the last run, and a
+            # stopped or failed job may leave one behind.
+            shutil.rmtree(self.data / "m7", ignore_errors=True)
 
     def near_limit(self, out: Outcome) -> bool:
-        """A memory stop whose PSS peak is within 5 % of the limit is rerun once (REQ-008)."""
-        reason = out.reason or ""
-        if not reason.startswith(("memory limit", "system memory")):
+        """A memory-limit stop whose PSS peak is within 5 % of the job's limit is rerun once (REQ-008).
+
+        Only stops for the run's limit qualify; a stop for low system memory is not rerun.
+        """
+        if not (out.reason or "").startswith("memory limit"):
             return False
-        return abs(out.watch["peak_pss_bytes"] - self.limit) <= 0.05 * self.limit
+        limit = out.watch["limit_bytes"]
+        return abs(out.watch["peak_pss_bytes"] - limit) <= 0.05 * limit
 
     def run(self) -> int:
         """Run the whole batch."""
@@ -639,7 +689,8 @@ class Launcher:
         if libc.prctl(PR_SET_CHILD_SUBREAPER, 1, 0, 0, 0) != 0:
             raise OSError(ctypes.get_errno(), "prctl(PR_SET_CHILD_SUBREAPER)")
         self.out_dir.mkdir(parents=True, exist_ok=True)
-        print(f"batch {self.name}: host {self.host}, host_run {self.host_run}, limit {self.limit} bytes, "
+        limit = f"{self.fixed_limit} bytes (fixed)" if self.fixed_limit is not None else "per job"
+        print(f"batch {self.name}: host {self.host}, host_run {self.host_run}, limit {limit}, "
               f"cap {self.cap} s, commit {self.commit}, results {self.result_file}", flush=True)  # fmt: skip
         for cfg in self.batch["configurations"]:
             cfg = {"lib": "none", **cfg}
@@ -656,8 +707,9 @@ def main() -> int:
     parser.add_argument("--dataset-root", help="directory holding the datasets (default $GRAPHMGR_SPIKE_DATA)")
     parser.add_argument("--results-dir", help="default spike/perf/results")
     parser.add_argument("--cap-seconds", type=int, default=CAP_SECONDS, help="test only; default 1800")
-    parser.add_argument("--limit-bytes", type=int, default=None, help="test only; default available - 5 %% RAM")
+    parser.add_argument("--limit-bytes", type=int, default=None, help="test only; default per job available - 5 %% RAM")
     parser.add_argument("--simulate-low-after", type=float, default=None, help="test only: system check after S s")
+    parser.add_argument("--test-command", help="test only: script run instead of every benchmark (test_bench.py)")
     args = parser.parse_args()
     for var in ("GRAPHMGR_SPIKE_HOST", "GRAPHMGR_SPIKE_DATA", "GRAPHMGR_SPIKE_VENV", "GRAPHMGR_SPIKE_VENV_FT"):
         if var not in os.environ:

@@ -19,7 +19,6 @@ and appends its records to ``records_path``. Started by the launcher only:
 Standard library only.
 """
 
-import datetime
 import gc
 import json
 import os
@@ -28,6 +27,8 @@ import sysconfig
 import time
 from pathlib import Path
 from typing import Any
+
+from common import utc_now
 
 T_START_NS = time.clock_gettime_ns(time.CLOCK_MONOTONIC)
 
@@ -58,7 +59,7 @@ def record(job: dict[str, Any], metric: str, value: float | None, unit: str | No
         "run": job["run"],
         "status": status,
         "reason": reason,
-        "timestamp": datetime.datetime.now(datetime.UTC).strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "Z",
+        "timestamp": utc_now(),
         "params": {
             "job_id": job["job_id"],
             "cache": series.get("cache"),

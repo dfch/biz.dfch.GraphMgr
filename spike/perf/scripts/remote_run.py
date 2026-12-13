@@ -28,6 +28,7 @@ Usage (on nxt, after ``source spike/perf/scripts/spike_env.sh``):
         [--cap-seconds N --limit-bytes N --simulate-low-after S]     (launcher test options)
     ... remote_run.py fetch --host jsys0 --run-id ID          (collect a run whose wait was interrupted)
     ... remote_run.py hashes [--hosts nxt jsys0 jsys1] [--dataset-root DIR] [--commit REV | --snapshot]
+        [--record FILE]                                       (e.g. results/shared/hash-check-final.json)
     ... remote_run.py exec --host jsys0 [--commit REV | --snapshot] [--no-lock] -- 'shell command'
     ... remote_run.py clean --host jsys0 [--keep SHA]         (delete old checkouts)
 
@@ -41,6 +42,7 @@ import datetime
 import io
 import json
 import os
+import re
 import shlex
 import subprocess
 import sys
@@ -50,11 +52,13 @@ import time
 from pathlib import Path
 from typing import Any
 
+from common import HOST_OF_RUN, batch_stamp
+from dataset_stats import final_record, write_final
+
 PERF = Path(__file__).resolve().parent.parent
 REPO = PERF.parent.parent
 RESULTS = PERF / "results"
 LOCAL = "nxt"
-HOST_OF_RUN = {"nxt": "nxt", "nxt-w8": "nxt", "jsys0": "jsys0", "jsys1": "jsys1"}
 EXIT_BUSY = 75
 
 
@@ -172,22 +176,33 @@ def root_expr(dataset_root: str | None) -> str:
 # -- pre-flight hash check -----------------------------------------------------------------------------------------
 
 
-def compute_hashes(host: str, sha: str, dataset_root: str | None, hashes_dir: Path, lock_wait: float | None) -> Path:
-    """Compute the dataset hashes on a host (under its lock) and copy them to hashes_dir/<host>.json."""
+COMPUTE_S = re.compile(rb", ([0-9.]+) s -> ")
+
+
+def compute_hashes(
+    host: str, sha: str, dataset_root: str | None, hashes_dir: Path, lock_wait: float | None
+) -> tuple[Path, float | None]:
+    """Compute the dataset hashes on a host (under its lock) and copy them to hashes_dir/<host>.json.
+
+    Returns the path and the compute time reported by ``hash_check.py compute`` (seconds).
+    """
     ensure_checkout(host, sha)
     out = f'"$D/tmp/hashes-{host}.json"'
-    sh(
+    res = sh(
         host,
         lock_prefix(lock_wait)
         + env_prefix(host, sha)
         + f'"$GRAPHMGR_SPIKE_VENV/bin/python" spike/perf/scripts/hash_check.py compute --root {root_expr(dataset_root)}'
         f" --out {out}\n",
+        capture=True,
     )
+    sys.stdout.write(res.stdout.decode(errors="replace"))
+    m = COMPUTE_S.search(res.stdout)
     data = sh(host, f"cat {out}; rm -f {out}", capture=True).stdout
     hashes_dir.mkdir(parents=True, exist_ok=True)
     target = hashes_dir / f"{host}.json"
     target.write_bytes(data)
-    return target
+    return target, float(m.group(1)) if m else None
 
 
 def hash_check(
@@ -197,14 +212,20 @@ def hash_check(
     dataset_root: str | None,
     hashes_dir: Path,
     lock_wait: dict[str, float | None],
+    compute_s: dict[str, float | None] | None = None,
 ) -> bool:
-    """Cross-host check: recompute where asked or missing (under each host's lock), then compare all hosts."""
+    """Cross-host check: recompute where asked or missing (under each host's lock), then compare all hosts.
+
+    ``compute_s`` receives the compute time per recomputed host.
+    """
     files = []
     for host in hosts:
         target = hashes_dir / f"{host}.json"
         if host in recompute or not target.exists():
             print(f"{host}: computing dataset hashes", flush=True)
-            compute_hashes(host, sha, dataset_root, hashes_dir, lock_wait.get(host))
+            _, took = compute_hashes(host, sha, dataset_root, hashes_dir, lock_wait.get(host))
+            if compute_s is not None:
+                compute_s[host] = took
         else:
             print(f"{host}: reusing {target}", flush=True)
         files.append(str(target))
@@ -251,7 +272,7 @@ def preflight(args: argparse.Namespace, host: str, sha: str) -> None:
 
 def start(args: argparse.Namespace, host: str, sha: str, batch: dict[str, Any]) -> str:
     """Start the detached job on the host; returns the run id."""
-    run_id = datetime.datetime.now(datetime.UTC).strftime("%Y%m%dT%H%M%SZ") + f"-{batch['host_run']}-{batch['label']}"
+    run_id = batch_stamp() + f"-{batch['host_run']}-{batch['label']}"
     opts = []
     if args.dataset_root:
         opts += ["--dataset-root", f'"$D"/{shlex.quote(args.dataset_root)}']
@@ -389,10 +410,27 @@ def cmd_fetch(args: argparse.Namespace) -> int:
 
 
 def cmd_hashes(args: argparse.Namespace) -> int:
-    """hashes: recompute on all given hosts and compare (final report, REQ-017)."""
+    """hashes: recompute on all given hosts and compare (final report, REQ-017); --record writes the summary."""
+    if args.record and (
+        Path(args.hashes_dir).resolve() != (RESULTS / "shared" / "hashes").resolve()
+        or args.dataset_root
+        or args.hosts != list(versions()["hosts"])
+    ):
+        raise SystemExit("remote_run: --record needs all hosts, the default --hashes-dir and the default dataset root")
     sha = resolve_commit(args)
     waits = dict.fromkeys(args.hosts, args.lock_wait)
-    ok = hash_check(args.hosts, set(args.hosts), sha, args.dataset_root, Path(args.hashes_dir), waits)
+    compute_s: dict[str, float | None] = {}
+    started = datetime.datetime.now(datetime.UTC).strftime("%Y-%m-%dT%H:%MZ")
+    ok = hash_check(args.hosts, set(args.hosts), sha, args.dataset_root, Path(args.hashes_dir), waits, compute_s)
+    if args.record:
+        rec = final_record(
+            tool=f"remote_run.py hashes --commit {sha} (hash_check.py compute + compare, XXH3-64)",
+            time=started,
+            commit=sha,
+            compute_s={h: compute_s.get(h) for h in args.hosts},
+        )
+        write_final(Path(args.record), rec)
+        print(f"wrote {args.record}: {rec['verdict']}")
     return 0 if ok else 1
 
 
@@ -461,6 +499,7 @@ def main() -> int:
     h.add_argument("--dataset-root")
     h.add_argument("--hashes-dir", default=str(RESULTS / "shared" / "hashes"))
     h.add_argument("--lock-wait", type=float, default=None)
+    h.add_argument("--record", help="write the hash check summary (format of results/shared/hash-check-final.json)")
     h.set_defaults(fn=cmd_hashes)
 
     e = sub.add_parser("exec")

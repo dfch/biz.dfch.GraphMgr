@@ -42,11 +42,14 @@ spike/perf/
   dotnet/                 C# benchmark (spike-bench); code by FEAT feat-1-spike-cs; keep its "env" command
   python/                 Python benchmark (bench.py, one uv.lock for both builds); code by FEAT feat-2-spike-py
   sql/                    shared SQL definitions (section 8)
-  scripts/                spike_env.sh, install_toolchain.sh, setup_skeletons.sh, env_capture.py,
-                          launcher, evict, watchdog, remote run, dataset hash check, git_bench, result checker
+  scripts/                spike_env.sh, install_toolchain.sh, setup_skeletons.sh, env_capture.py, common.py,
+                          launcher.py, evict.py, memwatch.py (memory watchdog), remote_run.py, hash_check.py,
+                          dataset_stats.py, git_bench.py, check_results.py, make_results.py, dataset checks,
+                          test benchmarks (trivial_bench.py, test_bench.py), batches/
   results/schema.json     JSON Schema of a result record (section 12)
   results/env/<host>.json environment capture
-  results/shared/         <host-run>/*.jsonl (M7), hashes/<host>.json, RESULTS.md
+  results/shared/         <host-run>/*.jsonl (M7), hashes/<host>.json, datasets.json, hash-check-final.json,
+                          RESULTS.md
   results/csharp/         <host-run>/*.jsonl, RESULTS.md (FEAT feat-1-spike-cs)
   results/python/         <host-run>/*.jsonl, RESULTS.md (FEAT feat-2-spike-py)
 ```
@@ -183,9 +186,12 @@ total and a Poisson-like number of variable edges per email (mean about 1.1 at 1
 
 - Seed: **20261213** for every dataset.
 - Random numbers: xoshiro256** seeded through SplitMix64. Every purpose has its own stream, seeded with
-  `SplitMix64(seed XOR FNV-1a-64(key))`, where `key` is an ASCII string such as `s1m-r5/entities`,
-  `s1m-r5/writes/m3-fsync` or `s1m-r5-c3/samples`. Streams for entity content never include the shard width; streams
-  for shard-dependent lists (M6c, samples) do. Never the clock, never `Guid.NewGuid()`.
+  `SplitMix64(seed XOR FNV-1a-64(key))`, where `key` is an ASCII string. The generator's keys, for example for
+  `s1m-r5`: `s1m-r5/nodes` (node timestamps and a content seed per node; the node text comes from a stream seeded
+  with that content seed), `s1m-r5/edges`, `s1m-r5/ids` (all node ids in creation order, then all edge ids),
+  `s1m-r5/writes/<list>` (content write lists, e.g. `s1m-r5/writes/m3-fsync`), and the width-dependent
+  `s1m-r5-c3/writes/m6c-<n>` and `s1m-r5-c3/samples`. Streams for entity content never include the shard width;
+  streams for shard-dependent lists (M6c, samples) do. Never the clock, never `Guid.NewGuid()`.
 - Ids: random UUIDv4 from the stream (version nibble 4, variant bits `10`), written as lowercase
   `xxxxxxxx-xxxx-4xxx-[89ab]xxx-xxxxxxxxxxxx`; a collision is redrawn. Nodes and edges have ids from the same space.
 - Timestamps: UTC, exactly `yyyy-MM-ddTHH:mm:ss.fffZ` (24 characters). Node `created` is uniform in
@@ -348,6 +354,20 @@ always `updated`; `old` is the current value; `new` = `old` + uniform 1 s to 365
 expected shard bytes are the original bytes with the substring `"updated":"<old>"` of that line replaced by
 `"updated":"<new>"`. A benchmark checks `old` before applying and records `failed` on a mismatch.
 
+**Several writes to one shard.** A job may write the same shard more than once (M3, M4b, M4c and M6w: 100 to 500
+entries over 256 or 4 096 shards per kind). The expected bytes of a write are then the shard's bytes after all
+earlier writes of the job to that shard (in the same run copy), with the substring of that write's line replaced;
+the first write to a shard starts from the original bytes. The shared checks (`check_sql.py`, `spike-bench
+check-sql`) compare this way.
+
+**Lists in one process.** The entries of one file name distinct entities; two different lists may name the same
+entity (the lists come from independent streams). M3 applies `m3-nofsync.jsonl` and then `m3-fsync.jsonl` in one
+process: the `m3-fsync` series starts from a fresh run copy (`<work_dir>/data-fsync/`, section 9.5) and a fresh
+setup load (after the store of the `m3-nofsync` series is released), so both lists apply to the original bytes and
+every `old` value holds. No other two lists are applied to the same run copy: M4b, M4c and M6w use one list per job,
+M6c and M6c-o one list per job (`changes`), and every M7 change step starts from the reset to the initial commit.
+`scripts/check_dataset.py` checks this rule (overlaps across fresh starts are reported for information).
+
 | File | Entries | Selection | Used by |
 |---|---|---|---|
 | `writes/m3-nofsync.jsonl` | 500 | alternating node, edge (starting with node), uniform without replacement | M3 without fsync |
@@ -449,7 +469,8 @@ Every M6 result records `select sqlite_version()` in `params.sqlite_version`.
   then `run` 1 to 5 at s10k, s100k and s1m, and 1 to 3 at s12m. M7 has its own design (section 10).
 - Order within a configuration: sizes ascending; within a size, process-level series in the order of section 13
   (`cold` before `warm`, `changes` 1, 10, 100); within a series: warm-up, then runs 1 to R.
-- Before every job, the launcher records the machine load (`/proc/loadavg`) in `params.machine_load`.
+- Before every job, before its preparation, eviction or pre-read, the launcher records the machine load
+  (`/proc/loadavg`) in `params.machine_load`.
 - Reports give minimum, median and maximum over the runs; latency measurements give p50, p95 and p99 over their
   operations within one run (nearest rank: the value at index `ceil(q × n) - 1` of the sorted durations).
 - Durations are measured with the monotonic clock (`CLOCK_MONOTONIC`) and written in `ms` with up to three decimals.
@@ -462,7 +483,9 @@ Every M6 result records `select sqlite_version()` in `params.sqlite_version`.
 - `warm`: before T0, the launcher reads every data file the job reads once, sequentially, to the end.
 - In both cases the launcher measures the cached share of those files with `mincore` just before T0 and writes it to
   `params.cached_share` (fraction 0 to 1). Measurements without a `cache` series run warm without pre-read
-  (`params.cache` = `null`, `cached_share` = `null`), except M4 part (s), which is warm by its definition.
+  (`params.cache` = `null`, `cached_share` = `null`), except M4 part (s) and M7, which are warm by their definition:
+  the launcher pre-reads their data files (M7: the dataset's shards, before the repository copy) and records
+  `cached_share`, with `params.cache` = `null`.
 
 ### 9.3 Launcher contract (REQ-020)
 
@@ -479,9 +502,11 @@ environment, the preparation and the parallel degree from `lang`, `variant`, `me
 
 For every job the launcher:
 
-1. prepares the work directory `$GRAPHMGR_SPIKE_DATA/tmp/run-<job_id>/` (run copy, cache copy, section 9.5),
-   evicts or pre-reads (9.2), measures `cached_share` and the machine load, and writes the job file
-   `<work_dir>/job.json`;
+1. records the machine load (9.1), prepares the work directory `$GRAPHMGR_SPIKE_DATA/tmp/run-<job_id>/` (run copy,
+   cache copy, section 9.5; prepared cache, 9.6), evicts or pre-reads (9.2), measures `cached_share`, writes the job
+   file `<work_dir>/job.json` and computes the job's memory limit (9.7); if any part of this step fails (for
+   example a missing dataset, a failed hard link, an `old` mismatch of an M6c change, a failed preparation job), it
+   writes one `failed` record (metric `run`, reason `prepare: ...`) for the cell and goes on with the batch;
 2. records `t0_ns` (`CLOCK_MONOTONIC`, ns) immediately before starting the process;
 3. starts the benchmark in a new process with `oom_score_adj` 1000 (inherited by its children), the environment of
    the table below plus `GRAPHMGR_SPIKE_T0_NS=<t0_ns>` and `GRAPHMGR_SPIKE_READY_FD=<fd>` (write end of a pipe), and
@@ -534,8 +559,11 @@ operations). It reads `t_ready_ns` from `CLOCK_MONOTONIC` (C#: `Stopwatch.GetTim
 `time.clock_gettime_ns(time.CLOCK_MONOTONIC)`) and writes the ASCII line `ready <t_ready_ns>\n` to the file
 descriptor `GRAPHMGR_SPIKE_READY_FD` (C#: `new FileStream(new SafeFileHandle(fd, true), FileAccess.Write)`;
 Python: `os.write(fd, ...)`). T1 is `(t_ready_ns - GRAPHMGR_SPIKE_T0_NS) / 1e6` ms and is written by the benchmark
-as metric `t1` where section 10 lists it. A process that exits without ready signal is recorded as `failed`
-(reason `no ready signal`).
+as metric `t1` where section 10 lists it. The benchmark must compute `t1` from the same `t_ready_ns` value it writes
+to the pipe (one clock read, not a second one). The launcher compares every `t1` record with the value computed
+from the ready line and fails the job (reason `t1 <value> does not match the ready signal`) when they differ by
+more than 0.002 ms, which allows only the rounding to three decimals. A process that exits without ready signal is
+recorded as `failed` (reason `no ready signal`).
 
 **Exit codes.** 0: success, records written. 3: the benchmark detected a failure (fixture check, count check,
 byte-identity check, visited check, `old` mismatch) and wrote at least one `failed` record with the reason; its
@@ -551,7 +579,8 @@ other records are kept. Any other code or a signal: the launcher writes a `faile
 - Byte identity: serializing each shard of `samples/byte-identity.txt` from memory reproduces the file bytes (once
   per serializer, in the M3 job of run 1; C#: `Utf8JsonWriter`; Python: orjson in `cpython-st`, stdlib `json` in
   `cpython-ft-st`).
-- Writes: the first 10 shards written by M3, M4c and M6w equal the expected bytes of section 6.4.
+- Writes: the first 10 shards written by M3, M4c and M6w equal the expected bytes of section 6.4 (after all
+  earlier writes of the job to that shard).
 - Queries: every visited count of M5 and M6 equals `expected/visited.jsonl`; M6c and M6c-o check the first 10 ids
   of `start/neighbours.txt` after ready.
 
@@ -561,8 +590,9 @@ A failed check gives a `failed` record (metric `run` or the affected metric) wit
 
 No job writes into a dataset directory. For M3, M4b, M4c, M6w, M6c and M6c-o the launcher creates the run copy
 `<work_dir>/data/` with `nodes/` and `edges/` holding **hard links** to every shard of the dataset; the benchmark
-reads from and writes to it. Every write replaces a shard by temporary file and rename, which breaks the link and
-never modifies the shared file. In-place writes to shard files are forbidden. For M6c and M6c-o the launcher, before
+reads from and writes to it. For M3 the launcher also creates a second run copy `<work_dir>/data-fsync/` with the
+same hard links, used by the `m3-fsync` series (section 6.4, 10). Every write replaces a shard by temporary file
+and rename, which breaks the link and never modifies the shared file. In-place writes to shard files are forbidden. For M6c and M6c-o the launcher, before
 T0, applies the job's `writes/m6c-<changes>.jsonl` to the run copy (byte replacement of section 6.4, temporary file
 and rename, so those shards get a new mtime) and copies the prepared cache to `<work_dir>/cache.db`. M7 uses its own
 repository copies (section 10). The hash check before the final report proves that the datasets are unchanged.
@@ -575,6 +605,18 @@ with the M6d file procedure and fills the `shard` table from the stat (`st_size`
 shard files. The hard links of the run copy share the stat of the dataset files, so only the shards changed by the
 launcher differ. Caches are per language because the SQLite versions differ; `nxt` and `nxt-w8` share them.
 
+Preparation job contract: the same command, environment and job file as a measured job of the configuration
+(`variant`, `lib` of the M6c or M6c-o configuration that needs it), with `measurement` = `prep-cache`, `run` 0,
+`series` all `null`, `data_dir` = `dataset_dir` (the dataset itself, read only), and `cache_db` = the target path
+above, where the job creates the database. No ready signal and no records are expected; the job succeeds when it
+exits with code 0, `cache_db` exists and no non-empty `cache.db-wal` is left next to it. Because `pragmas.sql` sets
+WAL and only `cache.db` is copied into the jobs, the job must run `PRAGMA wal_checkpoint(TRUNCATE)` (or switch to
+`PRAGMA journal_mode = DELETE`) after the last write and close every connection before it exits (C#: dispose the
+connections and call `SqliteConnection.ClearAllPools()`, because Microsoft.Data.Sqlite pools connections). The
+launcher rejects a preparation with a leftover non-empty `-wal` file, deletes the partial cache and records the
+measured job as `failed` (`prepare: prep-cache failed: ...`, section 9.3 step 1); the next job of that dataset tries
+the preparation again.
+
 ### 9.7 Cap and stop policy (REQ-018) and memory limit (REQ-008)
 
 - Every job, the warm-up included, is capped at 30 minutes from T0 to exit; at the cap the launcher kills the
@@ -584,14 +626,16 @@ launcher differ. Caches are per language because the SQLite versions differ; `nx
   from `/proc/<pid>/smaps_rollup` of every process) runs whenever it fits a budget of 10 % of one core (the next
   full sample is due ten times its own duration after it started, so small trees get one every poll), and always
   when the RSS sum of the poll exceeds the limit. Stop decisions use the PSS sum: the tree is stopped (`SIGKILL`)
-  when the PSS sum of a full sample exceeds the limit (available memory at batch start minus 5 % of total RAM),
+  when the PSS sum of a full sample exceeds the limit (computed per job by the launcher at job start, after the
+  preparation and before T0: `MemAvailable` minus 5 % of `MemTotal`; REQ-008),
   reason `memory limit: pss <bytes> > <limit>`. Because PSS <= RSS for every process, an RSS sum at or below the
   limit proves that the PSS sum is too, so this equals a PSS check at every poll; only the PSS peak of large trees
   is sampled less often. The number of full PSS samples is logged as `pss_polls`. Every poll that did not stop
   for the limit also reads `MemAvailable` from `/proc/meminfo` and stops the tree when it is below 5 % of
   `MemTotal`, reason `system memory below 5 %`. Recorded: the limit, the PSS peak over the full samples, the RSS peak
-  over all polls and the sum of the last `VmHWM` seen per process. A memory stop whose PSS peak is within 5 % of the
-  limit is rerun once; only the rerun is recorded.
+  over all polls and the sum of the last `VmHWM` seen per process. A stop for the limit (reason `memory limit: ...`)
+  whose PSS peak is within 5 % of the job's limit is rerun once; only the rerun is recorded. A stop for low system
+  memory is not rerun.
 - The warm-up does not count: a stopped warm-up is logged, writes no record and triggers nothing; the measured runs
   follow as planned.
 - After a measured run is stopped, all not yet run jobs of the same configuration at that size (all remaining runs
@@ -614,8 +658,8 @@ neighbour ids with edge type), ids by type, and entities per shard in file order
 |---|---|---|---|---|
 | M1 | Load: read, parse and index all shards from `data_dir`. Parse phase: wall time from opening the first file until all lines are parsed (in parallel variants until the parent holds all parsed shards; Python `cpython-pp`: including pool start with `forkserver`, pickling and unpickling). Index phase: wall time of building or merging the global indexes. Ready after the index phase. | `st`: 1 thread; `par`, `par-sgc`: `P` threads over shards; `cpython-pp`: `P` processes; `cpython-ft-tp`: `P` threads | all / both | cache `cold`, `warm` |
 | M1b | Load as M1 with JSON Schema validation of every entity against its schema (6.1). Per shard: parse all lines, then validate the parsed entities of that shard; in parallel variants inside the worker that parsed the shard, in single-threaded variants serially. Schemas are prepared once per process or worker. The fixture check (6.2) runs first, untimed. Ready after load and validation. | as M1 | all / both | `warm` |
-| M2 | Memory after load, in the M1 `warm` job, after ready: C#: `VmRSS` (`/proc/self/status`) and managed heap (`GC.GetGCMemoryInfo().HeapSizeBytes`) after `GC.Collect(2, GCCollectionMode.Forced, true, true)`; Python: `VmRSS` after `gc.collect()` and `gc.freeze()` (their time is `post_load_gc`); `cpython-pp`: `VmRSS` of the parent after the pool shut down, and T2 uses the tree's PSS peak `params.peak_pss_bytes` of the same record. | as M1 | all / both | `warm` |
-| M3 | Single write: setup load into memory from the run copy; for each entry of the list: set `updated`, serialize the entity's whole shard to `<shard>.tmp` in the same directory, without fsync: rename; with fsync: `fsync` the temporary file, rename, `fsync` the directory. Timed per operation from before the mutation to after the rename (with fsync after the directory fsync). `m3-nofsync.jsonl` first, then `m3-fsync.jsonl`. | 1 thread | s1m, s12m / both | in-process: `fsync` × `kind` |
+| M2 | Memory after load, in the M1 `warm` job, after ready: C#: `VmRSS` (`/proc/self/status`) and managed heap (`GC.GetGCMemoryInfo().HeapSizeBytes`) after `GC.Collect(2, GCCollectionMode.Forced, true, true)`; Python: `VmRSS` after `gc.collect()` and `gc.freeze()` (their time is `post_load_gc`); `cpython-pp`: `VmRSS` of the parent after the pool shut down, and T2 uses the tree's PSS peak `params.peak_pss_bytes` of the same record. The M1 `warm` job writes these records with `measurement` = `M2` (and `params.cache` = `warm`); the launcher accepts `M2` records only from M1 jobs with cache `warm`. | as M1 | all / both | `warm` |
+| M3 | Single write: setup load into memory from the run copy; for each entry of the list: set `updated`, serialize the entity's whole shard to `<shard>.tmp` in the same directory, without fsync: rename; with fsync: `fsync` the temporary file, rename, `fsync` the directory. Timed per operation from before the mutation to after the rename (with fsync after the directory fsync). `m3-nofsync.jsonl` first, on `data_dir`; then the store is released and the `m3-fsync.jsonl` series starts from a fresh run copy (`<work_dir>/data-fsync/`, 9.5) with a fresh setup load (untimed), so both lists apply to the original bytes (6.4). | 1 thread | s1m, s12m / both | in-process: `fsync` × `kind` |
 | M4 | Change detection. Part (s): 1 000 stat sweeps (`stat` of every file of the known shard file list, keeping size and mtime) and 100 XXH3-64 hashes of the median shard (all shard files sorted by size then path, index `floor(n/2)`), warm. Part (h): one XXH3-64 hash sweep over all shard files. | (s): 1 thread; (h): `P` threads or processes | s1m, s12m / both | (s): none; (h): cache `cold`, `warm` |
 | M4b | Reload one shard: setup load from the run copy; for each entry of `m4b.jsonl`, untimed: apply the change to the shard file (6.4); timed: read and parse that shard, remove its old entities and their adjacency from all indexes, insert the new ones. | 1 thread | all / both | none |
 | M4c | Watcher latency: setup load from the run copy; start the watcher on `data_dir/nodes` and `data_dir/edges` (non-recursive); for each entry of `m4c.jsonl`: write the shard as in M3 without fsync; `t_w` = immediately before `rename`; notify latency = first watcher event whose path or destination path is the shard file, minus `t_w`; notify-reload latency = end of the M4b reload of that shard, triggered by the event, minus `t_w`; wait 20 ms after the reload before the next entry. | writer and watcher in one process | s1m, s12m / both | none |
@@ -638,8 +682,10 @@ GC; Python uses `sqlite3` on CPython 3.14 (GIL) with orjson.
 (timed separately); `git status` on the clean tree; then for 1, 100 and 10 000 changes: `git reset --hard` to the
 initial commit, then outside the timed region `git reflog expire --expire=now --all` and `git gc --prune=now`;
 apply `writes/m7-<n>.jsonl` (byte replacement, 6.4); time `git status`, `git add -A`, `git commit` separately;
-measure the size of `.git` (sum of the apparent sizes of all regular files) relative to the baseline after the
-initial commit. At s1m, after the 10 000-change commit: timed `git gc` and the resulting `.git` size. Warm cache
+measure the size of `.git` (sum of the apparent sizes of all regular files) after the commit minus its size after
+the restore (reset, reflog expire, gc) of that step, measured before the changes are applied; the size after the
+initial commit is the baseline `baseline_bytes` (loose objects; the first `gc` packs them, so the change steps do not
+start from it). At s1m, after the 10 000-change commit: timed `git gc` and the resulting `.git` size. Warm cache
 (the dataset is pre-read). No warm-up repetition. s1m: 3 runs, each with a fresh repository (one job per run).
 s12m: run 1 includes the initial commit; runs 2 and 3 reuse that repository and repeat only the change steps after
 the reset. One repository copy exists at a time; it is deleted after the last run of a dataset.
@@ -710,7 +756,8 @@ One compact JSON line per value, keys in this order. `results/schema.json` (JSON
 
 Result files: `results/<lang>/<host-run>/<batch>.jsonl`, `<batch>` = `<yyyyMMddTHHmmssZ>-<label>` (batch start).
 If cells of the same configuration and size appear in several batch files, only the newest batch counts (reruns,
-FEAT feat-4-spike-cmp REQ-009).
+FEAT feat-4-spike-cmp REQ-009): all cells of that configuration and size come from that batch, so a partial rerun
+never mixes batches.
 
 ### 12.2 Metric vocabulary
 
@@ -752,12 +799,13 @@ Latency quantities `<q>` are always written as the four metrics `<q>_p50`, `<q>_
 | M7 | `init_add`, `init_commit`, `status_clean` | ms | initial steps (s12m: run 1 only) |
 | M7 | `baseline_bytes` | bytes | `.git` size after the initial commit (s12m: run 1 only) |
 | M7 | `status`, `add`, `commit` | ms | per series `changes` |
-| M7 | `git_bytes_delta` | bytes | `.git` size after the commit minus baseline, per `changes` |
+| M7 | `git_bytes_delta` | bytes | `.git` size after the commit minus the size after the restore (reset, reflog expire, gc) of that step, per `changes` |
 | M7 | `gc`, `gc_bytes` | ms, bytes | s1m only, after the 10 000-change commit |
 | all | `run` | null | only for `stopped`, `skipped`, `failed` records covering a whole job |
 
 A record with `status` not `ok` covers the cell it names: `metric` = `run` covers every metric and every in-process
-series of that job; another metric covers that metric (and its in-process series value).
+series of that job; another metric covers that metric (and its in-process series value). A launcher-written M1
+record with cache `warm` (metric `run`) also covers the M2 cells of that job.
 
 ### 12.3 Naming scheme
 
