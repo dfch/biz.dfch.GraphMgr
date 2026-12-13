@@ -26,8 +26,8 @@ MEASUREMENTS: dict[str, str | None] = {
     "M1b": "bench_m1b",
     "M3": "bench_m3",
     "M4": "bench_m4",
-    "M5": None,  # Phase 140
-    "M6": None,  # Phase 140
+    "M5": "bench_m5",
+    "M6": "bench_m6",
     "M4b": None,  # Phase 145
     "M4c": None,  # Phase 145
     "M6d": None,  # Phase 145

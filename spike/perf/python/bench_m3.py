@@ -36,7 +36,7 @@ import sys
 import time
 
 from bench_contract import Bench, CheckFailed
-from bench_store import check_counts, load, serializer_of, settle_gc
+from bench_store import serializer_of, setup_load
 
 M3_VARIANTS = ("cpython-st", "cpython-ft-st")
 # README 6.4, 10: the lists, in the order they are applied, with their fsync series value and run copy.
@@ -44,19 +44,6 @@ SERIES = (("m3-nofsync.jsonl", False), ("m3-fsync.jsonl", True))
 FSYNC_COPY = "data-fsync"
 CHECKED_WRITES = 10  # README 9.4: the first 10 shards written are checked against the expected bytes
 SAMPLES = os.path.join("samples", "byte-identity.txt")
-
-
-def setup_load(data_dir: str, bench: Bench):  # returns the Store
-    """Untimed setup load (README 10) with the GC policy of setup loads, then the entity-count check (REQ-009)."""
-    gc.disable()
-    loaded = load(data_dir, bench.job.variant, bench.job.parallelism)
-    loaded.shutdown()
-    settle_gc()
-    gc.enable()
-    reason = check_counts(loaded.store, bench.job.dataset_dir)
-    if reason is not None:
-        raise CheckFailed(f"{reason} (setup load of {data_dir})")
-    return loaded.store
 
 
 def read_list(dataset_dir: str, name: str) -> list[dict]:

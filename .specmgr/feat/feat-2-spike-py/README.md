@@ -4,7 +4,7 @@ created: '2026-12-13T11:27:27.517+01:00'
 id: feat-2-spike-py
 status: progress
 type: feat
-updated: '2026-12-13T22:58:46.487+01:00'
+updated: '2026-12-13T23:22:26.478+01:00'
 version: 1.0.0
 ---
 
@@ -187,9 +187,9 @@ spike/perf/results/python/    <host-run>/<yyyyMMddTHHmmssZ>-<label>.jsonl, RESUL
 
 #### Phase 140: Traversal and SQLite (M5, M6)
 
-- [ ] Task 140.100: Implement M5 over the start lists (REQ-007).
-- [ ] Task 140.110: Implement M6 with the shared SQL definitions, `rss_delta` after a full GC and `file_size` for `sqlite-file` (REQ-008), with `scripts/check_sql.py` as the reference.
-- [ ] Task 140.120: Implement the check of M5 and M6 against `expected/visited.jsonl` (REQ-009).
+- [x] Task 140.100: Implement M5 over the start lists (REQ-007).
+- [x] Task 140.110: Implement M6 with the shared SQL definitions, `rss_delta` after a full GC and `file_size` for `sqlite-file` (REQ-008), with `scripts/check_sql.py` as the reference.
+- [x] Task 140.120: Implement the check of M5 and M6 against `expected/visited.jsonl` (REQ-009).
 
 #### Phase 145: Change Reaction and SQLite Models (M4b, M4c, M6d, M6w, M6c, M6c-o)
 
@@ -219,7 +219,7 @@ spike/perf/results/python/    <host-run>/<yyyyMMddTHHmmssZ>-<label>.jsonl, RESUL
 
 ### Current Status
 
-**As of 2026-12-13**: Implementing; status `progress`. Phase 100 (Preparation), Phase 110 (in-memory store, M1, M2), Phase 120 (M1b) and Phase 130 (M3, M4) are done: `spike/perf/python/bench_store.py` (loader and store, reused as the setup load; shard serializers), `bench_m1.py` (M1 in all six M1 variants, M2 in the warm job, entity-count check), `bench_m1b.py` (fixture check and M1b with `jsonschema`, `fastjsonschema` and `jsonschema-rs` in the four M1b variants), `bench_m3.py` (M3 in `cpython-st` and `cpython-ft-st` with the byte-identity, `old` and first-10-shards checks), `bench_m4.py` (M4 part (s) in `cpython-st`, part (h) in `cpython-pp` and `cpython-ft-tp`) and `bench_identity.py` (`bench.py check-identity`). All other measurements still write a `failed` record "not implemented" and exit 3, `prep-cache` exits 2. Next: Phase 140 (M5, M6), Task 140.100.
+**As of 2026-12-13**: Implementing; status `progress`. Phase 100 (Preparation), Phase 110 (in-memory store, M1, M2), Phase 120 (M1b), Phase 130 (M3, M4) and Phase 140 (M5, M6) are done: `spike/perf/python/bench_store.py` (loader and store; `setup_load`, the setup load of M3, M5 and M6; shard serializers), `bench_m1.py` (M1 in all six M1 variants, M2 in the warm job, entity-count check), `bench_m1b.py` (fixture check and M1b with `jsonschema`, `fastjsonschema` and `jsonschema-rs` in the four M1b variants), `bench_m3.py` (M3 in `cpython-st` and `cpython-ft-st` with the byte-identity, `old` and first-10-shards checks), `bench_m4.py` (M4 part (s) in `cpython-st`, part (h) in `cpython-pp` and `cpython-ft-tp`), `bench_identity.py` (`bench.py check-identity`), `bench_m5.py` (M5 in `cpython-st` and `cpython-ft-st`; the query protocol and visited check shared with M6) and `bench_m6.py` (M6 in `sqlite-mem` and `sqlite-file`, built from the store with the shared SQL). All other measurements (M4b, M4c, M6d, M6w, M6c, M6c-o) still write a `failed` record "not implemented" and exit 3, `prep-cache` exits 2. Next: Phase 145 (M4b, M4c, M6d, M6w, M6c, M6c-o), Task 145.100.
 
 ### Blockers
 
@@ -229,6 +229,12 @@ spike/perf/results/python/    <host-run>/<yyyyMMddTHHmmssZ>-<label>.jsonl, RESUL
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-13 23:22:00.000+01:00 - Phase 140: traversal and SQLite (M5, M6)
+
+Task 140.100 (REQ-007): new `spike/perf/python/bench_m5.py`, registered for M5: start lists and `expected/visited.jsonl` read, setup load of `data_dir` (`bench_store.setup_load`, moved from `bench_m3.py`: the variant's single-threaded procedure, GC off during the load, then `gc.collect()`, `gc.freeze()`, `gc.enable()`, untimed; count check), ready; per query (`neighbours`, `hop2`, `hop3`) one untimed pass over its start list, then one timed pass, each operation timed on its own with GC on. `neighbours`: the distinct neighbour ids of `out` and `inc` (all edge types), start excluded; `hop2`/`hop3`: level-by-level breadth-first search over `out` and `inc` following only `from`, `to` and `cc`, ignoring direction, start excluded. Records per `query`: `query_p50`/`_p95`/`_p99`/`_count` and `visited_sum`. Variants `cpython-st` and `cpython-ft-st`; any other variant: `failed`, exit 3. Task 140.110 (REQ-008): new `bench_m6.py`, registered for M6 (`sqlite-mem`, `sqlite-file`; setup load with the `cpython-st` procedure, orjson): SQL files of `<spike_perf_dir>/sql/` read unchanged before the timing; after ready `gc.collect()` and `VmRSS`; `build` timed from `sqlite3.connect` (`:memory:` or `<work_dir>/db.sqlite`, `isolation_level=None`) through `pragmas.sql`, `schema.sql`, inserts in file order from `Store.shards` (nodes then edges, path order; `attrs` as orjson text, `description`/`ref` NULL when absent, `directed` 1/0; `shard` row with `os.stat` at build time after each shard; `COMMIT`/`BEGIN` every 100 000 entity rows) to the end of `indexes.sql` in one transaction, as `scripts/check_sql.py` `build`; then `gc.collect()` and `VmRSS`: `rss_delta`; `file_size` (`sqlite-file`) = `db.sqlite` plus `-wal` and `-journal` where present; untimed row-count check of `node`, `edge`, `shard` against `expected/counts.json`; then the M5 protocol in SQL (`query_<q>.sql` with `:start`, `fetchall()`, visited = rows); the connection is closed explicitly. Records: `build`, `rss_delta`, `file_size` (file only), per `query` `query_*` and `visited_sum`; `params.sqlite_version` 3.55.0 on every M6 record. Task 140.120 (REQ-009): after all timed passes, every visited count of the timed pass is compared with `expected/visited.jsonl` (M5 and M6); a mismatch writes one `failed` record (metric `run`, reason `visited check (...): <n> mismatches; first: <query> <start>: <got> visited, expected <want>`) and exits 3.
+
+Gate (nxt, launcher with scratch `GRAPHMGR_SPIKE_DATA`, `TMPDIR` and `--results-dir`, under `bench.lock`): `uvx ruff check --line-length 120` and `uvx ruff format --check --line-length 120` pass from the repository root (`spike/perf/python`) and from `spike/perf/python`. Batches on `nxt` and `nxt-w8`: M5 `cpython-st`, `cpython-ft-st` and M6 `sqlite-mem`, `sqlite-file`, width 3, ratios 3, 5, 10 at s10k and ratio 5 at s100k: 1 300 records each, all `ok`; s1m r5 M5 `cpython-st` and M6 `sqlite-file`: 165 records, all `ok`; regression smoke s10k r5 (M1 warm, M1b `cpython-st` `fastjsonschema`, M3 `cpython-st`, M4 `cpython-st`): 185 records, all `ok`; `check_results.py` over the scratch results: 5 files, 2 960 records, 0 problems. `visited_sum` per query is identical in all four variants for every dataset (e.g. s100k r5: 25 381 / 60 585 / 764 697). Negative test on a scratch copy of s10k-r5-c3 with one `hop2` count of `expected/visited.jsonl` raised by 1: M5 and M6 `sqlite-mem` write `failed` with the reason above and exit 3 in every run. Cross-check (s10k-r5-c3, s100k-r5-c3; 5 start ids per query, evenly spaced and top-degree): M5, M6 (`bench_m6.build`) and `check_sql.build` give the same counts as `expected/visited.jsonl`, and the `node`, `edge` and `shard` tables of the M6 build are row-for-row identical to the `check_sql.py` build; `scripts/check_sql.py` passes on s10k-r{3,5,10}-c3. Medians on nxt (s100k r5): M5 `cpython-st` `hop3` p50 2.2 ms, p99 35 ms; M6 `build` 523 ms (mem) / 1 083 ms (file), `rss_delta` 56 MB, `file_size` 74 MB, `hop3` p50 16 ms (mem) / 19 ms (file). s1m r5: M5 `hop3` p50 74 ms, p99 628 ms; M6 `sqlite-file` `build` 7.96 s, `rss_delta` 381 MB, `file_size` 733 MB, `hop3` p50 137 ms, p99 714 ms. Scratch results and data deleted; nothing committed.
 
 #### 2026-12-13 23:00:00.000+01:00 - Phase 130: writes and change detection (M3, M4)
 
@@ -277,6 +283,10 @@ Plan drafted from the 2026-12-13 design discussion, together with FEAT feat-1-sp
 ### Decisions Made
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-13 23:22:00.000+01:00 - M5 and M6 timing boundaries and checks (Phase 140)
+
+Within the room RM 8, 9.4, 10 and 12.2 leave: (1) One timed query operation is the call that returns the visited ids (M5: the Python set; M6: `execute` of the shared query plus `fetchall()`); the count (`len`) is taken after the clock stops. (2) "After a full GC, as M2" for `rss_delta` is read as `gc.collect()` (full collection) right before each `VmRSS` read; no extra `gc.freeze()`, because the store is already frozen after the setup load and a freeze frees nothing. (3) The M6 build binds the rows of a shard with `executemany` of the same statement (one prepared statement, one step per row), split exactly at the 100 000-row commit points; statements, PRAGMAs, insert order, transaction boundaries and index creation are those of `sql/README.md` and `scripts/check_sql.py`, and the resulting tables are row-for-row identical to the `check_sql.py` build. The SQL files are read before the timing; `orjson` (`attrs` text) is imported before it. (4) The `shard` row takes `os.stat` of the shard file in `data_dir` during the timed build (`sql/README.md`: "M6 takes the stat at build time"). (5) Checks (visited counts of the timed pass for every start node; M6 row counts of `node`, `edge`, `shard`) run after the timed passes or between build and queries, untimed; a failure writes one `failed` record (metric `run`) and no timings, as in the earlier phases. (6) `file_size` is read right after the build (before the queries), so it includes the uncheckpointed `-wal` file. (7) `setup_load` moved from `bench_m3.py` to `bench_store.py` (shared by M3, M5, M6; M3 behaviour unchanged).
 
 #### 2026-12-13 23:01:00.000+01:00 - Owner decision: M1b readings of Phase 120 confirmed
 

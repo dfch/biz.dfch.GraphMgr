@@ -431,3 +431,23 @@ def check_counts(store: Store, dataset_dir: str) -> str | None:
     if not diffs:
         return None
     return "count check: " + "; ".join(diffs)
+
+
+def setup_load(data_dir: str, bench) -> Store:  # bench: bench_contract.Bench
+    """Untimed setup load (README 10) with the GC policy of setup loads (Design Notes "GC policy": off during the
+    load, then ``gc.collect()``, ``gc.freeze()``, ``gc.enable()``), then the entity-count check (REQ-009); a mismatch
+    raises ``CheckFailed`` (``failed`` record, exit 3). Used by M3, M5 and M6.
+    """
+    import gc
+
+    from bench_contract import CheckFailed
+
+    gc.disable()
+    loaded = load(data_dir, bench.job.variant, bench.job.parallelism)
+    loaded.shutdown()
+    settle_gc()
+    gc.enable()
+    reason = check_counts(loaded.store, bench.job.dataset_dir)
+    if reason is not None:
+        raise CheckFailed(f"{reason} (setup load of {data_dir})")
+    return loaded.store
