@@ -139,8 +139,8 @@ spike/perf/results/csharp/    <host-run>/<yyyyMMddTHHmmssZ>-<label>.jsonl, RESUL
 
 #### Phase 100: Preparation
 
-- [ ] Task 100.100: Create branch `feat-1-spike-cs` from the current `dev` (which contains the merged final pull request PR #6 of FEAT feat-3-spike-base, f91eec6).
-- [ ] Task 100.110: Fill the C# skeleton `spike/perf/dotnet/` with the process contract of Design Notes (ACC-009): `spike-bench run <job.json>` (keeping `env` and `check-sql`); read all job fields; copy the identity and series fields into every record; assert `Stopwatch.Frequency == 1_000_000_000`; write the ready signal `ready <t_ready_ns>\n` to `GRAPHMGR_SPIKE_READY_FD` exactly once, at the measurement-specific point (M1 after indexing, M1b after validation, M6d after the indexes, M6c after the reconcile, M6c-o after apply, all others after the setup load); `t1` from the same clock read; exit 3 with at least one benchmark-written `failed` record for detected failures. Every parallel step uses exactly `P` = `job.parallelism` workers (`MaxDegreeOfParallelism`) and records `params.threads` = `P` (REQ-002).
+- [x] Task 100.100: Create branch `feat-1-spike-cs` from the current `dev` (which contains the merged final pull request PR #6 of FEAT feat-3-spike-base, f91eec6).
+- [x] Task 100.110: Fill the C# skeleton `spike/perf/dotnet/` with the process contract of Design Notes (ACC-009): `spike-bench run <job.json>` (keeping `env` and `check-sql`); read all job fields; copy the identity and series fields into every record; assert `Stopwatch.Frequency == 1_000_000_000`; write the ready signal `ready <t_ready_ns>\n` to `GRAPHMGR_SPIKE_READY_FD` exactly once, at the measurement-specific point (M1 after indexing, M1b after validation, M6d after the indexes, M6c after the reconcile, M6c-o after apply, all others after the setup load); `t1` from the same clock read; exit 3 with at least one benchmark-written `failed` record for detected failures. Every parallel step uses exactly `P` = `job.parallelism` workers (`MaxDegreeOfParallelism`) and records `params.threads` = `P` (REQ-002).
 
 #### Phase 110: In-Memory Store, Load and Memory (M1, M2)
 
@@ -195,7 +195,7 @@ spike/perf/results/csharp/    <host-run>/<yyyyMMddTHHmmssZ>-<label>.jsonl, RESUL
 
 ### Current Status
 
-**As of 2026-12-13**: Plan refreshed after the refinement against the feat-3 contract (RM as of f91eec6) and the owner decisions 1 to 12 of 2026-12-13; status `planning`. Unblocked: FEAT feat-3-spike-base is done (PR #5 dbb6c02, PR #6 f91eec6). The runs follow TSK f4c94fce-f68e-46e3-b7c6-896239a76ef0. Next: Task 100.100.
+**As of 2026-12-13**: Phase 100 done (Tasks 100.100 and 100.110, not yet committed): branch `feat-1-spike-cs` from `dev` (28dc309, contains f91eec6); the process-contract framework of `spike-bench run <job.json>` is in `spike/perf/dotnet/` (`Job.cs`, `Ready.cs`, `Records.cs`, `Run.cs`, `Program.cs`), verified through the launcher at s10k; every measurement is still unimplemented and writes a `failed` record with exit code 3. The result writer of Task 110.130 exists as far as the process contract needs it. The runs follow TSK f4c94fce-f68e-46e3-b7c6-896239a76ef0. Next: Phase 110 (Task 110.100).
 
 ### Blockers
 
@@ -205,6 +205,10 @@ spike/perf/results/csharp/    <host-run>/<yyyyMMddTHHmmssZ>-<label>.jsonl, RESUL
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-13 21:59:00.000+01:00 - Phase 100 done: process contract of `spike-bench run`
+
+Task 100.100: branch `feat-1-spike-cs` exists, HEAD = `origin/dev` = 28dc309 (contains f91eec6). Task 100.110: `spike/perf/dotnet/` now has `Job.cs` (job file of RM 9.3: every field read, missing or unknown fields are a contract error, exit code 2), `Ready.cs` (one `Stopwatch.GetTimestamp()` read gives the line `ready <t_ready_ns>` on `GRAPHMGR_SPIKE_READY_FD` and `t1`; a second signal throws), `Records.cs` (record writer: compact JSON lines in RM 12.1 key order, identity and process-level series from the job, in-process series per record, `params.runtime` with the 8 keys of RM 11, launcher fields null; `failed` records also go to stderr for the launcher log) and `Run.cs` (`run` command: checks `Stopwatch.Frequency == 1_000_000_000`, `lang`, variant and the GC mode of the variant; measurement dispatch table `Measurements.All`, where Phases 110 to 145 replace the `null` entries; `CheckFailedException` or `RecordWriter.Failed` give a `failed` record and exit code 3; an unexpected exception gives exit code 1). `env` and `check-sql` are unchanged. Task 110.130 (result writer) is built here as far as the process contract needs it (`Ms`, `Count`, `Bytes`, `Failed`, `SqliteVersion`, an `M2` measurement override for the M1 warm job); Phase 110 only completes or extends it (for example the latency quantities of RM 12.2). Gate: `dotnet restore --locked-mode` and `dotnet build -c Release --no-restore` with 0 warnings and 0 errors, `packages.lock.json` unchanged; `env` and `check-sql` on s10k-r5-c3 pass; an s10k launcher batch (M1 `st` warm, M1 `par-sgc` cold, M6c `sqlite-file`) gives 15 benchmark-written `failed` records (exit code 3; `prep-cache` failed with exit code 3) and `check_results.py` reports 0 problems; with a temporary M1 stub (removed again) 30 `ok` records, every `t1` equal to the ready line.
 
 #### 2026-12-13 21:35:00.000+01:00 - Refreshed after refinement against the feat-3 contract
 
@@ -229,6 +233,10 @@ Plan drafted from the 2026-12-13 design discussion, together with FEAT feat-2-sp
 ### Decisions Made
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-13 21:59:00.000+01:00 - Process-contract details (Phase 100)
+
+Decided in the implementation of Task 100.110, within RM: (1) `params.threads` = `P` for every record of the variants `par` and `par-sgc`, 1 for all other variants (REQ-002; every measurement of these variants is parallel); `params.workers` = 0; `params.gc` from `GCSettings.IsServerGC`; `params.parser` `system-text-json`, null for M4. (2) A process whose GC mode does not match its variant (`par-sgc` needs server GC, all others workstation GC) writes a `failed` record and exits 3, so a missing `DOTNET_gcServer` cannot produce wrongly labelled results. (3) In the parallel variants the thread-pool minimum is raised to `P` if it is lower, so all `P` workers of a parallel step can start at once (`MaxDegreeOfParallelism` = `P` caps them). (4) `params.runtime.gc_concurrent` is the effective value from `GCSettings.LatencyMode` (not `Batch`); `tiered_compilation` and `tiered_pgo` come from a `DOTNET_` variable, else the runtimeconfig property, else the default `true`. (5) The process exits 3 exactly when it wrote at least one `failed` record; a measurement that returns without ready signal and without `failed` record is a programming error (exit code 1). (6) The job file is read with `JsonDocument` (no reflection-based serializer at start, which would add to T1).
 
 #### 2026-12-13 21:35:00.000+01:00 - Owner decisions 1 to 12 on the refinement (2026-12-13)
 
