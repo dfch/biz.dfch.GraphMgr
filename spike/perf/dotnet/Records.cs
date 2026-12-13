@@ -104,6 +104,28 @@ internal sealed class RecordWriter(Job job, RuntimeInfo runtime) : IDisposable
     public void Bytes(string metric, long value, InProcessSeries? series = null, string? measurement = null) =>
         Write(metric, value, Unit.Bytes, "ok", null, series, measurement);
 
+    /// <summary>A latency quantity (README 12.2): <c>&lt;q&gt;_p50</c>, <c>&lt;q&gt;_p95</c>, <c>&lt;q&gt;_p99</c> in ms
+    /// by nearest rank (README 9.1: the value at index <c>ceil(q × n) - 1</c> of the sorted durations) and
+    /// <c>&lt;q&gt;_count</c>.</summary>
+    public void Latency(
+        string quantity, IReadOnlyCollection<double> durationsMs, InProcessSeries? series = null,
+        string? measurement = null)
+    {
+        if (durationsMs.Count == 0)
+        {
+            throw new InvalidOperationException($"latency {quantity} without operations");
+        }
+        double[] sorted = [.. durationsMs];
+        Array.Sort(sorted);
+        int n = sorted.Length;
+        foreach (int percent in (ReadOnlySpan<int>)[50, 95, 99])
+        {
+            // Integer ceil(percent × n / 100), free of floating-point rounding.
+            Ms($"{quantity}_p{percent}", sorted[(percent * n + 99) / 100 - 1], series, measurement);
+        }
+        Count($"{quantity}_count", n, series, measurement);
+    }
+
     /// <summary>A benchmark-written <c>failed</c> record (metric <c>run</c> covers the whole job, README 12.2).</summary>
     public void Failed(string metric, string reason, InProcessSeries? series = null, string? measurement = null)
     {

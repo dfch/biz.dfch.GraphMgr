@@ -4,7 +4,7 @@ created: '2026-12-13T11:26:47.641+01:00'
 id: feat-1-spike-cs
 status: planning
 type: feat
-updated: '2026-12-13T21:35:24.516+01:00'
+updated: '2026-12-13T22:20:28.630+01:00'
 version: 1.0.0
 ---
 
@@ -144,11 +144,11 @@ spike/perf/results/csharp/    <host-run>/<yyyyMMddTHHmmssZ>-<label>.jsonl, RESUL
 
 #### Phase 110: In-Memory Store, Load and Memory (M1, M2)
 
-- [ ] Task 110.100: Implement the JSONL parser and the in-memory store (REQ-002), with timestamps as raw 24-character strings.
-- [ ] Task 110.110: Implement the M1 load benchmark, cold and warm, in the variants `st`, `par` and `par-sgc` (REQ-003).
-- [ ] Task 110.120: Implement M2 inside the warm M1 job for all three variants: after ready, `GC.Collect(2, GCCollectionMode.Forced, true, true)`, then the records `rss` and `managed_heap` with `measurement` = `M2` (REQ-003); no M2 configuration in any batch.
-- [ ] Task 110.130: Implement the result writer that appends records to `records_path` with `params`, leaving the launcher fields null (REQ-010, ACC-008).
-- [ ] Task 110.140: Implement the entity-count check after load (REQ-009).
+- [x] Task 110.100: Implement the JSONL parser and the in-memory store (REQ-002), with timestamps as raw 24-character strings.
+- [x] Task 110.110: Implement the M1 load benchmark, cold and warm, in the variants `st`, `par` and `par-sgc` (REQ-003).
+- [x] Task 110.120: Implement M2 inside the warm M1 job for all three variants: after ready, `GC.Collect(2, GCCollectionMode.Forced, true, true)`, then the records `rss` and `managed_heap` with `measurement` = `M2` (REQ-003); no M2 configuration in any batch.
+- [x] Task 110.130: Implement the result writer that appends records to `records_path` with `params`, leaving the launcher fields null (REQ-010, ACC-008).
+- [x] Task 110.140: Implement the entity-count check after load (REQ-009).
 
 #### Phase 120: Schema Validation (M1b)
 
@@ -195,7 +195,7 @@ spike/perf/results/csharp/    <host-run>/<yyyyMMddTHHmmssZ>-<label>.jsonl, RESUL
 
 ### Current Status
 
-**As of 2026-12-13**: Phase 100 done (Tasks 100.100 and 100.110, not yet committed): branch `feat-1-spike-cs` from `dev` (28dc309, contains f91eec6); the process-contract framework of `spike-bench run <job.json>` is in `spike/perf/dotnet/` (`Job.cs`, `Ready.cs`, `Records.cs`, `Run.cs`, `Program.cs`), verified through the launcher at s10k; every measurement is still unimplemented and writes a `failed` record with exit code 3. The result writer of Task 110.130 exists as far as the process contract needs it. The runs follow TSK f4c94fce-f68e-46e3-b7c6-896239a76ef0. Next: Phase 110 (Task 110.100).
+**As of 2026-12-13**: Phases 100 (2f80b05) and 110 done (Phase 110 not yet committed). `spike/perf/dotnet/` has the process contract of `spike-bench run <job.json>` and, from Phase 110, the reusable in-memory store with its JSONL parser (`Store.cs`) and M1 with M2 in the warm job plus the entity-count check (`Load.cs`), verified through the launcher at s10k, s100k and s1m. All other measurements still write a `failed` record with exit code 3. The runs follow TSK f4c94fce-f68e-46e3-b7c6-896239a76ef0. Next: Phase 120 (Task 120.100).
 
 ### Blockers
 
@@ -205,6 +205,12 @@ spike/perf/results/csharp/    <host-run>/<yyyyMMddTHHmmssZ>-<label>.jsonl, RESUL
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-13 22:20:00.000+01:00 - Phase 110 done: in-memory store, M1, M2 and count check
+
+Task 110.100: `Store.cs` holds the in-memory store and the shard parser (`Utf8JsonReader`, one line at a time; keys accepted in any order, the fixed order of RM 4.5 as fast path; an unknown, repeated or missing required key, a line without `\n` or trailing bytes is a `failed` record `load: <shard>:<line>: ...`). Entities are `Node` and `Edge` classes with the id as `Guid`, the type string interned, `created` and `updated` as raw 24 UTF-8 bytes in an inline `Timestamp` (never parsed), `description` and `ref` null when the key is absent, and `attrs` as the raw UTF-8 JSON of the line with one shared `{}` instance; this keeps everything the canonical serializer of Task 130.100 needs. Indexes: `ById` (`Dictionary<Guid, Entity>`, nodes and edges), `ByType` (one `HashSet<Entity>` per type, so a shard reload can remove entities in O(1)), `Out` and `In` edge lists inline in every node (exact length, in edge order; `RemoveAll` for a shard reload), and `Shards` (node shards, then edge shards, file-name order; entities in line order; `ShardsByPath`). A duplicate id or an edge end that is not a node is a `failed` record. Task 110.110: `Load.cs`, M1 in `st`, `par`, `par-sgc`, cache `cold` and `warm`, metrics `t1`, `parse_phase`, `index_phase`, `load_phase`, `entities`. Task 110.120: the warm M1 job then runs `GC.Collect(2, GCCollectionMode.Forced, true, true)` and writes `rss` (`VmRSS`) and `managed_heap` (`GC.GetGCMemoryInfo().HeapSizeBytes`) with `measurement` = `M2`. Task 110.130: the writer of Phase 100 already met REQ-010 and ACC-008 (checked again below); added `Latency` (`<q>_p50`, `_p95`, `_p99` by nearest rank with integer arithmetic, `<q>_count`) for the later phases. Task 110.140: after ready and before any `ok` record, `nodes`, `edges`, `node_types` and `edge_types` are compared with `expected/counts.json`; a difference is one `failed` record (metric `run`, reason `count check: ...`) and exit code 3.
+
+Gate: `dotnet restore --locked-mode` and `dotnet build -c Release --no-restore --no-incremental` with 0 warnings and 0 errors, `packages.lock.json` unchanged; `spike-bench env` and `check-sql` on s10k-r5-c3 pass. Launcher batch (temporary, under `bench.lock`): M1 cold and warm × `st`, `par`, `par-sgc` at s10k-r5-c2 and s10k-r5-c3, M1 `st` warm at s100k-r10-c3 and s1m-r3-c2: 430 `ok` records, 0 `failed`, M2 records only from warm jobs, `entities` equal to `expected/counts.json`, `check_results.py` 0 problems; `par-sgc` records have `threads` 24, `gc` `server`, `parser` `system-text-json`, `workers` 0. Negative test on a temporary copy of s10k-r5-c3 with changed expected counts: 5 benchmark-written `failed` records (`count check: nodes 1666 != expected 1667; edge_types.cc 1328 != expected 1327`), exit code 3. Timings seen on nxt (not measured runs; the machine had other load): s1m-r3-c2 `st` warm about 2.0 s parse, 1.0 to 1.4 s index, 440 MiB `rss`, 317 MiB `managed_heap`; s1m-r3-c2 `par` 0.86 s parse and 0.59 s index, `par-sgc` 0.73 s and 0.46 s; one diagnostic s12m-r10-c3 `par` load 6.9 s parse, 8.4 s index, 4.7 GiB `rss`.
 
 #### 2026-12-13 21:59:00.000+01:00 - Phase 100 done: process contract of `spike-bench run`
 
@@ -233,6 +239,10 @@ Plan drafted from the 2026-12-13 design discussion, together with FEAT feat-2-sp
 ### Decisions Made
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-13 22:20:00.000+01:00 - Load procedure and store layout (Phase 110)
+
+Decided in the implementation of Phase 110, within RM: (1) Every load has the same two phases in every variant: the parse phase reads and parses all shards into per-shard entity arrays (sequentially in `st`, with `Parallel.For` over shards and the job's `P` workers in `par` and `par-sgc`); the index phase then builds the global indexes. The known shard file list is taken before the parse clock starts, so `parse_phase` and `load_phase` start at the opening of the first file (RM 10, 12.2). (2) In the index phase, `ById` and `ByType` are built by the parent; the adjacency is built with the `P` workers in the parallel variants (step 1, over edge shards: resolve both ends; step 2, one worker per node partition `hash(id) % P`: count degrees, then fill), and with the same two steps on one thread in `st`. The lists get their exact length and the same edge order in every variant. Reason: the adjacency is bound by random memory access, and growing the lists by doubling cost up to 7 s of GC pause at s12m (s1m `st` index phase 1.7 s with doubling, 1.0 s with exact lengths; s12m `par` 13.0 s single-threaded with doubling, 8.4 s now). (3) `ByType` holds one set per type (reference equality, hashed by id), so that shard reloads (M4b, M4c, M6c-o) remove entities in O(1); `Out` and `In` hold edge references (neighbour id and type come from the edge). (4) The count check runs after ready and before the `ok` records, so a failed check leaves only the `failed` record of the job.
 
 #### 2026-12-13 21:59:00.000+01:00 - Process-contract details (Phase 100)
 

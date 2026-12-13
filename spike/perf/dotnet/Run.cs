@@ -47,7 +47,7 @@ internal static class Measurements
     /// M2 has no job of its own: the M1 warm job writes the M2 records (README 10).</summary>
     public static readonly IReadOnlyDictionary<string, Measurement?> All = new Dictionary<string, Measurement?>
     {
-        ["M1"] = null,
+        ["M1"] = LoadMeasurements.M1,
         ["M1b"] = null,
         ["M3"] = null,
         ["M4"] = null,
