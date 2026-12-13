@@ -2,9 +2,9 @@
 classification: null
 created: '2026-12-13T11:27:27.517+01:00'
 id: feat-2-spike-py
-status: planning
+status: progress
 type: feat
-updated: '2026-12-13T21:48:12.937+01:00'
+updated: '2026-12-13T21:59:50.046+01:00'
 version: 1.0.0
 ---
 
@@ -163,8 +163,8 @@ spike/perf/results/python/    <host-run>/<yyyyMMddTHHmmssZ>-<label>.jsonl, RESUL
 
 #### Phase 100: Preparation
 
-- [ ] Task 100.100: Create branch `feat-2-spike-py` from the current `dev` (which contains the merged final pull request PR #6 of FEAT feat-3-spike-base, f91eec6).
-- [ ] Task 100.110: Fill the uv skeleton `spike/perf/python/` with the process contract of Design Notes (ACC-012): `bench.py run <job.json>` with a `__main__` guard and a light module top level; read all job fields and copy the identity and series fields into every record; assert the GIL state at start-up; ready via `os.write` to `GRAPHMGR_SPIKE_READY_FD` exactly once; `t1` from the same `time.clock_gettime_ns(time.CLOCK_MONOTONIC)` read, only for M1, M1b, M6d, M6c and M6c-o; exit codes 0 and 3; imports per measurement only. Every parallel step uses exactly `P` = `job.parallelism` workers (REQ-002).
+- [x] Task 100.100: Create branch `feat-2-spike-py` from the current `dev` (which contains the merged final pull request PR #6 of FEAT feat-3-spike-base, f91eec6).
+- [x] Task 100.110: Fill the uv skeleton `spike/perf/python/` with the process contract of Design Notes (ACC-012): `bench.py run <job.json>` with a `__main__` guard and a light module top level; read all job fields and copy the identity and series fields into every record; assert the GIL state at start-up; ready via `os.write` to `GRAPHMGR_SPIKE_READY_FD` exactly once; `t1` from the same `time.clock_gettime_ns(time.CLOCK_MONOTONIC)` read, only for M1, M1b, M6d, M6c and M6c-o; exit codes 0 and 3; imports per measurement only. Every parallel step uses exactly `P` = `job.parallelism` workers (REQ-002).
 
 #### Phase 110: In-Memory Store, Load and Memory (M1, M2)
 
@@ -219,7 +219,7 @@ spike/perf/results/python/    <host-run>/<yyyyMMddTHHmmssZ>-<label>.jsonl, RESUL
 
 ### Current Status
 
-**As of 2026-12-13**: Plan refreshed after the refinement against the feat-3 contract (RM as of f91eec6) and the owner decisions 1 to 12 of 2026-12-13; status `planning`. Unblocked: FEAT feat-3-spike-base is done (PR #5 dbb6c02, PR #6 f91eec6); it does not depend on FEAT feat-1-spike-cs, but its runs follow TSK f4c94fce-f68e-46e3-b7c6-896239a76ef0 (C# first on every host). Next: Task 100.100.
+**As of 2026-12-13**: Implementing; status `progress`. Phase 100 (Preparation) is done: branch `feat-2-spike-py` (from `dev` 28dc309) and the process contract skeleton in `spike/perf/python/` (`bench.py`, `bench_contract.py`; every measurement still writes a `failed` record "not implemented" and exits 3, `prep-cache` exits 2). Next: Phase 110 (in-memory store, M1, M2), starting with Task 110.100.
 
 ### Blockers
 
@@ -229,6 +229,12 @@ spike/perf/results/python/    <host-run>/<yyyyMMddTHHmmssZ>-<label>.jsonl, RESUL
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-13 22:05:00.000+01:00 - Phase 100: process contract skeleton
+
+Task 100.100: branch `feat-2-spike-py` exists, based on `dev` 28dc309 (contains PR #6, f91eec6). Task 100.110 (ACC-012): `spike/perf/python/bench.py` (entry `bench.py run <job.json>`, `__main__` guard, top level imports only `sys`; dispatch table measurement -> module name, all `None` for now, modules imported with `importlib` inside `run`) and new `spike/perf/python/bench_contract.py` (`Job`: reads exactly the 20 job keys of RM 9.3 with type checks, `threads`/`workers`/`parser` per variant from `P` = `job.parallelism`; `check_gil`: build from `sys.abiflags` plus `sys._is_gil_enabled()` against the variant, at start-up and again after the measurement module import; `Bench`: `ready()` exactly once with one `CLOCK_MONOTONIC` read and `os.write`, `t1_ms()` from that read and only for M1, M1b, M6d, M6c, M6c-o, `record()`/`failed()` in RM 12.1 key order with identity and series fields from the job, the six `params.runtime` keys of RM 11 and launcher fields null, `write()` appends compact lines to `records_path`; `CheckFailed` -> `failed` record and exit 3). Exit codes: 0, 3 (the runner refuses 3 without a `failed` record and 0 without ready), 2 for usage or an unusable job file. Not yet implemented measurements signal ready, write one `failed` record (`not implemented: ...`) and exit 3; `prep-cache` exits 2.
+
+Gate: `uvx ruff check --line-length 120 spike/perf/python` and `uvx ruff format --check --line-length 120 spike/perf/python` pass. Both interpreters start `bench.py` (usage exit 2, missing or malformed job exit 2; importing `bench` loads no other module). Local launcher runs on nxt at s10k with a scratch data directory (`GRAPHMGR_SPIKE_DATA` scratch, `--dataset-root` the real datasets, `--results-dir` scratch; deleted afterwards, nothing committed): M1 `cpython-st` warm and M1 `cpython-ft-tp` cold (3.14t venv): ready signal received in every job (t1 about 33 to 39 ms), 10 benchmark-written `failed` records (`not implemented`), `runtime` free_threaded/gil_enabled false/true and true/false, `threads` 24 in `cpython-ft-tp`; M6c `sqlite-file`: `prepare: prep-cache failed: exit code 2` (5 launcher records); GIL mismatch via `--test-command spike/perf/python/bench.py` (GIL interpreter for M1 `cpython-ft-st`, `nxt-w8`): 5 `failed` records `gil check: variant cpython-ft-st needs free_threaded=True, gil_enabled=False; got free_threaded=False, gil_enabled=True`, exit 3 without ready. `check_results.py <scratch>/results`: 2 files, 20 records, 0 problems. An ad-hoc harness confirmed that `t1_ms()` equals the value computed from the ready line and that a second `ready()` raises.
 
 #### 2026-12-13 21:36:00.000+01:00 - Refreshed after refinement against the feat-3 contract
 
@@ -253,6 +259,10 @@ Plan drafted from the 2026-12-13 design discussion, together with FEAT feat-1-sp
 ### Decisions Made
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-13 22:05:00.000+01:00 - Skeleton layout and start-up checks (Phase 100)
+
+Benchmark modules are flat files named `bench_*.py` next to `bench.py` (no module can shadow a standard module or package; `forkserver` workers find them on the inherited `sys.path`); each measurement module exposes `run(bench) -> int` and is registered in `MEASUREMENTS` of `bench.py`. To keep T1 free of contract overhead, `bench_contract.py` avoids `dataclasses`, `pathlib` and `typing` (about 20 ms of imports together) and imports `datetime`, `gc`, `sysconfig` and `sqlite3` only when the first record is built (after every timed region); stdlib `json` reads the job in every variant (orjson imports it anyway). The start-up check also asserts the build (`"t" in sys.abiflags`), not only `sys._is_gil_enabled()`, and repeats after the measurement module import (RM 3: imports must not re-enable the GIL); `params.runtime.free_threaded` still comes from `sysconfig` (RM 11). The placeholder for not yet implemented measurements signals ready before its `failed` record, so the ready path is exercised end to end; it is removed measurement by measurement.
 
 #### 2026-12-13 21:48:00.000+01:00 - Owner decision: M1b GC toggled per shard
 
