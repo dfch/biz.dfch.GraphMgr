@@ -14,12 +14,12 @@
 
 ## docs/ — specmgr-managed specs (source of truth)
 
-- Files are `<type>-<uuid>-<slug>.md` under `docs/{prb,gol,dec,req,rsk,uc,vcr,qa}/`. Change them via the specmgr MCP tools (`create_*`, `update`, `edit`, `set_status`, ...), not by hand: ids, frontmatter, and `updated` timestamps are tool-managed.
+- Files use the specmgr sharded layout `docs/<type>/<language>/<uuid[:2]>/<type>-<uuid>-<slug>.md` for `<type>` in `{prb,gol,dec,req,rsk,uc,vcr,qa}` (English sources under `en/`, e.g. `docs/req/en/0a/req-0acf8b18-....md`). Check placement with `uvx --from 'biz-dfch-specmgr[mcp]' specmgr lint <files...>` (pass files, not a directory). Change them via the specmgr MCP tools (`create_*`, `update`, `edit`, `set_status`, ...), not by hand: ids, frontmatter, and `updated` timestamps are tool-managed.
 - `update`/`edit` replace body only (no frontmatter). A document that fails to parse cannot be fixed with the generic `update` tool — use the `repair` skill / doc-repairer agent instead.
 - Accepted decisions to follow when implementing: `dec-2c4a32c5` (bespoke system following the specmgr pattern; type schemas as data-driven JSON Schema files under `schemas/node/` and `schemas/edge/` — those directories do not exist yet), `dec-a6235507` (storage: one file per entity, 256 id-prefix shard dirs, nodes as folders with attachments), `dec-4a3b078a` (derived sqlite index, full rebuild on startup), `dec-3cccd4cb` (git-independent filesystem manifest + hybrid watch/poll change detection).
 - `docs/history/` is a verbatim historical record from the old "RelMgr" working name — do not modify it.
 - `session-first-conversation-ses_ed8c.md` in the repo root is a local-only raw transcript, excluded by `.gitignore` — never commit it.
-- Language variants exist under `docs/req/{de,fr}/` (specmgr i18n). Both currently fail to parse: the `de` variant uses a translated RFC-level word (`Level` must stay English `MUST|SHOULD|MUST NOT|SHOULD NOT|MAY` even in translations), and `fr` has no packaged heading-mapping table, so fr documents cannot be read or written until one exists. Check variant status with `list_languages` / `check_translation_drift` before touching them.
+- Language variants exist under `docs/req/{de,fr}/0a/` (specmgr i18n). Both currently fail to parse: the `de` variant uses a translated RFC-level word (`Level` must stay English `MUST|SHOULD|MUST NOT|SHOULD NOT|MAY` even in translations), and `fr` has no packaged heading-mapping table, so fr documents cannot be read or written until one exists. Check variant status with `list_languages` / `check_translation_drift` before touching them.
 
 ## diagrams/
 
