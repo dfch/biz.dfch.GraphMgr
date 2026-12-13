@@ -4,7 +4,7 @@ created: '2026-12-13T11:59:05.661+01:00'
 id: feat-3-spike-base
 status: progress
 type: feat
-updated: '2026-12-13T19:05:14.543+01:00'
+updated: '2026-12-13T20:14:13.612+01:00'
 version: 1.0.0
 ---
 
@@ -71,13 +71,13 @@ A performance spike measures this design in C# (FEAT feat-1-spike-cs, issue #1) 
 - [x] ACC-004: `results/env/<host>.json`, captured after the project skeletons exist, shows identical pinned versions of .NET SDK, NuGet packages, uv, CPython 3.14.x, CPython 3.14.xt, Python packages and git on all three hosts, or a documented override (REQ-006), plus the SQLite version of each binding.
 - [x] ACC-005: The memory watchdog works on every host: a test process tree that allocates without bound is stopped at the limit; a forked test tree with shared pages is measured by PSS without double counting; one poll with 120 processes takes less than 10 ms; a simulated low system memory triggers the system check; both stops are recorded with peaks and reason.
 - [x] ACC-006: The remote run tool runs a trivial benchmark on nxt, jsys0 and jsys1 through the launcher and watchdog, with `GRAPHMGR_SPIKE_DATA` passed through, the per-host lock held and the pre-flight hash check run, and collects its result files on nxt.
-- [ ] ACC-007: M7 results exist for all four host runs, all three ratios, s1m with both shard widths and s12m with 3-character shards.
+- [x] ACC-007: M7 results exist for all four host runs, all three ratios, s1m with both shard widths and s12m with 3-character shards.
 - [ ] ACC-008: `results/shared/RESULTS.md` contains the dataset table, the environment table, the hash check result and the M7 tables with a T7 verdict per host run, ratio and shard width, and the owner has reviewed it.
 - [x] ACC-009: After `fdatasync` and eviction, the cached share of a dataset is below 1 % on every host (REQ-009).
 - [x] ACC-010: Every line of the s10k and s100k datasets, and a seeded sample of 100 000 lines of every s1m and s12m dataset, is valid against its schema (both copies) with the reference validator `jsonschema`; every fixture line gets its expected verdict.
 - [ ] ACC-011: `spike/perf/sql/` exists and runs without errors against s10k in both Microsoft.Data.Sqlite and Python `sqlite3`; the M5 queries in SQL return the counts of `expected/visited.jsonl`.
 - [x] ACC-012: Both project skeletons build or install on all three hosts with identical lock files; the 3.14t exclusions and the lock mechanism used are documented.
-- [ ] ACC-013: The result checker validates the records of the trivial benchmark (ACC-006) and of M7.
+- [x] ACC-013: The result checker validates the records of the trivial benchmark (ACC-006) and of M7.
 - [x] ACC-014: The intermediate pull request (Task 140.120) is merged into `dev`.
 - [x] ACC-015: The launcher is shown to work: a benchmark killed by the watchdog and one exceeding the time cap each produce a `stopped` record; the following repetitions and larger sizes produce `skipped` records; a crashing benchmark produces a `failed` record; T1 is measured from before process start to the ready signal.
 - [ ] ACC-016: The final pull request (Task 160.110) is merged into `dev`.
@@ -256,8 +256,8 @@ spike/perf/
 #### Phase 150: Git Benchmark (M7)
 
 - [x] Task 150.100: Implement `scripts/git_bench` (REQ-011) and test it at s10k.
-- [ ] Task 150.105: Run Task 150.110 on the first host run first; then, before the remaining host runs, report a quick runtime summary to the owner: measured M7 wall time compared with the M7 estimate of `spike/perf/README.md` section 15 and the updated projection per host (README section 15 rule (c)).
-- [ ] Task 150.110: Run M7 on all four host runs: all ratios, s1m with both shard widths, s12m with 3-character shards.
+- [x] Task 150.105: Run Task 150.110 on the first host run first; then, before the remaining host runs, report a quick runtime summary to the owner: measured M7 wall time compared with the M7 estimate of `spike/perf/README.md` section 15 and the updated projection per host (README section 15 rule (c)).
+- [x] Task 150.110: Run M7 on all four host runs: all ratios, s1m with both shard widths, s12m with 3-character shards.
 
 #### Phase 160: Report
 
@@ -268,7 +268,7 @@ spike/perf/
 
 ### Current Status
 
-**As of 2026-12-13**: Phases 100 (Preparation and Hosts), 110 (Specification), 120 (Generator) and 130 (Run Infrastructure) and Tasks 140.100 to 140.110 are done. The pinned toolchains, locked skeletons and environment capture exist on all three hosts; `spike/perf/README.md` is approved, with the owner's changes of 2026-12-13 applied (ACC-001). The generator, schemas, fixtures, lists, reference visited counts and `spike/perf/sql/` exist and pass their checks (ACC-003, ACC-011 passed). The run infrastructure (eviction, memory watchdog, launcher, remote run tool with per-host lock and pre-flight hash check, result schema and checker) works on all three hosts (ACC-005, ACC-006, ACC-009, ACC-015 passed; ACC-013 passed for the trivial benchmark, the M7 part follows in Phase 150). All 24 datasets exist on nxt, jsys0 and jsys1 (95 146 files, 22 439 133 603 bytes, 79 064 570 lines per host), every dataset check passes on every host, and the cross-host hash check passes; the full hash files and `results/shared/datasets.json` are recorded (ACC-002, ACC-010 passed). The intermediate pull request PR #5 is merged into `dev` (Task 140.120; ACC-004, ACC-012, ACC-014 met). Phase 150: `scripts/git_bench.py` and the M7 batch exist and pass the s10k test on `nxt` and `nxt-w8` (Task 150.100); the owner approved the size-delta interpretation and README sections 10 and 12.2 were updated (Decisions Made, 2026-12-13 19:15). Next: the measured M7 runs on the first host run `nxt` at a committed `bench_commit`, then the runtime summary (Task 150.105).
+**As of 2026-12-13**: Phases 100 (Preparation and Hosts), 110 (Specification), 120 (Generator) and 130 (Run Infrastructure) and Tasks 140.100 to 140.110 are done. The pinned toolchains, locked skeletons and environment capture exist on all three hosts; `spike/perf/README.md` is approved, with the owner's changes of 2026-12-13 applied (ACC-001). The generator, schemas, fixtures, lists, reference visited counts and `spike/perf/sql/` exist and pass their checks (ACC-003, ACC-011 passed). The run infrastructure (eviction, memory watchdog, launcher, remote run tool with per-host lock and pre-flight hash check, result schema and checker) works on all three hosts (ACC-005, ACC-006, ACC-009, ACC-015 passed; ACC-013 passed for the trivial benchmark, the M7 part follows in Phase 150). All 24 datasets exist on nxt, jsys0 and jsys1 (95 146 files, 22 439 133 603 bytes, 79 064 570 lines per host), every dataset check passes on every host, and the cross-host hash check passes; the full hash files and `results/shared/datasets.json` are recorded (ACC-002, ACC-010 passed). The intermediate pull request PR #5 is merged into `dev` (Task 140.120; ACC-004, ACC-012, ACC-014 met). Phase 150 (Git Benchmark, M7) is done: `scripts/git_bench.py` and the M7 batch passed the s10k test (Task 150.100); the owner approved the size-delta interpretation, and README sections 10 and 12.2 were updated (Decisions Made, 2026-12-13 19:15); M7 ran at commit 90ea41b on all four host runs with 444 `ok` records each, complete against the section 13 matrix, and every T7 input passes (Tasks 150.105, 150.110; ACC-007, ACC-013 met). Next: Phase 160 (repeat the cross-host hash check, `RESULTS.md`, final pull request).
 
 ### Blockers
 
@@ -278,6 +278,23 @@ spike/perf/
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-13 20:15:00.000+01:00 - Phase 150 done: M7 on all four host runs (Tasks 150.105, 150.110)
+
+All M7 runs used `remote_run.py run --host-run <host-run> --batch spike/perf/scripts/batches/m7-git.json --commit 90ea41bb496d195ca86f99e0c7c9707eb3d8bdf6` (commit 90ea41b, owner-approved size delta of README sections 10 and 12.2). Batches: `nxt` `20261213T180552Z-m7-git` (18:05 to 18:38 UTC), then in parallel (different hosts, each under its own lock) `jsys0` `20261213T183930Z-m7-git`, `jsys1` `20261213T183945Z-m7-git`, `nxt-w8` `20261213T183937Z-m7-git` (18:39 to 19:13 UTC). Pre-flight hash check: passed on jsys0 and jsys1 (recomputed there, other hosts reused), already passed on nxt; the hash files are unchanged. Each host run: 27 jobs, 444 records, all `ok`, exit code 0; every cell of the README section 13 M7 rows (s1m widths 2 and 3, s12m width 3, ratios 3, 5, 10, runs 1 to 3, every required metric and `changes` value) is present; one git configuration per host run (`nxt-w8`: `core.preloadIndex=false`, `index.threads=8`, `pack.threads=8`, `threads` 8; others `threads` = all CPUs), `bench_commit` 90ea41b, `cached_share` 1.0. `check_results.py spike/perf/results/shared`: 10 files, 1 961 records (ok 1 896, failed 25, skipped 37, stopped 3; the non-ok records are the Phase 130 M0 launcher tests), 0 problems. ACC-007 and ACC-013 met.
+
+Task 150.105 (README section 15 rule (c)), reported to the owner after `nxt`, before the other host runs: measured job wall time for host run `nxt` 0.54 h (32 min with setup) against the estimate of about 2.5 h; per configuration: s1m 107 to 115 s (3 jobs of 35 to 38 s), s12m 412 to 418 s (run 1 248 to 252 s, runs 2 and 3 80 to 85 s); longest job 252 s against the 1 800 s cap. Projection then: `nxt-w8` 35 to 45 min, `jsys0` and `jsys1` 30 to 45 min each; host totals of section 15 change by less than 2 % (nxt about 196 h, jsys0 and jsys1 about 98 h). Measured afterwards (job wall time): `nxt-w8` 0.55 h, `jsys0` 0.45 h, `jsys1` 0.40 h.
+
+T7 inputs (median of 3 runs, 100 changes; `status` ms / `add` + `commit` ms; all pass against 2 s / 10 s at s1m and 5 s / 30 s at s12m):
+
+| Host run | s1m r3 c2 | s1m r5 c2 | s1m r10 c2 | s1m r3 c3 | s1m r5 c3 | s1m r10 c3 | s12m r3 c3 | s12m r5 c3 | s12m r10 c3 |
+|---|---|---|---|---|---|---|---|---|---|
+| nxt | 202 / 1 015 | 214 / 1 089 | 227 / 1 170 | 34 / 175 | 36 / 179 | 38 / 199 | 176 / 833 | 194 / 926 | 206 / 1 030 |
+| nxt-w8 | 209 / 1 015 | 220 / 1 096 | 234 / 1 175 | 49 / 195 | 48 / 212 | 49 / 200 | 179 / 839 | 197 / 937 | 216 / 1 030 |
+| jsys0 | 145 / 793 | 155 / 852 | 165 / 939 | 23 / 107 | 26 / 114 | 25 / 120 | 118 / 655 | 133 / 726 | 155 / 817 |
+| jsys1 | 102 / 609 | 110 / 661 | 117 / 701 | 14 / 73 | 14 / 77 | 16 / 85 | 83 / 490 | 92 / 547 | 104 / 620 |
+
+On nxt, other values: 2-character shards cost about 6 times the 3-character time for 100 changes at s1m; 10 000 changes take `add` 3.7 to 4.4 s and `status` 0.6 to 0.7 s at s1m, `add` 38 to 41 s and `status` 6.1 to 6.5 s at s12m; initial `add` 4.2 to 5.2 s (s1m) and 51 to 56 s (s12m); `.git` 95 to 104 MB (s1m) and 1.15 to 1.19 GB (s12m) after the initial commit; `gc` at s1m 11.3 to 13.1 s. Result files (new, for commit): `spike/perf/results/shared/{nxt,nxt-w8,jsys0,jsys1}/<batch>-m7-git.jsonl`; job logs stay local. Cleanup: `m7/` copies and remote run directories are gone on all hosts, checkouts removed (`remote_run.py clean`); each data directory holds 22 GB (datasets, caches, environments); free: nxt 159 GB, jsys0 1.2 TB, jsys1 `/work` 77 GB.
 
 #### 2026-12-13 19:05:00.000+01:00 - Task 140.120 closed; Task 150.100 done: git_bench and M7 batch, tested at s10k
 
@@ -342,6 +359,10 @@ Plan drafted from the 2026-12-13 design discussion and planning session (decisio
 ### Decisions Made
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-13 20:15:00.000+01:00 - Phase 150 run decisions
+
+The orchestrator decided on 2026-12-13, after the Task 150.105 summary had been relayed to the owner: the remaining host runs `jsys0`, `jsys1` and `nxt-w8` start together, because they run on different hosts, each under its own per-host lock (REQ-019 holds: `nxt` and `nxt-w8` did not overlap). The measured M7 runs use commit 90ea41b, not a snapshot.
 
 #### 2026-12-13 19:15:00.000+01:00 - Owner decision: M7 size delta relative to the restored state
 
