@@ -3,8 +3,8 @@ REQ-012, README sections 9, 12, 13, 14).
 
 Inputs (all committed): ``results/shared/datasets.json`` (datasets and the Phase 140 hash check),
 ``results/shared/hash-check-final.json`` (the hash check before the final report, REQ-017),
-``results/env/<host>.json`` and the M7 records ``results/shared/<host-run>/*.jsonl`` (newest batch wins per cell,
-README 12.1). Every number in the report comes from these files; the report gives no recommendations (FEAT
+``results/env/<host>.json`` and the M7 records ``results/shared/<host-run>/*.jsonl`` (README 12.1: the newest batch
+wins per configuration and size, so a partial rerun never mixes batches). Every number in the report comes from these files; the report gives no recommendations (FEAT
 feat-4-spike-cmp).
 
     python3 spike/perf/scripts/make_results.py            # write results/shared/RESULTS.md
@@ -93,20 +93,27 @@ def load_json(path: Path) -> Any:
 
 
 class M7:
-    """M7 records of all host runs; newest batch wins per cell (README 12.1)."""
+    """M7 records of all host runs; the newest batch wins per configuration and size (README 12.1)."""
 
     def __init__(self) -> None:
         self.cells: dict[Cell, dict[str, Any]] = {}
         self.batch: dict[Cell, str] = {}
         self.files: dict[str, list[str]] = defaultdict(list)
         for hr in HOST_RUNS:
+            # (size, ratio, shard_chars) -> (batch file name, its M7 records of that configuration and size)
+            newest: dict[tuple[str, int, int], tuple[str, list[dict[str, Any]]]] = {}
             for path in sorted((SHARED / hr).glob("*.jsonl")):  # batch names sort by start time
-                used = False
+                per_cfg: dict[tuple[str, int, int], list[dict[str, Any]]] = defaultdict(list)
                 for line in path.read_text(encoding="utf-8").splitlines():
                     rec = json.loads(line)
-                    if rec["measurement"] != "M7":
-                        continue
-                    used = True
+                    if rec["measurement"] == "M7":
+                        per_cfg[(rec["size"], rec["ratio"], rec["shard_chars"])].append(rec)
+                for cfg, recs in per_cfg.items():
+                    newest[cfg] = (path.name, recs)  # a later batch replaces the whole configuration and size
+                if per_cfg:
+                    self.files[hr].append(path.name)
+            for name, recs in newest.values():
+                for rec in recs:
                     key = (
                         rec["host_run"],
                         rec["size"],
@@ -117,9 +124,7 @@ class M7:
                         rec["run"],
                     )
                     self.cells[key] = rec
-                    self.batch[key] = path.name
-                if used:
-                    self.files[hr].append(path.name)
+                    self.batch[key] = name
 
     def records(self, hr: str) -> list[dict[str, Any]]:
         """All counted records of a host run."""
@@ -716,6 +721,11 @@ def section_limits(m7: M7, envs: dict[str, dict[str, Any]]) -> list[str]:
             "have three runs. `gc` is measured at s1m only."
         ),
         "- Three runs per cell (README 10); min and max show the spread, there is no further statistics.",
+        (
+            "- `params.machine_load` of these M7 records was read after the dataset pre-read, just before the job "
+            "file was written (launcher of commit 90ea41b). Since Phase 170 the launcher reads it at the start of "
+            "each job, before preparation, eviction or pre-read (README 9.3); M7 was not rerun for this."
+        ),
         (
             "- The data is synthetic (README section 4); real mail data may differ in line sizes, distribution of "
             "changes over shards and compressibility, which affects `.git` sizes."

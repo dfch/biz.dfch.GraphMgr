@@ -3,9 +3,10 @@
 Checks one or more dataset directories against spike/perf/README.md sections 4 to 6, independently of the C#
 generator: file set and manifest, ASCII and line endings, canonical encoding and key order of every line, id format,
 sharding and sorting, entity counts per type (formula and counts.json), the edge rules (endpoint types, fixed edges,
-distinct dsts per email, attachment index, timestamps), line sizes per type, start lists (recomputed), write lists,
-sample list, fixture format, and the reference visited counts (recomputed with an independent BFS). If the dataset of
-the other shard width exists next to it, it also checks that both widths hold identical entities and lists.
+distinct dsts per email, attachment index, timestamps), line sizes per type, start lists (recomputed), write lists
+(and the cross-list rule of the lists applied in one process, README 6.4 and 10), sample list, fixture format, and
+the reference visited counts (recomputed with an independent BFS). If the dataset of the other shard width exists
+next to it, it also checks that both widths hold identical entities and lists.
 
 Reads every line, so it is meant for s10k and s100k. Run with the pinned CPython (GIL environment):
 
@@ -24,6 +25,8 @@ import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any
+
+from common import SEED
 
 SIZES = {"s10k": 10_000, "s100k": 100_000, "s1m": 1_000_000, "s12m": 12_000_000}
 NODE_KEYS = ["id", "type", "schema_version", "created", "updated", "name", "description", "ref", "attrs"]
@@ -65,6 +68,20 @@ LINE_SIZE_TOLERANCE = 0.15
 CONTENT_LISTS = {"m3-nofsync": 500, "m3-fsync": 500, "m4b": 100, "m4c": 100, "m6w": 500}
 M7_LISTS = {"m7-1": 1, "m7-100": 100, "m7-10000": 10_000}
 M6C_LISTS = {"m6c-1": 1, "m6c-10": 10, "m6c-100": 100}
+# Write lists applied in one benchmark process (README 6.4, 9.5, 10). A process is a list of segments; each segment
+# starts from original shard bytes (a fresh run copy and setup load, a fresh job, or M7's reset to the initial
+# commit). Lists of one segment must name distinct entities, or the ``old`` check of 6.4 would fail; lists of
+# different segments may overlap (reported for information).
+PROCESS_LISTS = {
+    "M3": [["m3-nofsync"], ["m3-fsync"]],  # the fsync series starts from a fresh run copy and setup load
+    "M4b": [["m4b"]],
+    "M4c": [["m4c"]],
+    "M6w": [["m6w"]],
+    "M6c/M6c-o changes 1": [["m6c-1"]],  # one job (fresh run copy) per changes value
+    "M6c/M6c-o changes 10": [["m6c-10"]],
+    "M6c/M6c-o changes 100": [["m6c-100"]],
+    "M7": [["m7-1"], ["m7-100"], ["m7-10000"]],  # every change step starts with a reset to the initial commit
+}
 WRITE_KEYS = ["seq", "kind", "id", "shard", "field", "old", "new"]
 QUERIES = {"neighbours": 1000, "hop2": 500, "hop3": 100}
 FIXTURE_KEYS = ["case", "kind", "schema", "expected", "entity"]
@@ -152,6 +169,7 @@ class Checker:
         self.check_line_sizes()
         self.check_start_and_visited()
         self.check_writes()
+        self.check_cross_lists()
         self.check_samples()
         self.check_fixtures()
         self.check_other_width()
@@ -186,7 +204,7 @@ class Checker:
         head = {k: manifest.get(k) for k in ("generator", "seed", "size", "ratio", "shard_chars")}
         if head != {
             "generator": "spike-generator",
-            "seed": 20261213,
+            "seed": SEED,
             "size": self.size,
             "ratio": self.ratio,
             "shard_chars": self.chars,
@@ -311,7 +329,7 @@ class Checker:
             "size": self.size,
             "ratio": self.ratio,
             "shard_chars": self.chars,
-            "seed": 20261213,
+            "seed": SEED,
             "entities": total,
             "nodes": nodes,
             "edges": total - nodes,
@@ -408,6 +426,27 @@ class Checker:
                 self.fail(f"{rel}: entities not distinct")
             if name in M6C_LISTS and len({e["shard"] for e in entries}) != len(entries):
                 self.fail(f"{rel}: shards not distinct")
+
+    def check_cross_lists(self) -> None:
+        """Lists applied in one process (PROCESS_LISTS): no shared entity within a segment; overlaps across segments
+        are information (README 6.4: M3's fsync series starts from a fresh run copy)."""
+        ids = {
+            name: {json.loads(line)["id"] for line in self.lines(f"writes/{name}.jsonl")}
+            for name in (*CONTENT_LISTS, *M7_LISTS, *M6C_LISTS)
+        }
+        info = []
+        for proc, segments in PROCESS_LISTS.items():
+            for seg in segments:
+                for i, a in enumerate(seg):
+                    for b in seg[i + 1 :]:
+                        if ids[a] & ids[b]:
+                            self.fail(f"{proc}: {a} and {b} share {len(ids[a] & ids[b])} entities in one segment")
+            for i, seg_a in enumerate(segments):
+                for seg_b in segments[i + 1 :]:
+                    for a in seg_a:
+                        for b in seg_b:
+                            info.append(f"{proc} {a}/{b} {len(ids[a] & ids[b])}")
+        print(f"  cross-list overlaps across fresh segments (allowed): {'; '.join(info)}")
 
     def check_samples(self) -> None:
         """Byte-identity sample list (README 6.5)."""

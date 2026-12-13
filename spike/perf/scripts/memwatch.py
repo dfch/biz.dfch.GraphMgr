@@ -2,9 +2,10 @@
 
 No cgroups, no ``ulimit``: every poll (the launcher polls every 100 ms) checks the proportional set size (PSS, from
 ``/proc/<pid>/smaps_rollup``) sum of the whole benchmark process tree and stops the tree (``SIGKILL``) when it
-exceeds the run's limit (available memory at batch start minus 5 % of total RAM), or when the system's available
-memory falls below 5 % of total RAM. It records the limit, the tree's PSS peak, the sampled tree RSS peak and the
-sum of the kernel-tracked per-process peaks (``VmHWM``, the last value seen per process).
+exceeds the run's limit (available memory at job start minus 5 % of total RAM; the launcher computes it per job
+with ``default_limit``), or when the system's available memory falls below 5 % of total RAM. It records the limit,
+the tree's PSS peak, the sampled tree RSS peak and the sum of the kernel-tracked per-process peaks (``VmHWM``, the
+last value seen per process).
 
 Cost control (implementation decision, Phase 130): reading ``smaps_rollup`` walks the page tables, about 16 ms of
 kernel time per GiB of resident memory (measured on nxt: 0.4 ms for an idle interpreter, 20 ms at 1 GiB, 63 ms at

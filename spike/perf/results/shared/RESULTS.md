@@ -405,6 +405,7 @@ The Task 150.105 summary in the plan (job wall times from the local job logs, wh
 - git has the same version on all hosts but different builds (system package or source build in the home directory) and zlib versions: nxt 1.3.1 (`/usr/bin/git`), jsys0 1.4 (`/home/user/.graphmgr-spike/git/2.53.0/bin/git`), jsys1 1.3.1 (`/usr/bin/git`); kernels and OS releases differ (section 2).
 - At s12m the initial `add`, `commit` and clean `status` are measured once (run 1); only the change steps have three runs. `gc` is measured at s1m only.
 - Three runs per cell (README 10); min and max show the spread, there is no further statistics.
+- `params.machine_load` of these M7 records was read after the dataset pre-read, just before the job file was written (launcher of commit 90ea41b). Since Phase 170 the launcher reads it at the start of each job, before preparation, eviction or pre-read (README 9.3); M7 was not rerun for this.
 - The data is synthetic (README section 4); real mail data may differ in line sizes, distribution of changes over shards and compressibility, which affects `.git` sizes.
 
 ## 8. Sources

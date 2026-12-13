@@ -4,8 +4,11 @@ Validates result files (``results/<lang>/<host-run>/<batch>.jsonl``) against ``r
 draft 2020-12, reference validator ``jsonschema``) and against the rules of README section 12 that a schema cannot
 express: key order of the record and of ``params``; ``host`` matching ``host_run``; variant and ``lib`` names per
 ``lang`` (12.3); the metric vocabulary per measurement and the unit per metric (12.2); metric ``run`` only on
-non-``ok`` records; ``job_id`` present except on ``skipped`` records; no duplicate cells within a file; file name
-``<yyyyMMddTHHmmssZ>-<label>.jsonl`` and ``lang``/``host_run`` matching the directory. The completeness check
+non-``ok`` records; ``job_id`` present except on ``skipped`` records; the keys of ``params.runtime`` per ``lang``
+(section 11; M0 uses the Python keys); ``params.sqlite_version`` set on ``ok`` records of the SQLite variants and
+``null`` elsewhere (section 8); M2 records only from an M1 ``warm`` job (section 10: cache ``warm`` and an M1 record
+of the same job in the same file); no duplicate cells within a file; file name ``<yyyyMMddTHHmmssZ>-<label>.jsonl``
+and ``lang``/``host_run`` matching the directory. The completeness check
 against the expected-record matrix (section 13) belongs to FEAT feat-4-spike-cmp.
 
 Run with the pinned CPython (GIL environment, which has ``jsonschema``):
@@ -26,6 +29,9 @@ from typing import Any
 
 import jsonschema
 
+# isort: split
+from common import HOST_OF_RUN
+
 PERF = Path(__file__).resolve().parent.parent
 SCHEMA = PERF / "results" / "schema.json"
 
@@ -38,7 +44,6 @@ PARAM_KEYS = [
     "sqlite_version", "limit_bytes", "peak_pss_bytes", "peak_rss_bytes", "peak_hwm_bytes", "machine_load",
     "cached_share", "bench_commit", "override",
 ]  # fmt: skip
-HOST_OF_RUN = {"nxt": "nxt", "nxt-w8": "nxt", "jsys0": "jsys0", "jsys1": "jsys1"}
 SQLITE = ["sqlite-mem", "sqlite-file"]
 VARIANTS = {
     "csharp": ["st", "par", "par-sgc", *SQLITE],
@@ -71,6 +76,16 @@ METRICS = {
     "M6c-o": r"t1|read_rows|stat_sweep|apply|changed_shards",
     "M7": r"init_add|init_commit|status_clean|baseline_bytes|status|add|commit|git_bytes_delta|gc|gc_bytes",
 }
+# README section 11: keys of params.runtime per lang; M0 (trivial_bench.py) records the Python keys.
+RUNTIME_KEYS = {
+    "csharp": {
+        "runtime_version", "gc_server", "gc_concurrent", "tiered_compilation", "tiered_pgo", "ready_to_run",
+        "processor_count", "gc_no_affinitize",
+    },
+    "python": {"version", "free_threaded", "gil_enabled", "gc_policy", "gc_threshold", "start_method"},
+    "shared": {"git_version", "git_config"},
+}  # fmt: skip
+M2_IDENTITY = ("lang", "variant", "lib", "host_run", "size", "ratio", "shard_chars", "run")
 METRIC_RE = {m: re.compile(rf"^(?:{v}|run)$") for m, v in METRICS.items()}
 COUNT = re.compile(r"^(.*_count|entities|entities_validated|shard_files|visited_sum|changed_shards)$")
 BYTES = re.compile(r"^(rss|managed_heap|rss_delta|file_size|hash_bytes|baseline_bytes|git_bytes_delta|gc_bytes)$")
@@ -123,8 +138,21 @@ class RecordChecker:
             errs.append("metric run is only for stopped, skipped and failed records")
         if rec["status"] == "ok" and rec["unit"] != unit_of(metric):
             errs.append(f"unit {rec['unit']} for metric {metric}, expected {unit_of(metric)}")
-        if rec["params"]["job_id"] is None and rec["status"] != "skipped":
+        params = rec["params"]
+        if params["job_id"] is None and rec["status"] != "skipped":
             errs.append("job_id is null on a record that is not skipped")
+        runtime = params["runtime"]
+        if runtime is not None:
+            want = RUNTIME_KEYS["python" if meas == "M0" else lang]
+            if set(runtime) != want:
+                errs.append(f"params.runtime keys {sorted(runtime)} != section 11 keys of {lang}: {sorted(want)}")
+        if variant in SQLITE:
+            if rec["status"] == "ok" and params["sqlite_version"] is None:
+                errs.append(f"params.sqlite_version is null on an ok record of {variant}")
+        elif params["sqlite_version"] is not None:
+            errs.append(f"params.sqlite_version set on variant {variant}, which uses no SQLite")
+        if meas == "M2" and params["cache"] != "warm":
+            errs.append(f"M2 record with cache {params['cache']!r}: M2 is measured in the M1 warm job")
         return errs
 
 
@@ -149,6 +177,8 @@ def check_file(checker: RecordChecker, path: Path) -> tuple[int, list[str]]:
     if len(parts) >= 4 and parts[-4] == "results":
         where = (parts[-3], parts[-2])
     seen: set[tuple[Any, ...]] = set()
+    m1_jobs: dict[Any, tuple[Any, ...]] = {}  # job_id -> identity of an M1 record of that job
+    m2: list[tuple[int, dict[str, Any]]] = []
     raw = path.read_bytes()
     if raw and not raw.endswith(b"\n"):
         problems.append(f"{path}: last line has no newline")
@@ -171,6 +201,14 @@ def check_file(checker: RecordChecker, path: Path) -> tuple[int, list[str]]:
         if cell in seen:
             problems.append(f"{path}:{no}: duplicate cell {cell}")
         seen.add(cell)
+        job_id = rec["params"].get("job_id")
+        if rec.get("measurement") == "M1" and rec["params"].get("cache") == "warm" and job_id is not None:
+            m1_jobs[job_id] = tuple(rec.get(k) for k in M2_IDENTITY)
+        elif rec.get("measurement") == "M2" and job_id is not None:
+            m2.append((no, rec))
+    for no, rec in m2:
+        if m1_jobs.get(rec["params"]["job_id"]) != tuple(rec.get(k) for k in M2_IDENTITY):
+            problems.append(f"{path}:{no}: M2 record without an M1 warm record of the same job and cell in this file")
     return len(lines), problems
 
 

@@ -32,6 +32,9 @@ from typing import Any
 
 import jsonschema
 
+# isort: split
+from common import SEED
+
 DRAFTS = {
     "draft-07": ("http://json-schema.org/draft-07/schema#", jsonschema.Draft7Validator),
     "draft-2020-12": ("https://json-schema.org/draft/2020-12/schema", jsonschema.Draft202012Validator),
@@ -49,7 +52,6 @@ ALLOWED_KEYWORDS = {
 }
 # Portable regex subset: anchors, ASCII character classes, literal characters, {n} and {n,m} quantifiers.
 PORTABLE_PATTERN = re.compile(r"^\^(\[[0-9a-zA-Z.#@:-]+\]|[0-9a-zA-Z#@:-]|\{[0-9]+(,[0-9]+)?\})*\$$")
-SEED = 20261213
 
 
 def check_schema_keywords(schema: Any, where: str, errors: list[str], top: bool = True) -> None:

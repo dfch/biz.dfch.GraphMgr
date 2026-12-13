@@ -34,7 +34,6 @@ Exit codes (README 9.3): 0 success; 3 a correctness check or git command failed 
 Standard library only.
 """
 
-import datetime
 import json
 import os
 import shutil
@@ -43,6 +42,8 @@ import sys
 import time
 from pathlib import Path
 from typing import Any
+
+from common import utc_now
 
 CHANGES = (1, 100, 10000)
 USER_NAME = "graphmgr-spike"
@@ -160,7 +161,7 @@ class GitBench:
                 "run": job["run"],
                 "status": "ok" if reason is None else "failed",
                 "reason": reason,
-                "timestamp": datetime.datetime.now(datetime.UTC).strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "Z",
+                "timestamp": utc_now(),
                 "params": {
                     "job_id": job["job_id"],
                     "cache": job["series"].get("cache"),
