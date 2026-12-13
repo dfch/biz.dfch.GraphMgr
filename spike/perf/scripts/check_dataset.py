@@ -51,15 +51,15 @@ ENDPOINTS = {
     "has_attachment": ({"email"}, "document"),
     "authored_by": ({"document"}, "person"),
 }
-# Nominal line sizes in bytes from README section 4.5 (low, high); a type's mean must lie within +-15 % of them.
+# Mean line sizes in bytes from README section 4.5 (measured at s100k); a type's mean must lie within +-15 % of them.
 LINE_SIZE = {
-    "email": (350, 400),
-    "document": (350, 400),
-    "person": (320, 320),
-    "thread": (280, 280),
-    "tag": (230, 230),
-    "folder": (230, 230),
-    "edge": (270, 300),
+    "email": 387,
+    "document": 380,
+    "person": 293,
+    "thread": 257,
+    "tag": 211,
+    "folder": 217,
+    "edge": 272,
 }
 LINE_SIZE_TOLERANCE = 0.15
 CONTENT_LISTS = {"m3-nofsync": 500, "m3-fsync": 500, "m4b": 100, "m4c": 100, "m6w": 500}
@@ -335,14 +335,14 @@ class Checker:
         )
 
     def check_line_sizes(self) -> None:
-        """Mean line size per type within +-15 % of the nominal sizes of README section 4.5."""
+        """Mean line size per type within +-15 % of the means of README section 4.5."""
         parts = []
-        for t, (low, high) in LINE_SIZE.items():
+        for t, nominal in LINE_SIZE.items():
             sizes = self.line_sizes[t]
             mean = sum(sizes) / len(sizes)
             parts.append(f"{t} {min(sizes)}/{mean:.0f}/{max(sizes)}")
-            if not low * (1 - LINE_SIZE_TOLERANCE) <= mean <= high * (1 + LINE_SIZE_TOLERANCE):
-                self.fail(f"line size: {t} mean {mean:.0f} outside {low}..{high} +-15 %")
+            if not nominal * (1 - LINE_SIZE_TOLERANCE) <= mean <= nominal * (1 + LINE_SIZE_TOLERANCE):
+                self.fail(f"line size: {t} mean {mean:.0f} outside {nominal} +-15 %")
         node_sizes = [s for t in NODE_ATTRS for s in self.line_sizes[t]]
         print(f"  line bytes min/mean/max: {', '.join(parts)}; all nodes {sum(node_sizes) / len(node_sizes):.0f}")
 
@@ -360,18 +360,20 @@ class Checker:
         persons = [i for i in node_ids if self.nodes[i]["type"] == "person"]
         top = sorted(persons, key=lambda i: (-len(all_adj[i]), i))[:10]
         expected_visited = []
+        lengths: list[str] = []
         for query, k in QUERIES.items():
             pool = node_ids if query == "neighbours" else persons
-            expected = [pool[i * len(pool) // k] for i in range(k)]
+            spaced = min(k, len(pool))  # README 6.3: k' = min(k, len(L))
+            expected = [pool[i * len(pool) // spaced] for i in range(spaced)]
             expected += [t for t in top if t not in expected]
             actual = [line.decode().rstrip("\n") for line in self.lines(f"start/{query}.txt")]
             if actual != expected:
                 self.fail(f"start/{query}.txt differs from the recomputed list")
             if len(set(actual)) != len(actual):
-                print(
-                    f"  note: start/{query}.txt has {len(actual) - len(set(actual))} repeated ids "
-                    f"(k = {k} > {len(pool)} candidates)"
-                )
+                self.fail(f"start/{query}.txt contains {len(actual) - len(set(actual))} duplicate ids")
+            lengths.append(
+                f"{query} {len(actual)} (k' {spaced} of {len(pool)} candidates, {len(set(actual))} distinct)"
+            )
             graph, depth = (all_adj, 1) if query == "neighbours" else (social, int(query[-1]))
             for start in actual:
                 expected_visited.append({"start_id": start, "query": query, "visited": bfs(graph, start, depth)})
@@ -381,6 +383,7 @@ class Checker:
         sums = Counter()
         for v in expected_visited:
             sums[v["query"]] += v["visited"]
+        print(f"  start lists: {'; '.join(lengths)}")
         print(f"  visited: {len(actual_lines)} lines, sums {dict(sums)}, top person degree {len(all_adj[top[0]])}")
 
     def check_writes(self) -> None:

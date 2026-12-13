@@ -221,8 +221,8 @@ some values: about 5 % of email subjects contain a quoted word (`"`), 5 % contai
 about 5 % of person names contain `'`; about 5 % of document names contain `+`; about 10 % of folder paths contain
 `\`; paths and refs contain `/`.
 
-Resulting line sizes (Task 120.130 checks them): nodes about 220 to 420 bytes (email and document about 350 to 400,
-person about 320, thread about 280, tag and folder about 230); edges about 270 to 300 bytes. Edges cannot reach the
+Resulting line sizes (mean bytes per line including `\n`, measured at s100k; Task 120.130 checks them): email ~387,
+document ~380, person ~293, thread ~257, tag ~211, folder ~217 (all nodes ~344); edges ~272. Edges cannot reach the
 planned 200 bytes, because three UUIDs and two timestamps alone take 156 bytes.
 
 Example lines (wrapped and with some ids shortened for reading only; a real line has no line break):
@@ -323,9 +323,10 @@ and is not timed (FEAT feat-1-spike-cs REQ-004, FEAT feat-2-spike-py REQ-004). R
 ### 6.3 Query start lists (REQ-003)
 
 Plain text, one id per line. `L` is the sorted list of all node ids (neighbours) or all person ids (hop2, hop3);
-the evenly spaced part takes `L[floor(i × len(L) / k)]` for `i = 0 .. k-1`; then the 10 persons with the highest
-degree (all incident edges of any type, ties by id ascending) are appended in descending degree order, skipping ids
-already in the list.
+with `k' = min(k, len(L))`, the evenly spaced part takes `L[floor(i × len(L) / k')]` for `i = 0 .. k'-1`; then the
+10 persons with the highest degree (all incident edges of any type, ties by id ascending) are appended in descending
+degree order, skipping ids already in the list. No list contains an id twice; where `len(L) < k` (at s10k: hop2 at
+every ratio, neighbours at ratio 10) the evenly spaced part is all of `L`.
 
 | File | Evenly spaced `k` over | Plus |
 |---|---|---|
@@ -423,8 +424,9 @@ style, which both Microsoft.Data.Sqlite and Python `sqlite3` bind. SQLite JSON f
 | `query_neighbours.sql`, `query_hop2.sql`, `query_hop3.sql` | M5 queries (`WITH RECURSIVE` where needed), parameter `:start`; each returns the distinct visited node ids as rows |
 | `m6w_update_node.sql`, `m6w_update_edge.sql` | update `updated` of one row by id |
 | `select_shard_nodes.sql`, `select_shard_edges.sql` | all rows of one shard in id order (M6w read-back) |
-| `select_all_nodes.sql`, `select_all_edges.sql` | all rows (M6c-o) |
-| `select_shards.sql`, `delete_shard_nodes.sql`, `delete_shard_edges.sql`, `update_shard.sql` | M6c and M6c-o reconcile |
+| `select_all_nodes.sql`, `select_all_edges.sql` | all rows (M6c-o; M6c-o only reads the cache) |
+| `select_shards.sql` | recorded shard stats for the stat sweep (M6c, M6c-o) |
+| `delete_shard_nodes.sql`, `delete_shard_edges.sql`, `update_shard.sql` | M6c reconcile (M6c only) |
 
 Columns: `node(id, shard, type, schema_version, created, updated, name, description, ref, attrs)` and
 `edge(id, shard, type, src, dst, directed, schema_version, created, updated, attrs)`, with `attrs` as the canonical
@@ -577,10 +579,19 @@ launcher differ. Caches are per language because the SQLite versions differ; `nx
 
 - Every job, the warm-up included, is capped at 30 minutes from T0 to exit; at the cap the launcher kills the
   process tree (`SIGKILL`) and records `stopped` with reason `time cap 1800 s`.
-- The watchdog stops the tree when its PSS sum exceeds the limit (available memory at batch start minus 5 % of
-  total RAM), reason `memory limit: pss <bytes> > <limit>`, or when the system's available memory falls below 5 %
-  of total RAM, reason `system memory below 5 %`. A memory stop whose PSS peak is within 5 % of the limit is rerun
-  once; only the rerun is recorded.
+- The watchdog (`scripts/memwatch.py`) polls the benchmark's process tree every 100 ms. Every poll reads
+  `VmRSS` and `VmHWM` from `/proc/<pid>/status` of every process of the tree. A full PSS sample (`Pss` and `Rss`
+  from `/proc/<pid>/smaps_rollup` of every process) runs whenever it fits a budget of 10 % of one core (the next
+  full sample is due ten times its own duration after it started, so small trees get one every poll), and always
+  when the RSS sum of the poll exceeds the limit. Stop decisions use the PSS sum: the tree is stopped (`SIGKILL`)
+  when the PSS sum of a full sample exceeds the limit (available memory at batch start minus 5 % of total RAM),
+  reason `memory limit: pss <bytes> > <limit>`. Because PSS <= RSS for every process, an RSS sum at or below the
+  limit proves that the PSS sum is too, so this equals a PSS check at every poll; only the PSS peak of large trees
+  is sampled less often. The number of full PSS samples is logged as `pss_polls`. Every poll that did not stop
+  for the limit also reads `MemAvailable` from `/proc/meminfo` and stops the tree when it is below 5 % of
+  `MemTotal`, reason `system memory below 5 %`. Recorded: the limit, the PSS peak over the full samples, the RSS peak
+  over all polls and the sum of the last `VmHWM` seen per process. A memory stop whose PSS peak is within 5 % of the
+  limit is rerun once; only the rerun is recorded.
 - The warm-up does not count: a stopped warm-up is logged, writes no record and triggers nothing; the measured runs
   follow as planned.
 - After a measured run is stopped, all not yet run jobs of the same configuration at that size (all remaining runs

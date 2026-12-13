@@ -4,7 +4,7 @@ created: '2026-12-13T11:59:05.661+01:00'
 id: feat-3-spike-base
 status: progress
 type: feat
-updated: '2026-12-13T14:52:24.498+01:00'
+updated: '2026-12-13T15:13:46.743+01:00'
 version: 1.0.0
 ---
 
@@ -268,7 +268,7 @@ spike/perf/
 
 ### Current Status
 
-**As of 2026-12-13**: Phases 100 (Preparation and Hosts), 110 (Specification), 120 (Generator) and 130 (Run Infrastructure) are done. The generator, schemas, fixtures, lists, reference visited counts and `spike/perf/sql/` exist and pass their checks at s10k and s100k (ACC-011 passed; ACC-010 passed for s10k and s100k, the s1m and s12m samples follow in Phase 140; ACC-003 files exist). The run infrastructure (eviction, memory watchdog, launcher, remote run tool with per-host lock and pre-flight hash check, result schema and checker) works on all three hosts (ACC-005, ACC-006, ACC-009, ACC-015 passed; ACC-013 passed for the trivial benchmark, the M7 part follows in Phase 150). Next: Phase 140 (Datasets on All Hosts).
+**As of 2026-12-13**: Phases 100 (Preparation and Hosts), 110 (Specification), 120 (Generator) and 130 (Run Infrastructure) are done. The generator, schemas, fixtures, lists, reference visited counts and `spike/perf/sql/` exist and pass their checks at s10k and s100k (ACC-011 passed; ACC-010 passed for s10k and s100k, the s1m and s12m samples follow in Phase 140; ACC-003 files exist). The run infrastructure (eviction, memory watchdog, launcher, remote run tool with per-host lock and pre-flight hash check, result schema and checker) works on all three hosts (ACC-005, ACC-006, ACC-009, ACC-015 passed; ACC-013 passed for the trivial benchmark, the M7 part follows in Phase 150). The owner's README changes of 2026-12-13 (start lists without repeated ids, measured line sizes, reconcile statements for M6c only, watchdog sampling as implemented) are applied, and the generator and checks are adapted. Next: Phase 140 (Datasets on All Hosts).
 
 ### Blockers
 
@@ -278,6 +278,10 @@ spike/perf/
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-13 15:13:00.000+01:00 - README changes approved by the owner applied; generator and checks adapted
+
+`spike/perf/README.md`: section 6.3 uses `k' = min(k, len(L))`, so no start list repeats an id; section 4.5 gives the line-size means measured at s100k (email ~387, document ~380, person ~293, thread ~257, tag ~211, folder ~217, edge ~272 bytes); the section 8 table lists the reconcile statements under M6c only (M6c-o only reads the cache; `select_shards.sql` serves both stat sweeps); section 9.7 describes the watchdog sampling as `memwatch.py` implements it (unchanged code). `sql/README.md` agrees with section 8. The generator applies the new start-list rule and fails on a duplicate id. `check_dataset.py` recomputes the start lists with the new rule, fails on a duplicate id, and checks line sizes against the new means (+-15 %). Gate: generator rebuilt in locked mode, 0 warnings; all 12 s10k and s100k datasets generated twice with identical SHA-256 for all 42 358 files. Compared with Phase 120, only 20 files changed, all in the s10k datasets: `start/hop2.txt` (6), `start/neighbours.txt` (r10, 2), `expected/visited.jsonl` (6) and `manifest.json` (6); shards and s100k files are unchanged. `check_dataset.py` (12 of 12, width check included), `check_validity.py` (12 of 12), `check_sql.py` and `spike-bench check-sql` (6 of 6 each) pass. Start-list lengths at s10k (neighbours/hop2/hop3, all distinct): r3 1008/375/108, r5 1004/249/107, r10 909/136/105. The test data in `~/graphmgr-spike-data/p120/run1` was replaced.
 
 #### 2026-12-13 14:52:00.000+01:00 - Phase 130 done: eviction, watchdog, launcher, remote run, result checker
 
@@ -320,6 +324,10 @@ Plan drafted from the 2026-12-13 design discussion and planning session (decisio
 ### Decisions Made
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-13 15:13:00.000+01:00 - Owner decisions on README sections 6.3, 4.5, 8 and 9.7
+
+The owner decided on 2026-12-13 (relayed by the orchestrator): (1) README 6.3: the evenly spaced part uses `k' = min(k, number of candidates)`, so no start list contains an id twice, and `expected/visited.jsonl` follows the lists; (2) README 4.5: the "about" line sizes are replaced by the means measured at s100k (email ~387, document ~380, person ~293, thread ~257, tag ~211, folder ~217, edge ~272 bytes); the Design Notes of this plan stay as history; (3) README 8: the reconcile statements (`delete_shard_nodes.sql`, `delete_shard_edges.sql`, `update_shard.sql`) are listed under M6c only; M6c-o only reads the cache (`select_all_*`), as in section 10; (4) README 9.7 describes the watchdog sampling as `memwatch.py` implements it: every 100 ms `VmRSS` and `VmHWM` from `/proc/<pid>/status`, a full PSS sum from `smaps_rollup` within a 10 % budget of one core (every poll for small trees) and always when the RSS sum exceeds the limit, stop decisions on PSS (PSS <= RSS), `pss_polls` logged, and the `MemAvailable` check against 5 % of `MemTotal` on every poll that did not stop for the limit.
 
 #### 2026-12-13 14:52:00.000+01:00 - Phase 130 decisions: run infrastructure details
 

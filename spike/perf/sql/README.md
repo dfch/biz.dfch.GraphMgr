@@ -67,8 +67,8 @@ by temporary file and rename.
    `:mtime_ns`); `COMMIT`. Ready when this commit is done.
 4. M6c-o: before the stat sweep, `select_all_nodes.sql` and `select_all_edges.sql` read all rows (in id order,
    which is file order, with their `shard`) into the in-memory store; the stat sweep uses `select_shards.sql` as in
-   step 2; changed shards are reloaded into the store as in M4b. README section 10 defines no cache update for
-   M6c-o, so it does not execute the delete and update statements of step 3.
+   step 2; changed shards are reloaded into the store as in M4b. M6c-o only reads the cache: the reconcile
+   statements of step 3 (`delete_shard_*.sql`, `update_shard.sql`) are used by M6c only (README sections 8, 10).
 
 ## Check (ACC-011)
 

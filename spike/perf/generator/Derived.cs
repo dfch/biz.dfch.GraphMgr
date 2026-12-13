@@ -79,9 +79,13 @@ internal sealed class Derived
         return order;
     }
 
-    /// <summary>L[floor(i * len / k)] for i = 0..k-1, then the top persons not yet in the list.</summary>
+    /// <summary>
+    /// With k' = min(k, len): L[floor(i * len / k')] for i = 0..k'-1, then the top persons not yet in the list
+    /// (README 6.3). Since k' &lt;= len, the evenly spaced indices are distinct, so no list contains an id twice.
+    /// </summary>
     private static int[] Spaced(int[] sorted, int k, int[] top)
     {
+        k = Math.Min(k, sorted.Length);
         var result = new List<int>(k + top.Length);
         for (int i = 0; i < k; i++)
         {
@@ -94,6 +98,10 @@ internal sealed class Derived
             {
                 result.Add(t);
             }
+        }
+        if (present.Count != result.Count)
+        {
+            throw new InvalidOperationException("start list contains a duplicate id");
         }
         return result.ToArray();
     }
