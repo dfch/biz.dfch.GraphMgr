@@ -4,7 +4,7 @@ created: '2026-12-13T11:59:05.661+01:00'
 id: feat-3-spike-base
 status: progress
 type: feat
-updated: '2026-12-13T13:24:23.994+01:00'
+updated: '2026-12-13T13:50:30.684+01:00'
 version: 1.0.0
 ---
 
@@ -65,7 +65,7 @@ A performance spike measures this design in C# (FEAT feat-1-spike-cs, issue #1) 
 
 ### Acceptance Criteria
 
-- [ ] ACC-001: `spike/perf/README.md` covers every item of REQ-001, and the owner has approved it before any measurement starts.
+- [x] ACC-001: `spike/perf/README.md` covers every item of REQ-001, and the owner has approved it before any measurement starts.
 - [ ] ACC-002: Two generator runs with the same parameters produce identical hashes for every file; all 24 datasets exist on every host; the cross-host hash check passes (REQ-007, REQ-017).
 - [ ] ACC-003: Start lists, write lists for every writing measurement, byte-identity sample lists, both schema copies, the invalid-line fixtures and `expected/visited.jsonl` exist and are documented in README.md.
 - [ ] ACC-004: `results/env/<host>.json`, captured after the project skeletons exist, shows identical pinned versions of .NET SDK, NuGet packages, uv, CPython 3.14.x, CPython 3.14.xt, Python packages and git on all three hosts, or a documented override (REQ-006), plus the SQLite version of each binding.
@@ -225,8 +225,8 @@ spike/perf/
 
 #### Phase 110: Specification
 
-- [ ] Task 110.100: Write `spike/perf/README.md` (REQ-001), including the result record format, metric vocabulary, naming scheme, expected-record matrix and runtime estimate.
-- [ ] Task 110.110: Owner review and approval of README.md; record it in Decisions Made.
+- [x] Task 110.100: Write `spike/perf/README.md` (REQ-001), including the result record format, metric vocabulary, naming scheme, expected-record matrix and runtime estimate.
+- [x] Task 110.110: Owner review and approval of README.md; record it in Decisions Made.
 
 #### Phase 120: Generator
 
@@ -249,12 +249,14 @@ spike/perf/
 #### Phase 140: Datasets on All Hosts
 
 - [ ] Task 140.100: Generate all 24 datasets on nxt, jsys0 and jsys1 (REQ-007).
+- [ ] Task 140.105: After generating the datasets on the first host (before the other hosts), report a quick summary to the owner: generation time and dataset sizes compared with the estimates of `spike/perf/README.md` section 15 and Design Notes (Resources), with the resulting projection for the other hosts (README section 15 rule (c)).
 - [ ] Task 140.110: Run the cross-host hash check; record file counts, bytes and line counts.
 - [ ] Task 140.120: Owner review of Phases 100 to 140; open the intermediate pull request into `dev` and merge it after approval (ACC-014).
 
 #### Phase 150: Git Benchmark (M7)
 
 - [ ] Task 150.100: Implement `scripts/git_bench` (REQ-011) and test it at s10k.
+- [ ] Task 150.105: Run Task 150.110 on the first host run first; then, before the remaining host runs, report a quick runtime summary to the owner: measured M7 wall time compared with the M7 estimate of `spike/perf/README.md` section 15 and the updated projection per host (README section 15 rule (c)).
 - [ ] Task 150.110: Run M7 on all four host runs: all ratios, s1m with both shard widths, s12m with 3-character shards.
 
 #### Phase 160: Report
@@ -266,7 +268,7 @@ spike/perf/
 
 ### Current Status
 
-**As of 2026-12-13**: Phase 100 (Preparation and Hosts) is done: pinned toolchains on nxt, jsys0 and jsys1, locked C# and Python skeletons building or installing with identical lock files on all three hosts, environment capture and version check passing on all three (`spike/perf/results/env/<host>.json`, cross-host compare passes, no overrides). Next: Phase 110 (Specification).
+**As of 2026-12-13**: Phase 100 (Preparation and Hosts) and Phase 110 (Specification) are done; the owner approved `spike/perf/README.md` (Task 110.110). Next: Phase 120 (Generator).
 
 ### Blockers
 
@@ -276,6 +278,14 @@ spike/perf/
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-13 13:50:00.000+01:00 - Phase 110 done: README.md approved, quick runtime summaries added
+
+Task 110.110 done: the owner approved `spike/perf/README.md` with the Phase 110 detail decisions, accepted the Phase 100 choices and kept S9 (see Decisions Made). For the new owner request, README section 15 got a rule for quick runtime summaries after the first runs (binding for this feature and for FEAT feat-1-spike-cs and FEAT feat-2-spike-py), and this plan got Task 140.105 (summary after the dataset generation on the first host) and Task 150.105 (summary after the first M7 host run). Next: Phase 120.
+
+#### 2026-12-13 13:40:00.000+01:00 - Task 110.100 done: spike/perf/README.md written
+
+`spike/perf/README.md` written (16 sections): overview and layout; hosts, host runs, data directory layout and per-host lock; toolchains, packages and the 3.14t exclusion (orjson only, so `cpython-ft-st` and `cpython-ft-tp` use stdlib `json` and `cpython-st-json` is needed); data specification (sizes, ratios, dataset naming `<size>-r<ratio>-c<chars>`, type shares, fixed and variable edges, Zipf degree distribution, seed and PRNG streams, ids, timestamps, line format and `attrs` per type, sharding and sorting); canonical encoding; dataset directory contents with file formats (schemas in both copies, invalid-line fixtures, start lists, write lists for every writing measurement, byte-identity sample list, `expected/visited.jsonl`, `expected/counts.json`, `manifest.json`); generator and shared SQL contracts; measurement protocol and launcher contract (process model, cache states, batch file, job file, ready signal over an inherited pipe fd, exit codes, correctness checks, hard-link run copies, prepared SQLite caches, cap and stop policy); exact measurement catalogue M1 to M7; runtime settings; result record format with `params`, metric vocabulary and naming scheme; expected-record matrix; thresholds with the exact records each judges (table and rules identical to this plan); runtime estimate (expected about 17 h C# and 75 to 80 h Python per host run, worst case of M1b about 50 h and 130 h); change rule. No Phase 100 file was changed. Waiting for owner review (Task 110.110).
 
 #### 2026-12-13 13:24:00.000+01:00 - Phase 100 done: toolchains, skeletons, environment capture
 
@@ -296,6 +306,24 @@ Plan drafted from the 2026-12-13 design discussion and planning session (decisio
 ### Decisions Made
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-13 13:50:00.000+01:00 - Owner approval of README.md (Task 110.110) and quick runtime summaries
+
+The owner decided on 2026-12-13: (1) `spike/perf/README.md` is approved as written (Task 110.110, ACC-001); (2) the Phase 110 detail decisions of the entry "Phase 110 decisions: details the plan left open" are accepted with the README; (3) the Phase 100 choices are accepted: git pinned at 2.53.0 (not 2.53.1), and one `uv.lock` with the optional extra `gil` instead of two locked projects; (4) S9 stays: M1b runs completely despite the runtime estimate of README section 15; (5) new request: quick runtime summaries after the first runs, to see how close the section 15 estimates are. Decision 5 is implemented as a rule in README section 15 (summaries (a) after the s10k smoke runs of each language spike, (b) after its first complete host run per measurement group, (c) in this feature after the dataset generation on the first host and after the first M7 host run; each with estimated versus measured hours per group and the updated projection per host) and as Task 140.105 and Task 150.105 in this plan.
+
+#### 2026-12-13 13:40:00.000+01:00 - Phase 110 decisions: details the plan left open (pending owner review, Task 110.110)
+
+Decided while writing `spike/perf/README.md` (section numbers refer to it); all open to change in the owner review:
+
+- Data (4): seed 20261213; xoshiro256** seeded by SplitMix64, one stream per purpose keyed by an ASCII string via FNV-1a-64, entity streams independent of the shard width; dataset name `s1m-r5-c3` (`r<ratio>`, `c<chars>`); `nodes = floor(N / (1 + ratio))`; node shares person 0.15, document 0.10, thread 0.15, tag 0.02, folder 0.03, email the remainder; fixed edges per email `from`, `to`, `in_thread`, `in_folder` and per document `in_folder`, `authored_by`; the remaining edges each go to a uniformly chosen email with type weights `to` 0.45, `cc` 0.30, `tagged` 0.15, `has_attachment` 0.10; Zipf exponent 1.0 for persons, folders and tags, uniform for threads and documents; no duplicate edges; timestamps 2016 to 2025, node `updated` up to 30 days after `created`, edge timestamps equal to the src node's `created`; `directed` always `true`; `attrs` per type as in section 4.5; deliberate `"`, `\`, `'`, `+`, `<`, `>`, `&`, `/` in some values to test serializers; only non-empty shards are written.
+- Line sizes: edges are about 270 to 300 bytes, not about 200 as planned, because three UUIDs and two timestamps already take 156 bytes; nodes about 220 to 420 bytes.
+- Files (6): schema directories `draft-07` and `draft-2020-12`, no `$id`; literal dot as `[.]`; fixtures as `fixtures/invalid-lines.jsonl` with parsed `entity`, explicit `schema` and `expected`, including 14 valid control lines; start lists as plain text, top-10 persons by total degree appended without duplicates; write lists as JSONL (`seq`, `kind`, `id`, `shard`, `field`, `old`, `new`), one file per use: M3 500 without and 500 with fsync, M4b 100, M4c 100, M6w 500, M6c 1/10/100 shards with one change each, M7 1/100/10 000; new `updated` = old + 1 s to 365 days, so lines keep their length and a change is a byte replacement; sample list holds every shard at s10k and s100k and 32 node plus 32 edge shards at s1m and s12m; additional `expected/counts.json` (needed for the count check) and `manifest.json` (no hashes; hashes by the hash check tool, so the generator needs no package).
+- SQL (8): `:name` parameters; file names and table columns fixed as the contract for Phase 120; queries return the visited ids as rows.
+- Protocol (9): one process per job (one repetition of one measurement, configuration, size and process-level series `cache` or `changes`); M2 measured in the M1 warm job; M1b warm only, validation per shard after parsing it in the same worker; launcher passes a job file path as last argument, `GRAPHMGR_SPIKE_T0_NS` and `GRAPHMGR_SPIKE_READY_FD` (inherited pipe); the benchmark writes `ready <ns>` and computes `t1` from the shared `CLOCK_MONOTONIC`; exit code 3 = benchmark-detected failure with its own `failed` record; benchmarks write records to a per-job file, the launcher fills the watchdog, load, cache, commit and override fields; run copies as hard-link trees (writes by temporary file and rename only); M6c and M6c-o use per-language prepared caches copied per job, with changed shards applied by the launcher before T0; warm = sequential pre-read; `cached_share` recorded; a stopped warm-up writes nothing and triggers nothing; a stop skips the remaining runs and series of the configuration at that size and all larger sizes; `failed` does not trigger skips; only the rerun of a near-limit memory stop is recorded.
+- Catalogue (10): `neighbours` uses all edge types in both directions (start list contains all node types), `hop2` and `hop3` only `from`, `to`, `cc`; visited excludes the start; M5 and M6 run one untimed and one timed pass; M4 (s) is 1 000 stat sweeps and 100 median-shard hashes, M4 (h) cold and warm; M4c waits 20 ms between writes and measures from just before `rename`; M7 without warm-up, `.git` size as apparent bytes, `git gc` after the 10 000-change commit.
+- Records (12): `ratio` and `shard_chars` as integers; `reason` always present (`null` when `ok`); `value` and `unit` `null` for non-ok records; metric `run` for job-level status records; series keys `cache`, `changes`, `fsync`, `kind`, `query` always present in `params`; latency metrics `<q>_p50/_p95/_p99/_count`; percentiles by nearest rank; times in ms; `lib` = `none` where no library is compared; hybrid composites `<load>+<sqlite>` only in reports; result files per batch, the newest batch wins for reruns; `M0` for infrastructure tests.
+- Thresholds (14): judged on the median over runs (sums of medians for hybrid); T3 on the worse of node and edge; T6 on the p99 of the stat sweep.
+- Runtime (15): estimate from assumed throughputs, to be replaced by smoke-run values; worst case of M1b counted as warm-up plus run 1 at the cap for every s12m configuration.
 
 #### 2026-12-13 13:24:00.000+01:00 - Phase 100 decisions: pins, 3.14t lock mechanism, tool layout
 
