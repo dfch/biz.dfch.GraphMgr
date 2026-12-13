@@ -56,10 +56,10 @@ SQL_FILES = (
 )
 
 
-def read_sql(spike_perf_dir: str) -> dict[str, str]:
-    """The shared SQL files used by M6, read as text (``sql/README.md``: executed as they are)."""
+def read_sql(spike_perf_dir: str, names: tuple[str, ...] = SQL_FILES) -> dict[str, str]:
+    """The shared SQL files (default: those of M6), read as text (``sql/README.md``: executed as they are)."""
     texts = {}
-    for name in SQL_FILES:
+    for name in names:
         with open(os.path.join(spike_perf_dir, "sql", name), encoding="utf-8") as fh:
             texts[name] = fh.read()
     return texts
@@ -99,16 +99,26 @@ def edge_rows(shard: str, items: list, dumps):  # yields the parameters of inser
         }
 
 
-def build(sqlite3, target: str, store, data_dir: str, sql: dict[str, str], dumps):  # returns the open connection
-    """The build procedure of ``sql/README.md`` from the store (README 10, M6); see the module docstring, step 5.
-    ``dumps`` is ``orjson.dumps`` (``attrs`` as canonical JSON text)."""
+def connect(sqlite3, target: str, sql: dict[str, str]):  # returns the open connection
+    """``sql/README.md`` build steps 1 and 2 (also the first step of M6c and M6c-o): open the connection with
+    ``isolation_level=None`` (explicit transactions) and execute ``pragmas.sql``."""
     conn = sqlite3.connect(target, isolation_level=None)
     conn.executescript(sql["pragmas.sql"])
-    conn.executescript(sql["schema.sql"])
+    return conn
+
+
+def insert_shards(conn, shards, data_dir: str, sql: dict[str, str], dumps) -> None:
+    """``sql/README.md`` build step 5: ``shards`` yields ``(shard path, entities in file order)`` in file order
+    (``nodes/`` then ``edges/``, path order); per shard its rows, then its ``shard`` row (``os.stat`` of the file in
+    ``data_dir``, taken when the shard is inserted); ``COMMIT`` and ``BEGIN`` after every 100 000 entity rows.
+
+    The rows of a shard go through ``executemany`` of the same statement (one prepared statement, one step per
+    row), one call per slice of the shard between two commit points (owner decision of 2026-12-13).
+    """
     insert_node, insert_edge, insert_shard = sql["insert_node.sql"], sql["insert_edge.sql"], sql["insert_shard.sql"]
     conn.execute("BEGIN")
     pending = 0  # entity rows since the last COMMIT
-    for shard, items in store.shards.items():
+    for shard, items in shards:
         if shard.startswith(NODES):
             statement, rows = insert_node, node_rows(shard, items, dumps)
         else:
@@ -126,8 +136,21 @@ def build(sqlite3, target: str, store, data_dir: str, sql: dict[str, str], dumps
         st = os.stat(os.path.join(data_dir, shard))
         conn.execute(insert_shard, {"path": shard, "size": st.st_size, "mtime_ns": st.st_mtime_ns})
     conn.execute("COMMIT")
-    # One transaction for all indexes; inside the script, because executescript() commits a pending transaction.
+
+
+def create_indexes(conn, sql: dict[str, str]) -> None:
+    """``sql/README.md`` build step 6: ``indexes.sql`` in one transaction (inside the script, because
+    ``executescript()`` commits a pending transaction)."""
     conn.executescript("BEGIN;\n" + sql["indexes.sql"] + "COMMIT;\n")
+
+
+def build(sqlite3, target: str, store, data_dir: str, sql: dict[str, str], dumps):  # returns the open connection
+    """The build procedure of ``sql/README.md`` from the store (README 10, M6); see the module docstring, step 5.
+    ``dumps`` is ``orjson.dumps`` (``attrs`` as canonical JSON text)."""
+    conn = connect(sqlite3, target, sql)
+    conn.executescript(sql["schema.sql"])
+    insert_shards(conn, store.shards.items(), data_dir, sql, dumps)
+    create_indexes(conn, sql)
     return conn
 
 

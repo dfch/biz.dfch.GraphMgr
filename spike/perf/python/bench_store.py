@@ -235,6 +235,44 @@ class Store:
                 adj = inc[dst] = {}
             adj[i] = (t, src)
 
+    def unindex(self, relpath: str, items: list) -> None:
+        """Remove the entities of one shard and their adjacency from ``entities``, ``by_type``, ``out`` and ``inc``
+        (M4b, M6c-o; README 10); ``shards`` is left to the caller.
+
+        Adjacency is keyed by edge id, so removing an edge is O(1), also at hub nodes; an adjacency dict that
+        becomes empty is dropped, so the store equals a fresh load. Nodes keep their adjacency (it belongs to the
+        edges, which live in edge shards).
+        """
+        entities, by_type = self.entities, self.by_type
+        if relpath.startswith(NODES):
+            for e in items:
+                i = e["id"]
+                del entities[i]
+                by_type[e["type"]].discard(i)
+            return
+        out, inc = self.out, self.inc
+        for e in items:
+            i, src, dst = e["id"], e["src"], e["dst"]
+            del entities[i]
+            by_type[e["type"]].discard(i)
+            adj = out[src]
+            del adj[i]
+            if not adj:
+                del out[src]
+            adj = inc[dst]
+            del adj[i]
+            if not adj:
+                del inc[dst]
+
+    def reload_shard(self, data_dir: str, relpath: str, parser: str) -> None:
+        """The M4b reload of README 10: read and parse the shard, remove its old entities and their adjacency from
+        all indexes, insert the new ones. An existing shard keeps its position in ``shards`` (file order)."""
+        items = parse_shard(data_dir, relpath, parser)
+        old = self.shards.get(relpath)
+        if old:
+            self.unindex(relpath, old)
+        self.add_shard(relpath, items)
+
     def counts(self) -> dict[str, object]:
         """Entity counts as compared with ``expected/counts.json`` (README 6.6): nodes, edges, per type."""
         node_types: dict[str, int] = {}

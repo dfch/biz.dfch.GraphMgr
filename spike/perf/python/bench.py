@@ -28,13 +28,13 @@ MEASUREMENTS: dict[str, str | None] = {
     "M4": "bench_m4",
     "M5": "bench_m5",
     "M6": "bench_m6",
-    "M4b": None,  # Phase 145
-    "M4c": None,  # Phase 145
-    "M6d": None,  # Phase 145
-    "M6w": None,  # Phase 145
-    "prep-cache": None,  # Phase 145
-    "M6c": None,  # Phase 145
-    "M6c-o": None,  # Phase 145
+    "M4b": "bench_m4b",
+    "M4c": "bench_m4c",
+    "M6d": "bench_m6d",
+    "M6w": "bench_m6w",
+    "prep-cache": "bench_m6d",  # README 9.6: builds cache_db with the M6d file procedure
+    "M6c": "bench_m6c",
+    "M6c-o": "bench_m6c",
 }
 
 
