@@ -2,9 +2,9 @@
 classification: null
 created: '2026-12-13T11:59:05.661+01:00'
 id: feat-3-spike-base
-status: review
+status: done
 type: feat
-updated: '2026-12-13T21:03:26.095+01:00'
+updated: '2026-12-13T21:15:09.216+01:00'
 version: 1.0.0
 ---
 
@@ -72,7 +72,7 @@ A performance spike measures this design in C# (FEAT feat-1-spike-cs, issue #1) 
 - [x] ACC-005: The memory watchdog works on every host: a test process tree that allocates without bound is stopped at the limit; a forked test tree with shared pages is measured by PSS without double counting; for a tree of 120 processes, the p95 of 100 polls is below 10 ms (measured maxima in Phase 130: nxt 9.4, jsys0 9.9, jsys1 8.7 ms; an orchestrator rerun on nxt reached a maximum of 10.56 ms at a p95 of 9.93 ms); a simulated low system memory triggers the system check; both stops are recorded with peaks and reason.
 - [x] ACC-006: The remote run tool runs a trivial benchmark on nxt, jsys0 and jsys1 through the launcher and watchdog, with `GRAPHMGR_SPIKE_DATA` passed through, the per-host lock held and the pre-flight hash check run, and collects its result files on nxt.
 - [x] ACC-007: M7 results exist for all four host runs, all three ratios, s1m with both shard widths and s12m with 3-character shards.
-- [ ] ACC-008: `results/shared/RESULTS.md` contains the dataset table, the environment table, the hash check result and the M7 tables with a T7 verdict per host run, ratio and shard width, and the owner has reviewed it.
+- [x] ACC-008: `results/shared/RESULTS.md` contains the dataset table, the environment table, the hash check result and the M7 tables with a T7 verdict per host run, ratio and shard width, and the owner has reviewed it.
 - [x] ACC-009: After `fdatasync` and eviction, the cached share of a dataset is below 1 % on every host (REQ-009).
 - [x] ACC-010: Every line of the s10k and s100k datasets, and a seeded sample of 100 000 lines of every s1m and s12m dataset, is valid against its schema (both copies) with the reference validator `jsonschema`; every fixture line gets its expected verdict.
 - [x] ACC-011: `spike/perf/sql/` exists and runs without errors against s10k in both Microsoft.Data.Sqlite and Python `sqlite3`; the M5 queries in SQL return the counts of `expected/visited.jsonl`.
@@ -80,7 +80,7 @@ A performance spike measures this design in C# (FEAT feat-1-spike-cs, issue #1) 
 - [x] ACC-013: The result checker validates the records of the trivial benchmark (ACC-006) and of M7.
 - [x] ACC-014: The intermediate pull request (Task 140.120) is merged into `dev`.
 - [x] ACC-015: The launcher is shown to work: a benchmark killed by the watchdog and one exceeding the time cap each produce a `stopped` record; the following repetitions and larger sizes produce `skipped` records; a crashing benchmark produces a `failed` record; T1 is measured from before process start to the ready signal.
-- [ ] ACC-016: The final pull request (Task 160.110) is merged into `dev`.
+- [x] ACC-016: The final pull request (Task 160.110) is merged into `dev`.
 
 ### Scope
 
@@ -262,7 +262,7 @@ spike/perf/
 #### Phase 160: Report
 
 - [x] Task 160.100: Repeat the cross-host hash check (REQ-017); write `results/shared/RESULTS.md` (REQ-012).
-- [ ] Task 160.110: Owner review of RESULTS.md; open the final pull request into `dev` and merge after approval (ACC-016). Runs after Phase 170 (Review Fixes), which was added after Task 160.100.
+- [x] Task 160.110: Owner review of RESULTS.md; open the final pull request into `dev` and merge after approval (ACC-016). Runs after Phase 170 (Review Fixes), which was added after Task 160.100.
 
 #### Phase 170: Review Fixes
 
@@ -282,7 +282,7 @@ spike/perf/
 
 ### Current Status
 
-**As of 2026-12-13**: Phases 100 (Preparation and Hosts), 110 (Specification), 120 (Generator) and 130 (Run Infrastructure) and Tasks 140.100 to 140.110 are done. The pinned toolchains, locked skeletons and environment capture exist on all three hosts; `spike/perf/README.md` is approved, with the owner's changes of 2026-12-13 applied (ACC-001). The generator, schemas, fixtures, lists, reference visited counts and `spike/perf/sql/` exist and pass their checks (ACC-003, ACC-011 passed). The run infrastructure (eviction, memory watchdog, launcher, remote run tool with per-host lock and pre-flight hash check, result schema and checker) works on all three hosts (ACC-005, ACC-006, ACC-009, ACC-015 passed; ACC-013 passed for the trivial benchmark, the M7 part follows in Phase 150). All 24 datasets exist on nxt, jsys0 and jsys1 (95 146 files, 22 439 133 603 bytes, 79 064 570 lines per host), every dataset check passes on every host, and the cross-host hash check passes; the full hash files and `results/shared/datasets.json` are recorded (ACC-002, ACC-010 passed). The intermediate pull request PR #5 is merged into `dev` (Task 140.120; ACC-004, ACC-012, ACC-014 met). Phase 150 (Git Benchmark, M7) is done: `scripts/git_bench.py` and the M7 batch passed the s10k test (Task 150.100); the owner approved the size-delta interpretation, and README sections 10 and 12.2 were updated (Decisions Made, 2026-12-13 19:15); M7 ran at commit 90ea41b on all four host runs with 444 `ok` records each, complete against the section 13 matrix, and every T7 input passes (Tasks 150.105, 150.110; ACC-007, ACC-013 met). Task 160.100 is done: the repeated cross-host hash check passes (commit 0947cd1), and `spike/perf/results/shared/RESULTS.md`, generated by `scripts/make_results.py` from the committed results, contains the dataset, environment and hash check tables, the M7 tables and a T7 verdict per host run, ratio and shard width (36 of 36 pass). ACC-008 is only partly met and stays unticked: RESULTS.md exists, but the owner review is still open. ACC-011 is ticked on the Phase 120 evidence (`check_sql.py` and `spike-bench check-sql` passed at s10k in both bindings, the M5 SQL counts match `expected/visited.jsonl`; the check was re-run after commit 2f482ed). Phase 170 (Review Fixes) is done: every finding of the post-implementation review (E1 to I5) is fixed as the owner decided on 2026-12-13 (Decisions Made); ACC-005 now reads "p95 of 100 polls below 10 ms". All tasks except Task 160.110 are done. Waiting for the owner review of RESULTS.md (ACC-008) and the merge of the final pull request PR #6 into `dev` (Task 160.110, ACC-016); ACC-008, ACC-016 and Task 160.110 stay open until then.
+**As of 2026-12-13**: The feature is done. Phases 100 (Preparation and Hosts), 110 (Specification), 120 (Generator), 130 (Run Infrastructure), 140 (Datasets on All Hosts), 150 (Git Benchmark, M7), 160 (Report) and 170 (Review Fixes) are complete, and ACC-001 to ACC-016 are met. The intermediate pull request PR #5 (Phases 100 to 140) is merged into `dev` as dbb6c02, and the final pull request PR #6 (Phases 150 to 170) is merged into `dev` as f91eec6; the owner reviewed and approved `spike/perf/results/shared/RESULTS.md` with that merge (Task 160.110, ACC-008, ACC-016). FEAT feat-1-spike-cs and feat-2-spike-py are unblocked, and feat-4-spike-cmp can use `results/shared/RESULTS.md`.
 
 ### Blockers
 
@@ -292,6 +292,10 @@ spike/perf/
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-13 21:14:00.000+01:00 - Task 160.110 done: final pull request PR #6 merged, feature closed
+
+The final pull request [PR #6](https://github.com/dfch/biz.dfch.GraphMgr/pull/6) (Phases 150 to 170, including the Phase 170 review fixes) was merged into `dev` as merge commit f91eec6 at 2026-12-13T20:12:47Z. The owner merged it after the review, which stands for the owner review and approval of `results/shared/RESULTS.md` (Task 160.110, ACC-008, ACC-016). All tasks of Phases 100 to 170 and ACC-001 to ACC-016 are done. The feature is closed.
 
 #### 2026-12-13 21:05:00.000+01:00 - Phase 170 done: review fixes E1 to I5
 
@@ -517,6 +521,7 @@ The owner decided on 2026-12-13: (1) the shared parts get their own feature (thi
 - [Issue #1](https://github.com/dfch/biz.dfch.GraphMgr/issues/1), [Issue #2](https://github.com/dfch/biz.dfch.GraphMgr/issues/2): the language spikes that depend on this feature.
 - [Issue #4](https://github.com/dfch/biz.dfch.GraphMgr/issues/4): the comparison.
 - [PR #5](https://github.com/dfch/biz.dfch.GraphMgr/pull/5): intermediate pull request (Phases 100 to 140), squash-merged into `dev` as dbb6c02 on 2026-12-13 (Task 140.120, ACC-014).
+- [PR #6](https://github.com/dfch/biz.dfch.GraphMgr/pull/6): final pull request (Phases 150 to 170), merged into `dev` as f91eec6 on 2026-12-13 (Task 160.110, ACC-016).
 
 ### More Information
 
