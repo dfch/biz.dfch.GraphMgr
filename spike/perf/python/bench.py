@@ -1,9 +1,12 @@
 """Python benchmark of the GraphMgr perf spike (FEAT feat-2-spike-py; spike/perf/README.md, "RM").
 
-Started by the launcher only (RM 9.3), with the interpreter of the variant's environment:
+Started by the launcher (RM 9.3), with the interpreter of the variant's environment:
 
     "$GRAPHMGR_SPIKE_VENV/bin/python"    spike/perf/python/bench.py run <job.json>   (GIL variants)
     "$GRAPHMGR_SPIKE_VENV_FT/bin/python" spike/perf/python/bench.py run <job.json>   (cpython-ft-*)
+
+By hand, untimed and outside the matrix (REQ-009, ``bench_identity.py``): ``bench.py check-identity <dataset_dir>...``
+checks the byte identity of every shard with the interpreter's serializer (GIL build: orjson; 3.14t: stdlib json).
 
 Process contract (RM 9.3, ACC-012; helpers in ``bench_contract.py``): read the whole job file; assert the build and
 GIL state of the variant (mismatch: ``failed`` record, exit 3); dispatch to the measurement module, which signals
@@ -21,8 +24,8 @@ import sys
 MEASUREMENTS: dict[str, str | None] = {
     "M1": "bench_m1",  # also writes M2 in the warm job
     "M1b": "bench_m1b",
-    "M3": None,  # Phase 130
-    "M4": None,  # Phase 130
+    "M3": "bench_m3",
+    "M4": "bench_m4",
     "M5": None,  # Phase 140
     "M6": None,  # Phase 140
     "M4b": None,  # Phase 145
@@ -99,7 +102,12 @@ def main(argv: list[str]) -> int:
     """Command-line entry point."""
     if len(argv) == 3 and argv[1] == "run":
         return run(argv[2])
-    print("usage: bench.py run <job.json>", file=sys.stderr)
+    if len(argv) >= 3 and argv[1] == "check-identity":
+        # Untimed byte-identity check outside the matrix (REQ-009; like scripts/check_sql.py).
+        import bench_identity
+
+        return bench_identity.main(argv[2:])
+    print("usage: bench.py run <job.json>\n       bench.py check-identity <dataset_dir>...", file=sys.stderr)
     return 2
 
 

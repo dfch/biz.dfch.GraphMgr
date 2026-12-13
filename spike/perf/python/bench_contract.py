@@ -356,6 +356,19 @@ class Bench:
             },
         }
 
+    def latency(self, quantity: str, durations_ns: list[int], **series: object) -> list[dict[str, object]]:
+        """The four records of a latency quantity (README 12.2): ``<q>_p50``, ``<q>_p95``, ``<q>_p99`` in ms and
+        ``<q>_count``; nearest rank, the value at index ``ceil(q × n) - 1`` of the sorted durations (README 9.1).
+        ``series`` holds the in-process series values and record overrides (``fsync``, ``kind``, ``parser``, ...).
+        """
+        if not durations_ns:
+            raise ValueError(f"latency {quantity}: no operations")
+        s = sorted(durations_ns)
+        n = len(s)
+        records = [self.record(f"{quantity}_p{q}", ms(s[-(-q * n // 100) - 1]), "ms", **series) for q in (50, 95, 99)]
+        records.append(self.record(f"{quantity}_count", n, "count", **series))
+        return records
+
     def failed(self, reason: str, metric: str = "run", **series: object) -> dict[str, object]:
         """A benchmark-written ``failed`` record (README 9.3 exit code 3, 9.4)."""
         return self.record(metric, None, None, status="failed", reason=reason, **series)

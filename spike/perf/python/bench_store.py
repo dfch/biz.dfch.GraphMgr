@@ -99,6 +99,32 @@ def loads_of(parser: str):  # returns the loads function of the parser
     return json.loads
 
 
+def serializer_of(parser: str):  # returns a function: list of entity dicts -> shard bytes
+    """The shard serializer of a parser name (README 5; Design Notes "Implementation notes"; REQ-009).
+
+    One compact JSON line per entity in the key order of the parsed dict, ``\\n`` after every line: orjson's default
+    output (``OPT_APPEND_NEWLINE``) or stdlib ``json`` with the separators ``,`` and ``:`` (``ensure_ascii`` stays on;
+    the data is printable ASCII, so only ``"`` and ``\\`` are escaped by both). Imported on first use.
+    """
+    if parser == "orjson":
+        import orjson
+
+        dumps, opt = orjson.dumps, orjson.OPT_APPEND_NEWLINE
+
+        def serialize_orjson(items: list) -> bytes:
+            return b"".join([dumps(e, option=opt) for e in items])
+
+        return serialize_orjson
+    import json
+
+    encode = json.JSONEncoder(separators=(",", ":")).encode
+
+    def serialize_json(items: list) -> bytes:
+        return ("\n".join(map(encode, items)) + "\n").encode("ascii")
+
+    return serialize_json
+
+
 def shard_files(data_dir: str) -> list[str]:
     """The known shard file list (README 4.6): ``nodes/*.jsonl`` then ``edges/*.jsonl``, each in name order."""
     files = []
