@@ -11,8 +11,9 @@ Order of one job:
 2. Setup as M6d, untimed: ``gc.disable()``, the M6d file procedure from ``data_dir`` (``bench_m6d.build_from_files``),
    ``gc.collect()``, ``gc.freeze()``, ``gc.enable()``; row counts against ``expected/counts.json``.
 3. Ready signal (after the setup, before the measured operations; no ``t1``, README 12.2).
-4. Per entry (GC on): untimed, the ``old`` check: the row's current ``updated`` (``SELECT updated FROM <table> WHERE
-   id = ?``, a check statement outside ``sql/``) equals the entry's ``old`` (README 6.4), and for the first 10
+4. Per entry (GC on): untimed, the ``old`` check: the entity's line in the run copy's shard file carries
+   ``"updated":"<old>"`` (README 6.4; owner decision of 2026-12-14: no SQL outside ``sql/``, so ``row_update`` is not
+   pre-warmed by a check query), and for the first 10
    entries the expected bytes (README 6.4, 9.4: after all earlier writes of the job to that shard, the first write
    starting from the original bytes in ``dataset_dir``). Timed, each step on its own, back to back:
    ``row_update``: ``m6w_update_<kind>.sql`` (``:updated`` = ``new``, ``:id``) in autocommit mode;
@@ -44,7 +45,24 @@ M6W_SQL = (
     "select_shard_nodes.sql",
     "select_shard_edges.sql",
 )
-OLD_CHECK = {"node": "SELECT updated FROM node WHERE id = ?", "edge": "SELECT updated FROM edge WHERE id = ?"}
+UPDATED_AT = len('"updated":"')  # the value follows this key in a line (README 4.5)
+
+
+def check_old(data_dir: str, entry: dict) -> None:
+    """README 6.4 ``old`` check of M6w (owner decision of 2026-12-14): the entity's line in the run copy's shard
+    file carries ``"updated":"<old>"``. Untimed, before the timed steps; it reads only the file (the shard file of
+    the run copy mirrors the rows, every write of the job rewrites both), so no SQLite page is touched."""
+    with open(os.path.join(data_dir, entry["shard"]), "rb") as fh:
+        data = fh.read()
+    key = f'{{"id":"{entry["id"]}",'.encode()
+    start = 0 if data.startswith(key) else data.find(b"\n" + key) + 1
+    if start == 0 and not data.startswith(key):
+        raise CheckFailed(f"old check: m6w seq {entry['seq']}: id {entry['id']} has no line in {entry['shard']}")
+    line = data[start : data.index(b"\n", start)]
+    at = line.find(b'"updated":"')
+    got = line[at + UPDATED_AT : at + UPDATED_AT + 24].decode("ascii") if at >= 0 else None
+    if got != entry["old"]:
+        raise CheckFailed(f"old check: m6w seq {entry['seq']}: updated {got} != old {entry['old']}")
 
 
 def row_serializer(orjson):  # returns kind -> function(rows) -> shard bytes
@@ -121,11 +139,7 @@ def run(bench: Bench) -> int:
         expected: dict[str, bytes] = {}  # shard -> bytes after the job's earlier checked writes to it
         for n, entry in enumerate(entries):
             kind, rel = entry["kind"], entry["shard"]
-            row = execute(OLD_CHECK[kind], (entry["id"],)).fetchone()
-            if row is None:
-                raise CheckFailed(f"old check: m6w seq {entry['seq']}: id {entry['id']} not in table {kind}")
-            if row[0] != entry["old"]:
-                raise CheckFailed(f"old check: m6w seq {entry['seq']}: updated {row[0]} != old {entry['old']}")
+            check_old(data_dir, entry)
             checked = n < CHECKED_WRITES
             if checked:
                 before = expected.get(rel)
