@@ -9,6 +9,10 @@ Writes one launcher batch file (spike/perf/README.md section 9.3) per batch labe
 - ``cs-sqlite``: M6d, M6w, M6c, M6c-o;
 - ``cs-smoke-s10k``: every configuration of the groups above at size s10k only, including M3, M4 and M4c, which the
   matrix runs at s1m and s12m only (smoke run, TSK f4c94fce-f68e-46e3-b7c6-896239a76ef0 S1; not a matrix batch).
+- ``cs-probe-<group>`` (``cs-probe-m1``, ``cs-probe-m1b-<variant>-<lib>``, ``cs-probe-write``, ``cs-probe-query``,
+  ``cs-probe-sqlite``): one probe batch per group with every configuration of the group at size s100k, plus size s1m
+  for the configurations of the probe dataset (ratio 5, width 3: ``s1m-r5-c3``), M3, M4 and M4c included (probe runs,
+  plan Task 150.111, TSK f4c94fce-f68e-46e3-b7c6-896239a76ef0 S2; not matrix batches, never split).
 
 The variants, sizes, widths and series per measurement follow the Design Notes variant table of the plan; the
 separate check ``check_matrix.py batches`` compares the files with the ``csharp`` rows of README section 13.
@@ -47,6 +51,8 @@ LOAD = ["st", "par", "par-sgc"]
 SQLITE = ["sqlite-mem", "sqlite-file"]
 LIBS_M1B = ["jsonschema-net", "njsonschema"]
 SMOKE = "cs-smoke-s10k"
+PROBE = "cs-probe"
+PROBE_S1M = (5, 3)  # (ratio, width) of the one s1m probe dataset per group
 HOST_RUN = "nxt"
 SPLIT_KEYS = ("ratio", "width", "variant", "lib", "measurement")
 
@@ -110,17 +116,21 @@ def suffix(cfg: dict[str, Any], key: str) -> str:
 
 
 def batches(splits: dict[str, list[str]]) -> dict[str, list[dict[str, Any]]]:
-    """Label -> configurations, in generation order; the smoke batch last."""
+    """Label -> configurations, in generation order; the smoke batch and the probe batches last."""
     out: dict[str, list[dict[str, Any]]] = {}
     smoke: list[dict[str, Any]] = []
+    probes: dict[str, list[dict[str, Any]]] = {}
     for group, cfg in groups():
         label = "-".join([group, *(suffix(cfg, k) for k in splits.get(group, []))])
         out.setdefault(label, []).append(cfg)
         smoke.append({**cfg, "sizes": ["s10k"]})
+        s1m = ["s1m"] if (cfg["ratio"], cfg["shard_chars"]) == PROBE_S1M else []
+        probes.setdefault(PROBE + group.removeprefix("cs"), []).append({**cfg, "sizes": ["s100k", *s1m]})
     unknown = set(splits) - {g for g, _ in groups()}
     if unknown:
         raise SystemExit(f"make_batches: --split for unknown groups {sorted(unknown)}")
     out[SMOKE] = smoke
+    out.update(probes)
     return out
 
 
@@ -158,7 +168,7 @@ def main() -> int:
     wanted = {f"{label}.json": render(label, cfgs) for label, cfgs in batches(parse_splits(args.split)).items()}
     if args.summary:
         for label, cfgs in batches(parse_splits(args.split)).items():
-            print(f"{label:30} {len(cfgs):3} configurations {sum(map(jobs, cfgs)):6} jobs")
+            print(f"{label:36} {len(cfgs):3} configurations {sum(map(jobs, cfgs)):6} jobs")
         return 0
     present = {p.name for p in args.dir.glob("cs-*.json")}
     if args.check:

@@ -10,7 +10,11 @@ them with the configurations of the batch files ``cs-*.json`` of DIR (default: t
 exactly once, nothing missing, nothing extra, the same sizes and series, in a batch of its group (``cs-m1``,
 ``cs-m1b-<variant>-<lib>``, ``cs-write``, ``cs-query``, ``cs-sqlite``, or a split ``<group>-<suffix>``). M2 has no
 configuration (the M1 ``warm`` jobs write it). The smoke batch ``cs-smoke-*`` must hold every configuration once with
-sizes ``["s10k"]`` (M3, M4 and M4c included, which the matrix runs at s1m and s12m only).
+sizes ``["s10k"]`` (M3, M4 and M4c included, which the matrix runs at s1m and s12m only). The probe batches
+``cs-probe-<group>`` (plan Task 150.111) together must hold every configuration exactly once, each in the probe batch
+of its group, with sizes ``["s100k"]`` or ``["s100k", "s1m"]``, where s1m belongs to exactly one dataset (ratio and
+width) per probe batch and to every configuration of that dataset in it. Smoke and probe batches are not matrix
+batches: they do not count as the batch of a configuration.
 
 ``results PATH... [filters]`` (mode 2): the completeness check of ACC-002 and the ``params`` checks of ACC-008. Every
 cell of every row, expanded over ratios, host runs, sizes, widths, process-level series and runs (1 to 5, 1 to 3 at
@@ -61,6 +65,7 @@ WARM = ({"cache": "warm"},)
 NONE: tuple[dict[str, Any], ...] = ({},)
 CACHE_CHANGES = tuple({"cache": c, "changes": n} for c in ("cold", "warm") for n in (1, 10, 100))
 LABEL = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
+PROBE = "cs-probe-"
 
 # In-process series of a required metric: (fsync, kind, query), None where not applicable.
 NO = (None, None, None)
@@ -187,6 +192,9 @@ def check_batches(directory: Path) -> int:
     problems: list[str] = []
     seen: dict[tuple[Any, ...], str] = {}
     smoke_seen: dict[str, set[tuple[Any, ...]]] = {}
+    probe_seen: dict[tuple[Any, ...], str] = {}
+    probe_s1m: dict[str, set[tuple[int, int]]] = defaultdict(set)
+    probe_pairs: dict[str, set[tuple[int, int]]] = defaultdict(set)
     jobs: Counter[str] = Counter()
     for path in files:
         batch = json.loads(path.read_text())
@@ -220,6 +228,18 @@ def check_batches(directory: Path) -> int:
                     problems.append(f"{where}: {name}: twice in the smoke batch")
                 smoke_seen[label].add(key)
                 continue
+            if label.startswith(PROBE):
+                if sizes not in (("s100k",), ("s100k", "s1m")):
+                    problems.append(f"{where}: {name}: probe sizes {list(sizes)} not ['s100k'] or ['s100k', 's1m']")
+                if label != PROBE + group_of(*key[:3]).removeprefix("cs-"):
+                    problems.append(f"{where}: {name}: belongs to the probe batch of group {group_of(*key[:3])}")
+                if key in probe_seen:
+                    problems.append(f"{where}: {name}: also in {probe_seen[key]} (once in the probe batches)")
+                probe_seen[key] = where
+                probe_pairs[label].add(key[3:5])
+                if "s1m" in sizes:
+                    probe_s1m[label].add(key[3:5])
+                continue
             if sizes != want_sizes:
                 problems.append(f"{where}: {name}: sizes {list(sizes)} != {list(want_sizes)}")
             group = group_of(*key[:3])
@@ -233,11 +253,24 @@ def check_batches(directory: Path) -> int:
     for label, keys in smoke_seen.items():
         for key in sorted(set(expected) - keys, key=str):
             problems.append(f"{label}.json: missing configuration {'/'.join(map(str, key))}")
+    if probe_seen:
+        for key in sorted(set(expected) - set(probe_seen), key=str):
+            problems.append(f"probe batches: missing configuration {'/'.join(map(str, key))}")
+    for label in sorted(probe_pairs):
+        if len(probe_s1m[label]) != 1:
+            problems.append(f"{label}.json: s1m for datasets {sorted(probe_s1m[label])}, expected exactly one")
+    for path in files:
+        batch = json.loads(path.read_text())
+        label = batch.get("label", "")
+        for cfg in batch.get("configurations", []) if label in probe_s1m else []:
+            if (cfg["ratio"], cfg["shard_chars"]) in probe_s1m[label] and "s1m" not in cfg["sizes"]:
+                problems.append(f"{path.name}: {cfg['measurement']}/{cfg['variant']}/r{cfg['ratio']}-c"
+                                f"{cfg['shard_chars']}: probe dataset without s1m")  # fmt: skip
     for p in problems:
         print(p)
     for label in sorted(jobs):
-        print(f"  {label:30} {jobs[label]:6} jobs")
-    matrix = sum(v for k, v in jobs.items() if not k.startswith("cs-smoke"))
+        print(f"  {label:36} {jobs[label]:6} jobs")
+    matrix = sum(v for k, v in jobs.items() if not k.startswith(("cs-smoke", PROBE)))
     print(f"check_matrix batches: {len(files)} files, {len(seen)} of {len(expected)} README 13 configurations, "
           f"{matrix} matrix jobs per host run, {len(problems)} differences")  # fmt: skip
     return 1 if problems else 0
