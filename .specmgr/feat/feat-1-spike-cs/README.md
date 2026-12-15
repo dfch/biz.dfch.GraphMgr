@@ -4,7 +4,7 @@ created: '2026-12-13T11:26:47.641+01:00'
 id: feat-1-spike-cs
 status: planning
 type: feat
-updated: '2026-12-14T10:56:29.664+01:00'
+updated: '2026-12-15T10:08:52.585+01:00'
 version: 1.0.0
 ---
 
@@ -182,8 +182,8 @@ spike/perf/results/csharp/    <host-run>/<yyyyMMddTHHmmssZ>-<label>.jsonl, RESUL
 - [x] Task 150.111: Probe runs with `--snapshot` (not committed): s100k and one s1m dataset per measurement group; measure the prepared cache size (s100k and one s1m) and project the cache disk use per host (jsys1 `/work`: about 77 GB free).
 - [x] Task 150.112: Quick summary (a) per RM 15 after the smoke and probe runs: measured time per group (M1b and the rest) and per host against the C# estimate (about 17 h per host run, M1b about 5 h, worst case about 50 h), the updated projection for both RM 15 tables, the projected hours per batch and the cache disk use; to the owner before the full runs (ACC-011).
 - [ ] Task 150.114: Follow TSK f4c94fce-f68e-46e3-b7c6-896239a76ef0 (joint run schedule) for every smoke, probe and full run; it is binding for this spike (ACC-012).
-- [ ] Task 150.116: First full host run, per the schedule (jsys0 or jsys1, in parallel with the other), batch by batch; delete the prepared caches per dataset after their last M6c/M6c-o configuration.
-- [ ] Task 150.118: Quick summary (b) per RM 15 after the first complete host run, per measurement group (M1b and the rest), with the updated projection per host; to the owner (ACC-011).
+- [x] Task 150.116: First full host run, per the schedule (jsys0 or jsys1, in parallel with the other), batch by batch; delete the prepared caches per dataset after their last M6c/M6c-o configuration.
+- [x] Task 150.118: Quick summary (b) per RM 15 after the first complete host run, per measurement group (M1b and the rest), with the updated projection per host; to the owner (ACC-011).
 - [ ] Task 150.120: The remaining host runs, per the schedule (the other jsys host, then `nxt` and `nxt-w8` on nxt in owner-named windows), one benchmark per host at a time; delete the prepared caches per dataset after their last M6c/M6c-o configuration.
 
 #### Phase 160: Report
@@ -195,7 +195,7 @@ spike/perf/results/csharp/    <host-run>/<yyyyMMddTHHmmssZ>-<label>.jsonl, RESUL
 
 ### Current Status
 
-**As of 2026-12-14**: Phase 150 Tasks 150.100 to 150.112 done (smoke runs at s10k on nxt, jsys0 and jsys1, `check-identity` 12 of 12, probe runs on all three hosts, quick summary (a) handed to the orchestrator for the owner); not committed (generator and check changes for the probe batches, `cs-probe-*.json`). Smoke and probe result files are in `spike/perf/results/csharp/<host-run>/` and stay uncommitted until the owner has seen quick summary (a) (R4 then removes them). Next: owner approval of quick summary (a) (batch split, nxt windows), then Task 150.116 (first full host run). Task 150.114 continues through the full runs. Before: Phases 100 (2f80b05), 110 (533cf10), 120 (71249d1), 130 (d253efc), 140 (a4e2a59) and 145 (74285de) done. Every C# measurement and the `prep-cache` job are implemented: Phase 145 added M4b and M4c with the shard reload of the store (`Reaction.cs`, `Store.ReloadShard`), M6d, M6w, M6c, M6c-o and `prep-cache` (`SqliteModels.cs`, with `FileBuilder`, `RowReader`, `StatSweep` and `SqlCountCheck` in `Sqlite.cs`), and the batch files with their generator and RM 13 check in `spike/perf/dotnet/batches/` (`make_batches.py`, `check_matrix.py`; 10 matrix batches with 4 590 jobs per host run, plus the smoke batch `cs-smoke-s10k` with 1 350 jobs). The s10k smoke batch passed on nxt (8 220 `ok` records, 0 `failed`). Next: Phase 150 (runs per TSK f4c94fce-f68e-46e3-b7c6-896239a76ef0). Earlier state: `spike/perf/dotnet/` has the process contract of `spike-bench run <job.json>`, the reusable in-memory store with its JSONL parser and a per-shard hook (`Store.cs`), M1 with M2 in the warm job plus the entity-count check (`Load.cs`), M1b with the fixture check for `jsonschema-net` and `njsonschema` (`Validation.cs`), the canonical serializer, the byte-identity check and `spike-bench check-identity` (`Canonical.cs`), the reusable write path with the `old` and first-10-shards checks (`Writes.cs`), the exact `stat` and directory `fsync` by P/Invoke (`Posix.cs`), and M3 and M4 (`Change.cs`); `check-identity` passes on all 12 s10k and s100k datasets. Phase 140 added M5 with the shared query protocol and the visited check (`Traversal.cs`), the reusable SQLite layer (`Sqlite.cs`: SQL files, connection with `pragmas.sql`, row inserter, build procedure, SQL queries) and M6 (`SqliteMeasurements.cs`). The runs follow TSK f4c94fce-f68e-46e3-b7c6-896239a76ef0.
+**As of 2026-12-15**: Phase 150 Tasks 150.100 to 150.118 done, except 150.114. The full C# host runs `jsys0` and `jsys1` are complete: 10 matrix batches each, on commit d84fe46, 27 372 `ok` records per host run, 0 `stopped`, `skipped` or `failed`. `check_matrix.py results spike/perf/results/csharp --host-runs jsys0 jsys1` reports 8 148 of 8 148 cells complete and 0 `params` problems. jsys0 was the first complete host run (Task 150.116). Quick summary (b) went to the orchestrator for the owner (Task 150.118). The C# prepared caches of both jsys hosts are deleted. The result files are not committed yet. The smoke and probe result files were moved out of the repo to `$GRAPHMGR_SPIKE_DATA/tmp/feat1-p150/smoke-probe-results/` on nxt (R4). Next: the C# host runs `nxt` and `nxt-w8` (Task 150.120), which a second agent of the orchestrator is running by owner decision; then Phase 160. Task 150.114 stays open until the nxt runs are done. Earlier state of Phase 150: Tasks 150.100 to 150.112 done (smoke runs at s10k on nxt, jsys0 and jsys1, `check-identity` 12 of 12, probe runs on all three hosts, quick summary (a)). Before: Phases 100 (2f80b05), 110 (533cf10), 120 (71249d1), 130 (d253efc), 140 (a4e2a59) and 145 (74285de) done. Every C# measurement and the `prep-cache` job are implemented: Phase 145 added M4b and M4c with the shard reload of the store (`Reaction.cs`, `Store.ReloadShard`), M6d, M6w, M6c, M6c-o and `prep-cache` (`SqliteModels.cs`, with `FileBuilder`, `RowReader`, `StatSweep` and `SqlCountCheck` in `Sqlite.cs`), and the batch files with their generator and RM 13 check in `spike/perf/dotnet/batches/` (`make_batches.py`, `check_matrix.py`; 10 matrix batches with 4 590 jobs per host run, plus the smoke batch `cs-smoke-s10k` with 1 350 jobs). The s10k smoke batch passed on nxt (8 220 `ok` records, 0 `failed`). Next: Phase 150 (runs per TSK f4c94fce-f68e-46e3-b7c6-896239a76ef0). Earlier state: `spike/perf/dotnet/` has the process contract of `spike-bench run <job.json>`, the reusable in-memory store with its JSONL parser and a per-shard hook (`Store.cs`), M1 with M2 in the warm job plus the entity-count check (`Load.cs`), M1b with the fixture check for `jsonschema-net` and `njsonschema` (`Validation.cs`), the canonical serializer, the byte-identity check and `spike-bench check-identity` (`Canonical.cs`), the reusable write path with the `old` and first-10-shards checks (`Writes.cs`), the exact `stat` and directory `fsync` by P/Invoke (`Posix.cs`), and M3 and M4 (`Change.cs`); `check-identity` passes on all 12 s10k and s100k datasets. Phase 140 added M5 with the shared query protocol and the visited check (`Traversal.cs`), the reusable SQLite layer (`Sqlite.cs`: SQL files, connection with `pragmas.sql`, row inserter, build procedure, SQL queries) and M6 (`SqliteMeasurements.cs`). The runs follow TSK f4c94fce-f68e-46e3-b7c6-896239a76ef0.
 
 ### Blockers
 
@@ -205,6 +205,33 @@ spike/perf/results/csharp/    <host-run>/<yyyyMMddTHHmmssZ>-<label>.jsonl, RESUL
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-15 10:08:00.000+01:00 - Phase 150 full host runs jsys0 and jsys1, quick summary (b)
+
+Preparation (owner decision 3 of 2026-12-14): all smoke and probe result files and their `logs/` directories (8 868 files, 85 MB; nxt, jsys0 and jsys1) were moved from `spike/perf/results/csharp/` to `$GRAPHMGR_SPIKE_DATA/tmp/feat1-p150/smoke-probe-results/` on nxt, with the directory structure kept. Before the first full submission, `spike/perf/results/csharp/` was gone and `git status` was clean.
+
+Tasks 150.116 and 150.120 (jsys part): the 10 matrix batches ran unsplit on jsys0 and jsys1 in parallel (S4), in the order `cs-m1`, the six `cs-m1b-*`, `cs-write`, `cs-query`, `cs-sqlite`. Every batch was submitted with `remote_run.py run --host-run <host> --batch spike/perf/dotnet/batches/<label>.json --commit d84fe46 --lock-wait 0 --preflight auto`, so `bench_commit` is the same for every batch. Each host got one submission at a time, and a batch was submitted only after the previous one was finished and fetched (R2). The pre-flight marker was present, so the hash check was skipped. No submission found the lock busy. jsys0 ran from 2026-12-14 11:02 to 2026-12-15 03:46 (wall 16.7 h); jsys1 ran from 2026-12-14 11:02 to 2026-12-15 10:07 (wall 23.1 h).
+
+Records per batch (both hosts):
+
+| Batch | Records | ok | jsys0 wall | jsys1 wall |
+|---|---|---|---|---|
+| `cs-m1` | 3 888 | 3 888 | 2 368 s | 4 283 s |
+| `cs-m1b-st-jsonschema-net` | 648 | 648 | 2 418 s | 1 863 s |
+| `cs-m1b-st-njsonschema` | 648 | 648 | 2 980 s | 2 236 s |
+| `cs-m1b-par-jsonschema-net` | 648 | 648 | 1 125 s | 1 432 s |
+| `cs-m1b-par-njsonschema` | 648 | 648 | 3 103 s | 4 585 s |
+| `cs-m1b-par-sgc-jsonschema-net` | 648 | 648 | 388 s | 446 s |
+| `cs-m1b-par-sgc-njsonschema` | 648 | 648 | 816 s | 755 s |
+| `cs-write` | 2 208 | 2 208 | 3 474 s | 4 097 s |
+| `cs-query` | 2 700 | 2 700 | 13 884 s | 12 271 s |
+| `cs-sqlite` | 14 688 | 14 688 | 29 653 s | 51 089 s |
+
+`check_results.py` passed for every fetched file (0 problems), and over all 20 jsys files it reports 54 744 records, all `ok`, 0 problems. After each batch, `check_matrix.py results spike/perf/results/csharp --host-runs <host>` reported 0 `params` problems. After the last batch of each host, it reported 4 074 of 4 074 cells complete; with `--host-runs jsys0 jsys1`, 8 148 of 8 148. Every job had the outcome `ok` (4 590 jobs per host). The largest PSS peak was 12.9 GiB (M6 `sqlite-mem` s12m). The longest job was M6 `sqlite-file` s12m r10-c3 (642 s on jsys0). The longest s12m M1b job took 181 s (jsys1, `par`, `njsonschema`), far below the 1 800 s cap.
+
+Disk and caches (R7, S8): before each `cs-sqlite`, `df` was checked read-only. jsys0 had 1.2 TB free; jsys1 `/work` had 75 GB free, and its lowest free value during `cs-sqlite` was 35.5 GB. The 24 C# caches per host took 37.4 GB (s12m 5.6 to 5.8 GB each, s1m 469 to 482 MB, s100k 47 to 48 MB, s10k 4.7 to 5.1 MB). After `cs-sqlite`, each host's 24 directories `<data>/sqlite-cache/csharp/<dataset>/` were listed and then deleted by exact path (jsys0: `/home/user/graphmgr-spike-data/sqlite-cache/csharp/`, jsys1: `/work/graphmgr-spike-data/sqlite-cache/csharp/`, datasets s10k, s100k, s1m and s12m × r3, r5, r10 × c2, c3). No Python cache was touched. No C# busy run directories were created, so none were deleted.
+
+Task 150.118, quick summary (b) (RM 15), sent to the orchestrator for the owner after the jsys0 host run. Measured job hours (start-to-start from the launcher logs) against the summary (a) projection: jsys0 16.58 h against 13.26 h, with M1b 2.92 h against 2.88 h and the other groups 13.66 h against 10.38 h. jsys1 22.93 h against 18.30 h, with M1b 3.09 h against 3.07 h and the other groups 19.84 h against 15.23 h. nxt (run by another agent) 13.98 h against 10.85 h. `cs-sqlite` is the main deviation: jsys0 8.22 h against 5.56 h, jsys1 14.16 h against 10.25 h, nxt 7.33 h against 4.84 h. The s12m jobs of the SQLite models take longer than the linear extrapolation (jsys0 s12m 7.08 h of 8.22 h; M6w file 111 s and M6d file 96 s per job). `cs-write` was 39 to 56 % and `cs-m1` 26 to 35 % above projection; M1b was on target. Updated projection per C# host run: nxt 14.0 h (measured), nxt-w8 about 14 h, jsys0 16.6 h, jsys1 22.9 h. All are near or below the RM 15 estimate of about 17 h, except jsys1. The M1b worst case of RM 15 (about 50 h) does not apply, because no s12m M1b job comes near the cap. Findings: (1) M1b `par` with `njsonschema` (workstation GC, `P` workers) is slow on the many-core hosts. At s12m it takes 148 to 181 s per job on jsys1, slower than `st` (74 to 81 s) and about 7 times `par-sgc` (21 to 25 s); on jsys0 it takes 88 to 129 s against 20 to 26 s in `par-sgc`. (2) jsys1 is slower than jsys0 in `cs-m1` (cold jobs) and in `cs-sqlite` (1.7 times), as in quick summary (a). (3) No stop, skip or failure on either host.
 
 #### 2026-12-14 10:55:36.492+01:00 - Phase 150 smoke and probe runs, quick summary (a)
 
@@ -273,6 +300,10 @@ Plan drafted from the 2026-12-13 design discussion, together with FEAT feat-2-sp
 ### Decisions Made
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-15 10:08:00.000+01:00 - Owner decisions of 2026-12-14 on quick summary (a) (Phase 150)
+
+The owner decided on 2026-12-14, relayed by the orchestrator: (1) No batch split: all 10 matrix batches run as generated, and `cs-sqlite` is not split by ratio. (2) The full C# host runs on jsys0 and jsys1 start at once, in parallel (S4). (3) The smoke and probe result files are kept, but out of the repo: everything under `spike/perf/results/csharp/` (the untracked smoke and probe `.jsonl` files and the `logs/` directories of nxt, jsys0 and jsys1) moves to `$GRAPHMGR_SPIKE_DATA/tmp/feat1-p150/smoke-probe-results/` on nxt, with the directory structure kept, before the first full submission (R4).
 
 #### 2026-12-14 10:55:36.492+01:00 - Probe batches, probe hosts and projection method (Phase 150)
 
