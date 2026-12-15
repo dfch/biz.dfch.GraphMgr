@@ -2,9 +2,9 @@
 classification: null
 created: '2026-12-13T11:26:47.641+01:00'
 id: feat-1-spike-cs
-status: planning
+status: review
 type: feat
-updated: '2026-12-15T16:48:35.673+01:00'
+updated: '2026-12-15T16:49:35.594+01:00'
 version: 1.0.0
 ---
 
