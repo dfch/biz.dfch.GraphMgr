@@ -4,7 +4,7 @@ created: '2026-12-13T11:26:47.641+01:00'
 id: feat-1-spike-cs
 status: planning
 type: feat
-updated: '2026-12-15T10:08:52.585+01:00'
+updated: '2026-12-15T10:14:34.902+01:00'
 version: 1.0.0
 ---
 
@@ -303,7 +303,7 @@ Plan drafted from the 2026-12-13 design discussion, together with FEAT feat-2-sp
 
 #### 2026-12-15 10:08:00.000+01:00 - Owner decisions of 2026-12-14 on quick summary (a) (Phase 150)
 
-The owner decided on 2026-12-14, relayed by the orchestrator: (1) No batch split: all 10 matrix batches run as generated, and `cs-sqlite` is not split by ratio. (2) The full C# host runs on jsys0 and jsys1 start at once, in parallel (S4). (3) The smoke and probe result files are kept, but out of the repo: everything under `spike/perf/results/csharp/` (the untracked smoke and probe `.jsonl` files and the `logs/` directories of nxt, jsys0 and jsys1) moves to `$GRAPHMGR_SPIKE_DATA/tmp/feat1-p150/smoke-probe-results/` on nxt, with the directory structure kept, before the first full submission (R4).
+The owner decided on 2026-12-14, relayed by the orchestrator: (1) No batch split: all 10 matrix batches run as generated, and `cs-sqlite` is not split by ratio. (2) The full C# host runs on jsys0 and jsys1 start at once, in parallel (S4). (3) The smoke and probe result files are kept, but out of the repo: everything under `spike/perf/results/csharp/` (the untracked smoke and probe `.jsonl` files and the `logs/` directories of nxt, jsys0 and jsys1) moves to `$GRAPHMGR_SPIKE_DATA/tmp/feat1-p150/smoke-probe-results/` on nxt, with the directory structure kept, before the first full submission (R4). (4) The owner made this decision on 2026-12-14 and confirmed it in their own words to the orchestrator on 2026-12-15: "record decision 4: C# nxt/nxt-w8 run now, during the day, overriding R5/R6/S7". This overrides rules R5 (nxt last), R6 (nxt only in owner-named night or weekend windows) and S7 of TSK f4c94fce-f68e-46e3-b7c6-896239a76ef0. On 2026-12-14 the owner opened the nxt window "from now, during the day", so the C# host runs `nxt` and then `nxt-w8` ran in parallel with the jsys runs, under a second agent. The owner's own daytime load on nxt is recorded per job as machine load by the launcher. The Python runs on nxt keep the original order (C# first, R1).
 
 #### 2026-12-14 10:55:36.492+01:00 - Probe batches, probe hosts and projection method (Phase 150)
 
