@@ -69,6 +69,11 @@ LOG_FACTS: dict[str, dict[str, int]] = {
     "jsys1": {"jobs": 60, "buffer": 65536, "matched": 6000, "ignored": 16808, "errors": 0},
 }
 
+# Projection of quick summary (a) for the `cs-sqlite` batch in hours (plan, Updates of 2026-12-15, quick summary (b));
+# not in the records. `nxt-w8` had no projection of its own.
+SQLITE_PROJECTION_H = {"nxt": 4.84, "jsys0": 5.56, "jsys1": 10.25}
+CET = datetime.timezone(datetime.timedelta(hours=1), "CET")  # local time of the hosts; all runs were in December
+
 Series = tuple[str | None, int | None, bool | None, str | None, str | None]  # cache, changes, fsync, kind, query
 NO_SERIES: Series = (None, None, None, None, None)
 
@@ -759,6 +764,8 @@ class Verdicts:
         self.counts: dict[tuple[str, str, str, str, str], Counter[str]] = defaultdict(Counter)
         self.columns: list[tuple[str, str, str]] = []
         self.worst: dict[tuple[str, str, str, str], tuple[float, str]] = {}
+        # (threshold, model, name, size) -> [(host run, ratio, width label, verdict, value)], for section 6
+        self.cells: dict[tuple[str, str, str, str], list[tuple[str, int, str, str, float | None]]] = defaultdict(list)
 
     def judge(
         self, tid: str, model: str, name: str, size: str, wlabel: str, state: str, value: float | None
@@ -797,7 +804,9 @@ class Verdicts:
                         wlabel = "2, 3" if widths == [3] else str(w)
                         for model, name, _, get in cols:
                             state, value = get(hr, s, r, w)
-                            cells.append(self.judge(tid, model, name, s, wlabel, state, value)[1])
+                            verdict, text = self.judge(tid, model, name, s, wlabel, state, value)
+                            self.cells[(tid, model, name, s)].append((hr, r, wlabel, verdict, value))
+                            cells.append(text)
                         rows.append([hr, s, str(r), wlabel + (" (3 measured)" if widths == [3] else "")] + cells)
         return table(
             ["Host run", "Size", "Ratio", "Width"] + [h for _, _, h, _ in cols],
@@ -1091,8 +1100,100 @@ def job_hours(res: Results) -> dict[tuple[str, str, str], float]:
     return out
 
 
-def section_findings(res: Results) -> list[str]:
-    out = ["## 6. Findings and anomalies", ""]
+Cell = tuple[str, int, str, str, float | None]  # host run, ratio, width label, verdict, value
+
+
+def cell_label(c: Cell, fmt: Callable[[float], str] | None = None, unit: str = "") -> str:
+    """`host run` r<ratio>-c<width> and, with ``fmt``, the value (T4 and T5 cells stand for both widths)."""
+    hr, r, wl, _, value = c
+    text = f"`{hr}` r{r}" + ("" if wl == "2, 3" else f"-c{wl}")
+    if fmt is not None and value is not None:
+        text += f" {fmt(value)}{unit}"
+    return text
+
+
+def describe(cells: list[Cell], fmt: Callable[[float], str], unit: str) -> str:
+    """Fail count of a verdict column and size; the smaller group (fails or passes) is named with its values."""
+    n = len(cells)
+    bad = [c for c in cells if c[3] == "fail"]
+    good = [c for c in cells if c[3] == "pass"]
+    rest = n - len(bad) - len(good)
+    if not bad:
+        text = f"passes in all {n} cells" if not rest else f"passes in {len(good)} of {n} cells"
+    elif not good:
+        text = f"fails in all {n} cells" if not rest else f"fails in {len(bad)} of {n} cells"
+    else:
+        widths = sorted({c[2] for c in cells})
+        split = ""
+        if len(widths) > 1:
+            split = (
+                ", ".join(
+                    f"width {w}: {sum(c[2] == w for c in bad)} of {sum(c[2] == w for c in cells)}" for w in widths
+                )
+                + "; "
+            )
+        few, verb = (bad, "fails") if len(bad) <= len(good) else (good, "passes")
+        text = (
+            f"fails in {len(bad)} of {n} cells ({split}{verb} in "
+            + ", ".join(cell_label(c, fmt, unit) for c in few)
+            + ")"
+        )
+    if rest:
+        text += f", {rest} not judged"
+    return text
+
+
+def fails(vd: Verdicts, tid: str, model: str, name: str, size: str) -> list[Cell]:
+    return [c for c in vd.cells[(tid, model, name, size)] if c[3] == "fail"]
+
+
+def hosts_of(cells: list[Cell]) -> list[str]:
+    """The host runs of the cells, in report order."""
+    return [hr for hr in HOST_RUNS if any(c[0] == hr for c in cells)]
+
+
+def code_list(names: list[str]) -> str:
+    """`a`, `b` and `c`."""
+    quoted = [f"`{n}`" for n in names]
+    if len(quoted) < 2:
+        return "".join(quoted) or "none"
+    return ", ".join(quoted[:-1]) + " and " + quoted[-1]
+
+
+def vname(name: str) -> str:
+    """A verdict column name as code words: `st` `jsonschema-net`."""
+    return " ".join(f"`{p}`" for p in name.split(" "))
+
+
+def rng(values: list[float], fmt: Callable[[float], str] = lambda v: f"{v:.2f}") -> str:
+    """'a to b' over the values (one value alone)."""
+    lo, hi = fmt(min(values)), fmt(max(values))
+    return lo if lo == hi else f"{lo} to {hi}"
+
+
+def local(ts: datetime.datetime) -> str:
+    """A UTC time as local time of the hosts (CET, UTC+1, all runs were in December)."""
+    return ts.astimezone(CET).strftime("%Y-%m-%d %H:%M")
+
+
+def run_span(res: Results, hr: str) -> str:
+    jobs = [j for j in res.jobs.values() if j["hr"] == hr]
+    start = datetime.datetime.strptime(min(res.files[hr])[:16], "%Y%m%dT%H%M%SZ").replace(tzinfo=datetime.UTC)
+    last = max(parse_ts(j["last"]) for j in jobs)
+    return f"{local(start)} to {local(last)}"
+
+
+def section_findings(res: Results, vd: Verdicts) -> list[str]:
+    out = [
+        "## 6. Findings and anomalies",
+        "",
+        (
+            "Every number in this section is computed from the records (medians over the runs of a cell, as in "
+            "sections 3 to 5), unless the text names another source (the plan or the job logs). Statements about "
+            "causes are labelled as inferred or as a hypothesis; they were not measured."
+        ),
+        "",
+    ]
     st_ok = all(sum(res.status[hr].values()) == res.status[hr]["ok"] for hr in HOST_RUNS)
     out += [
         "### 6.1 No stopped, failed or skipped records",
@@ -1102,8 +1203,12 @@ def section_findings(res: Results) -> list[str]:
             + ", ".join(
                 f"`{hr}` {group(res.status[hr]['ok'])} of {group(sum(res.status[hr].values()))}" for hr in HOST_RUNS
             )
-            + ". No job hit the memory limit, the system memory watchdog or the 30-minute cap, so no s12m run was "
-            "skipped, and no correctness or fixture check failed (REQ-009, ACC-003, ACC-006)."
+            + (
+                ". No job hit the memory limit, the system memory watchdog or the 30-minute cap, so no s12m run was "
+                "skipped, and no correctness or fixture check failed (REQ-009, ACC-003, ACC-006)."
+                if st_ok
+                else "; the other records are listed in section 1."
+            )
         ),
         "",
     ]
@@ -1138,18 +1243,27 @@ def section_findings(res: Results) -> list[str]:
         ("M6 `sqlite-file` hop2 `query_p99`", "M6", "sqlite-file", "query_p99", query_s("hop2")),
     ]
     rows = []
+    scale: dict[str, dict[str, float]] = {}
     for label, m, v, metric, ser in probes:
         cells = [label]
+        scale[label] = {}
         for hr in HOST_RUNS:
             a = res.med(hr, m, v, "none", "s12m", 5, 3, metric, ser)
             b = res.med(hr, m, v, "none", "s1m", 5, 3, metric, ser)
             cells.append(factor(a, b))
+            if a is not None and b:
+                scale[label][hr] = a / b
         rows.append(cells)
     out += table(["Median s12m / s1m (ratio 5, width 3)"] + [f"`{hr}`" for hr in HOST_RUNS], rows)
     rows = []
+    share: dict[str, float] = {}
+    sqlite_h: dict[str, float] = {}
     for hr in HOST_RUNS:
         tot = sum(h for (h2, lb, _), h in hours.items() if h2 == hr and lb == "cs-sqlite")
         big = hours.get((hr, "cs-sqlite", "s12m"), 0.0)
+        sqlite_h[hr] = tot
+        if tot:
+            share[hr] = big / tot
         rows.append([hr, f"{tot:.2f}", f"{big:.2f}", f"{big / tot:.2f}" if tot else "-"])
     out += [
         "",
@@ -1160,16 +1274,40 @@ def section_findings(res: Results) -> list[str]:
         "",
     ]
     out += table(["Host run", "`cs-sqlite` h", "s12m h", "s12m share"], rows)
+
+    def vals(label: str, hrs: list[str] | None = None) -> list[float]:
+        return [f for hr, f in scale[label].items() if hrs is None or hr in hrs]
+
+    def growth(values: list[float]) -> str:
+        if min(values) > efac:
+            return "faster than the entity count"
+        if max(values) <= efac:
+            return "at most linearly"
+        return "about linearly"
+
+    not_vm = [hr for hr in HOST_RUNS if hr != "jsys1"]
+    build = vals("M6 `sqlite-mem` `build`") + vals("M6 `sqlite-file` `build`")
+    m6d_cold = vals("M6d `sqlite-mem` cold `t1`", not_vm) + vals("M6d `sqlite-file` cold `t1`", not_vm)
+    m6d_vm = vals("M6d `sqlite-mem` cold `t1`", ["jsys1"]) + vals("M6d `sqlite-file` cold `t1`", ["jsys1"])
+    m6c = vals("M6c cold 10 `t1`")
+    m6co = vals("M6c-o cold 10 `t1`")
+    hop2 = vals("M6 `sqlite-file` hop2 `query_p99`")
+    proj = {hr: sqlite_h[hr] / p for hr, p in SQLITE_PROJECTION_H.items() if sqlite_h.get(hr)}
     out += [
         "",
         (
-            "Quick summary (b) (plan, Task 150.118) found `cs-sqlite` 1.4 to 1.5 times above its linear projection on "
-            "every host, and s12m holds 85 to 87 % of the batch. Building a SQLite database grows a little faster "
-            "than the entity count (M6 `build` 12.7 to 14.8 times, M6d cold `t1` 12.7 to 13.7 times outside jsys1), "
-            "and every M6d and M6w job builds one (M6w in its untimed setup), as does every `prep-cache` job. The "
-            "M6c reopen (4.9 to 9.7 times) and M6c-o (9.9 to 11.3 times) grow at most linearly; the SQL 2-hop query "
-            "grows faster (12.6 to 16.5 times). On jsys1, the factors of the cold loads are low because its s1m "
-            "cold loads are already slow (section 6.4)."
+            "Against the projection of quick summary (a) (plan, Task 150.118: "
+            + ", ".join(f"`{hr}` {p:.2f} h" for hr, p in SQLITE_PROJECTION_H.items())
+            + "; not in the records), `cs-sqlite` took "
+            + ", ".join(f"`{hr}` {f:.2f}" for hr, f in proj.items())
+            + " times the projected time on the hosts that had a projection, and s12m holds "
+            + rng(list(share.values()), lambda v: f"{100 * v:.0f}")
+            + f" % of the batch on every host run. Building a SQLite database grows {growth(build)} (M6 `build` "
+            f"{rng(build)} times, M6d cold `t1` {rng(m6d_cold)} times outside jsys1, {rng(m6d_vm)} on jsys1), and "
+            "every M6d and M6w job builds one (M6w in its untimed setup), as does every `prep-cache` job. The M6c "
+            f"reopen ({rng(m6c)} times) grows {growth(m6c)}, M6c-o ({rng(m6co)} times) {growth(m6co)}; the SQL "
+            f"2-hop query grows {growth(hop2)} ({rng(hop2)} times). On jsys1, the factors of the cold loads are low "
+            "because its s1m cold loads are already slow (section 6.4)."
         ),
         "",
     ]
@@ -1185,29 +1323,62 @@ def section_findings(res: Results) -> list[str]:
         "",
     ]
     rows = []
+    par_fac: dict[str, list[float]] = defaultdict(list)
+    slower_than_st = []
     for hr in HOST_RUNS:
         cells = [hr]
         for lib in LIBS:
-            vals = {v: res.med(hr, "M1b", v, lib, "s12m", 10, 3, "t1", cache("warm")) for v in LOAD_VARIANTS}
-            cells += [sec(vals[v]) if vals[v] is not None else "-" for v in LOAD_VARIANTS]
-            cells.append(factor(vals["par"], vals["par-sgc"]))
+            m1b = {v: res.med(hr, "M1b", v, lib, "s12m", 10, 3, "t1", cache("warm")) for v in LOAD_VARIANTS}
+            cells += [sec(m1b[v]) if m1b[v] is not None else "-" for v in LOAD_VARIANTS]
+            cells.append(factor(m1b["par"], m1b["par-sgc"]))
+            if m1b["par"] is not None and m1b["par-sgc"]:
+                par_fac[hr].append(m1b["par"] / m1b["par-sgc"])
+            if lib == "njsonschema" and m1b["par"] is not None and m1b["st"] is not None and m1b["par"] > m1b["st"]:
+                slower_than_st.append(hr)
         rows.append(cells)
     out += table(
         ["Host run"]
         + [h for lib in LIBS for h in [f"`st` `{lib}`", f"`par` `{lib}`", f"`par-sgc` `{lib}`", "`par` / `par-sgc`"]],
         rows,
     )
+    workers = {hr: "/".join(sorted(res.params[f"{hr} threads par"])) for hr in HOST_RUNS}
+    m1b_t1 = [(v, k) for k, vs in res.vals.items() if k[1] == "M1b" and k[7] == "t1" for v in vs]
+    longest, lk = max(m1b_t1)
+    top_med = max(
+        (statistics.median(vs), k) for k, vs in res.vals.items() if k[1] == "M1b" and k[7] == "t1" and len(vs) > 0
+    )
+
+    def m1b_cell(k: tuple[Any, ...]) -> str:
+        return f"`{k[0]}` `{k[2]}` `{k[3]}` {k[4]}-r{k[5]}-c{k[6]}"
+
+    info = [name for tid, model, name in vd.columns if tid == "T1" and model == "information (M1b)"]
+    clean = [n for n in info if not any(fails(vd, "T1", "information (M1b)", n, s) for s in BIG)]
+    dirty = [n for n in info if n not in clean]
+    per_size = len(vd.cells[("T1", "information (M1b)", info[0], "s1m")]) if info else 0
     out += [
         "",
         (
-            "On the many-core hosts (jsys0: 120, jsys1: 72 workers) `par` is 4 to 8 times slower than `par-sgc`, and "
-            "with `njsonschema` it is even slower than `st`. With 24 workers (`nxt`) the factor is 1.5 to 1.8, with 8 "
-            "(`nxt-w8`) 1.1 to 1.3. With workstation GC all workers allocate from one GC heap and wait for its "
+            "`par` / `par-sgc` per host run (both libraries): "
+            + ", ".join(f"`{hr}` ({workers[hr]} workers) {rng(par_fac[hr])}" for hr in HOST_RUNS if par_fac[hr])
+            + ". With `njsonschema`, `par` is slower than `st` on "
+            + code_list(slower_than_st)
+            + ". Inferred, not measured: with workstation GC all workers allocate from one GC heap and wait for its "
             "collections; NJsonSchema parses every line a second time into a Newtonsoft `JToken` tree, so it "
-            "allocates more per entity and suffers most (the cause is inferred, not measured). The longest M1b job "
-            "took 176 s of `t1`, far below the 30-minute cap. T1 including validation (sections 4.4 and 5) passes "
-            "everywhere for `par-sgc`, and fails at s12m for `st` and for `par` with `njsonschema` on jsys0 and "
-            "jsys1."
+            f"allocates more per entity and suffers most. The longest M1b job took {sec(longest)} s of `t1` "
+            f"({m1b_cell(lk)}); the highest median is {sec(top_med[0])} s ({m1b_cell(top_med[1])}); both are far "
+            "below the 30-minute cap."
+        ),
+        "",
+        (
+            f"T1 including validation (sections 4.4 and 5; {per_size} cells per size: 4 host runs × 3 ratios × 2 "
+            "widths) passes in every cell at s1m and s12m for "
+            + (", ".join(vname(n) for n in clean) or "no variant and library")
+            + ". "
+            + " ".join(
+                f"{vname(n)}: at s1m it {describe(vd.cells[('T1', 'information (M1b)', n, 's1m')], sec, ' s')}; "
+                f"at s12m it {describe(vd.cells[('T1', 'information (M1b)', n, 's12m')], sec, ' s')}."
+                for n in dirty
+            )
         ),
         "",
     ]
@@ -1228,32 +1399,63 @@ def section_findings(res: Results) -> list[str]:
         ("M6c-o 10 `t1`", "M6c-o", "sqlite-file", "t1", cache_changes("cold", 10), cache_changes("warm", 10)),
     ]
     rows = []
+    cwf: dict[tuple[str, str], dict[str, float]] = defaultdict(dict)
     for label, m, v, metric, c, w in cw:
         for s in BIG:
-            rows.append(
-                [label, s]
-                + [
-                    factor(
-                        res.med(hr, m, v, "none", s, 5, 3, metric, c),
-                        res.med(hr, m, v, "none", s, 5, 3, metric, w),
-                    )
-                    for hr in HOST_RUNS
-                ]
-            )
+            row = [label, s]
+            for hr in HOST_RUNS:
+                a = res.med(hr, m, v, "none", s, 5, 3, metric, c)
+                b = res.med(hr, m, v, "none", s, 5, 3, metric, w)
+                row.append(factor(a, b))
+                if a is not None and b:
+                    cwf[(label, s)][hr] = a / b
+            rows.append(row)
     out += table(["Measurement", "Size"] + [f"`{hr}`" for hr in HOST_RUNS], rows, ["l", "l", "r", "r", "r", "r"])
     m1c = {hr: res.med(hr, "M1", "st", "none", "s1m", 5, 3, "t1", cache("cold")) for hr in HOST_RUNS}
+
+    def cw_vals(label: str, hrs: list[str]) -> list[float]:
+        return [cwf[(label, s)][hr] for s in BIG for hr in hrs if hr in cwf[(label, s)]]
+
+    longest_batch = {
+        lb: max(HOST_RUNS, key=lambda hr: sum(h for (h2, l2, _), h in hours.items() if h2 == hr and l2 == lb))
+        for lb in ["cs-m1", "cs-sqlite"]
+    }
+    cold_top = {}
+    for tid, model, name in vd.columns:
+        if tid == "T1" and model in ("(a)", "(c)"):
+            for s in BIG:
+                for c in vd.cells[(tid, model, name, s)]:
+                    if c[4] is not None and (s not in cold_top or c[4] > (cold_top[s][4] or 0)):
+                        cold_top[s] = c
+    m6c_fails = [
+        (s, c)
+        for name in ["M6c sqlite-file", "M6c-o sqlite-file"]
+        for s in BIG
+        for c in fails(vd, "T1", "cache options", name, s)
+    ]
+    m6c_top = max(m6c_fails, key=lambda sc: sc[1][4] or 0) if m6c_fails else None
     out += [
         "",
         (
             "M1 `st` cold `t1` at s1m-r5-c3: "
             + ", ".join(f"`{hr}` {sec(m1c[hr])} s" for hr in HOST_RUNS if m1c[hr] is not None)
             + ". jsys1 is a KVM virtual machine (`results/env/jsys1.json`: Exoscale, data directory on `/dev/vdb`, "
-            "ext4); after the eviction of the guest page cache its reads go to the virtual disk. Its cold reads are "
-            "far slower than on the other hosts (M4 (h) cold hash sweep up to 95 times the warm one, M1 `st` 3 to 10 "
-            "times), while its warm numbers are close to theirs. This is why `cs-m1` and `cs-sqlite` took longest on "
-            "jsys1, why its cold T1 values are the highest (section 4.1), and why all T1 fails of M6c cold "
-            "(section 4.3; up to 335 s at s12m, width 2) come from jsys1. The cause inside the virtual disk stack "
-            "is not measured."
+            "ext4); after the eviction of the guest page cache its reads go to the virtual disk. On jsys1 the cold / "
+            f"warm factor of the M4 (h) hash sweep is {rng(cw_vals('M4 (h) `par` `hash_sweep`', ['jsys1']))} and "
+            f"that of M1 `st` {rng(cw_vals('M1 `st` `t1`', ['jsys1']))} (other host runs: "
+            f"{rng(cw_vals('M4 (h) `par` `hash_sweep`', not_vm))} and {rng(cw_vals('M1 `st` `t1`', not_vm))}). "
+            "The longest `cs-m1` batch was on `"
+            + longest_batch["cs-m1"]
+            + "`, the longest `cs-sqlite` batch on `"
+            + longest_batch["cs-sqlite"]
+            + "` (section 6.2). The highest cold T1 value of section 4.1 is on "
+            + " and ".join(f"`{cold_top[s][0]}` at {s} ({sec(cold_top[s][4] or 0)} s)" for s in BIG if s in cold_top)
+            + ". T1 cache options (section 4.3, cache cold) fail only on "
+            + code_list(hosts_of([c for _, c in m6c_fails]))
+            + (f" (highest {sec(m6c_top[1][4] or 0)} s, {m6c_top[0]} {cell_label(m6c_top[1])})" if m6c_top else "")
+            + ". The cause inside the virtual disk stack is not measured. The M6c s12m factors below 1 (on "
+            + code_list([hr for hr, f in cwf[("M6c 10 `t1`", "s12m")].items() if f < 1])
+            + ") are an anomaly of their own (section 6.9)."
         ),
         "",
     ]
@@ -1283,28 +1485,40 @@ def section_findings(res: Results) -> list[str]:
         ("M6d `sqlite-file` cold `t1`", "M6d", "sqlite-file", "none", "t1", cache("cold")),
     ]
     rows = []
+    w8f: dict[str, dict[str, float]] = defaultdict(dict)
     for label, m, v, lib, metric, ser in w8:
-        rows.append(
-            [label]
-            + [
-                factor(
-                    res.med("nxt-w8", m, v, lib, s, 5, 3, metric, ser),
-                    res.med("nxt", m, v, lib, s, 5, 3, metric, ser),
-                )
-                for s in SIZES
-            ]
-        )
+        row = [label]
+        for s in SIZES:
+            a = res.med("nxt-w8", m, v, lib, s, 5, 3, metric, ser)
+            b = res.med("nxt", m, v, lib, s, 5, 3, metric, ser)
+            row.append(factor(a, b))
+            if a is not None and b:
+                w8f[label][s] = a / b
+        rows.append(row)
     out += table(["Measurement"] + SIZES, rows)
+
+    def w8_vals(labels: list[str], sizes: list[str] = SIZES) -> list[float]:
+        return [w8f[lb][s] for lb in labels for s in sizes if s in w8f[lb]]
+
+    single = w8_vals(["M1 `st` warm `t1`", "M5 `st` hop2 `query_p99`"])
+    sql_big = w8_vals(["M6 `sqlite-file` `build`", "M6d `sqlite-file` cold `t1`"], BIG)
+    sql_all = w8_vals(["M6 `sqlite-file` `build`", "M6d `sqlite-file` cold `t1`"])
+    sgc = w8_vals(["M1 `par-sgc` warm `t1`", "M2 `par-sgc` `rss`", "M1b `par-sgc` `njsonschema` `t1`"])
+    alloc = w8_vals(["M1 `par` warm `t1`", "M1b `par` `njsonschema` `t1`"], BIG)
+    mem = w8_vals(["M2 `par` `rss`", "M2 `par-sgc` `rss`"])
+    hsweep = w8_vals(["M4 (h) `par` warm `hash_sweep`"])
     loads = {hr: [j["load1"] for j in res.jobs.values() if j["hr"] == hr] for hr in ["nxt", "nxt-w8"]}
     out += [
         "",
         (
-            "The single-threaded paths and the SQLite models differ by at most about 10 % (M6 `build` at s10k and "
-            "s100k up to 22 %, faster in `nxt-w8`); `par-sgc` lies between 0.87 and 1.27. Fewer workers do not make the allocation-heavy parallel loads "
-            "slower: M1 `par` and M1b `par` with `njsonschema` are 11 to 24 % faster with 8 workers at s1m and s12m "
-            "(less contention on the workstation-GC heap), and memory is the same. Only the M4 (h) hash sweep, which "
-            "allocates almost nothing, is 1.9 to 2.2 times slower with 8 workers. `nxt` ran during the owner's "
-            "working day (decision 4), `nxt-w8` from 01:18 to 15:12 local time (2026-12-15): mean `load1` before the jobs "
+            f"Factors of the single-threaded paths (M1 `st`, M5): {rng(single)}; of the SQLite models (M6 `build`, "
+            f"M6d): {rng(sql_big)} at s1m and s12m, {rng(sql_all)} over all sizes; of `par-sgc` (M1, M2, M1b): "
+            f"{rng(sgc)}. Fewer workers do not make the allocation-heavy parallel loads slower: M1 "
+            f"`par` and M1b `par` with `njsonschema` have factors of {rng(alloc)} at s1m and s12m (inferred: less "
+            f"contention on the workstation-GC heap), and the memory factors (M2) are {rng(mem)}. The M4 (h) "
+            f"hash sweep, which allocates almost nothing, has factors of {rng(hsweep)}. By owner decision 4, `nxt` ran "
+            f"from {run_span(res, 'nxt')} and `nxt-w8` from {run_span(res, 'nxt-w8')} local time (CET; batch start "
+            "to last record), partly during the owner's working day: mean `load1` before the jobs "
             + ", ".join(f"`{hr}` {statistics.mean(v):.1f}" for hr, v in loads.items())
             + " (this includes the benchmark's own parallel load of the previous job)."
         ),
@@ -1340,36 +1554,86 @@ def section_findings(res: Results) -> list[str]:
         ["l", "l", "r", "r", "r", "r", "r"],
     )
     top = max(res.jobs.values(), key=lambda j: j["peak_pss"])
+    near = max(res.jobs.values(), key=lambda j: j["peak_pss"] / j["limit"])
+
+    def peak(m: str, v: str, lib: str, hr: str) -> float:
+        return max(j["peak_pss"] for j in groups[(m, v + (f" `{lib}`" if lib != "none" else ""))][hr])
+
+    sgc_ratio = {
+        (m, lib, hr): peak(m, "par-sgc", lib, hr) / peak(m, "par", lib, hr)
+        for m, libs in [("M1", ["none"]), ("M1b", LIBS)]
+        for lib in libs
+        for hr in HOST_RUNS
+    }
+    m1_max = max(f for (m, _, _), f in sgc_ratio.items() if m == "M1")
+    (_, b_lib, b_hr), b_max = max(((k, f) for k, f in sgc_ratio.items() if k[0] == "M1b"), key=lambda kf: kf[1])
+    highest = max(groups.items(), key=lambda g: max(j["peak_pss"] for js in g[1].values() for j in js))[0]
+    t2_fails = [c for (tid, _, _, _), cs in vd.cells.items() if tid == "T2" for c in cs if c[3] != "pass"]
     out += [
         "",
         (
             f"The highest peak of all jobs: {gib(top['peak_pss'])} GiB ({top['measurement']} `{top['variant']}` "
             f"{top['size']}-r{top['ratio']}-c{top['chars']}, `{top['hr']}`), against a limit of {gib(top['limit'])} "
-            "GiB for that job. Every peak is far below its limit, so no job came near a memory stop, and T2 passes "
-            "everywhere (section 4.5). The plan's risk that `par-sgc` (one server-GC heap per logical CPU, 120 on "
-            "jsys0) needs much more memory than `par` stayed small: its peaks are lower than those of `par` in M1 "
-            "and at most 1.26 times them in M1b (jsys0, `njsonschema`: 7.19 against 5.72 GiB). M6 `sqlite-mem` holds the store and the in-memory database at once and "
-            "has the highest peaks."
+            f"GiB for that job. The highest peak / limit of any job is {near['peak_pss'] / near['limit']:.2f}, so no "
+            "job came near a memory stop"
+            + (", and T2 passes everywhere (section 4.5)" if not t2_fails else "")
+            + ". The plan's risk that `par-sgc` (one server-GC heap per logical CPU, 120 on jsys0) needs much more "
+            "memory than `par` stayed small: the `par-sgc` / `par` factor of the s12m peaks is at most "
+            f"{m1_max:.2f} in M1 and at most {b_max:.2f} in M1b (`{b_hr}`, `{b_lib}`: "
+            f"{gib(peak('M1b', 'par-sgc', b_lib, b_hr))} against {gib(peak('M1b', 'par', b_lib, b_hr))} GiB). "
+            f"{highest[0]} {vname(highest[1].replace('`', ''))} has the highest peaks"
+            + ("; it holds the store and the in-memory database at once." if highest == ("M6", "sqlite-mem") else ".")
         ),
         "",
     ]
-    out += section_writes(res)
+    out += section_writes(res, vd)
+
+    # 6.8 queries
+    def q_text(tid: str) -> str:
+        parts = []
+        for model, name in [("(a)", "st")] + [("(c)", sv) for sv in SQLITE]:
+            label = "M5 (in memory, model (a))" if model == "(a)" else f"M6 {vname(name)} (model (c))"
+            parts.append(
+                f"{label} at s1m {describe(vd.cells[(tid, model, name, 's1m')], lat, ' ms')}, at s12m "
+                f"{describe(vd.cells[(tid, model, name, 's12m')], lat, ' ms')}"
+            )
+        hyb = [c for sv in SQLITE for s in BIG for c in fails(vd, tid, "(b)", f"st+{sv}", s)]
+        return "; ".join(parts) + (
+            ". The hybrid (b), the faster of M5 and M6, "
+            + ("passes in every cell" if not hyb else f"fails in {len(hyb)} cells")
+            + "."
+        )
+
+    m5_m6 = [
+        b / a
+        for hr in HOST_RUNS
+        for s in BIG
+        for r in RATIOS
+        for sv in SQLITE
+        if (a := res.med(hr, "M5", "st", "none", s, r, 3, "query_p99", query_s("hop2")))
+        and (b := res.med(hr, "M6", sv, "none", s, r, 3, "query_p99", query_s("hop2"))) is not None
+    ]
     out += [
         "### 6.8 Queries: in memory against SQL",
         "",
         (
-            "M5 (in memory) passes T4 and T5 on every host run, ratio and size, so the hybrid (b), which takes the "
-            "faster of M5 and M6, passes too. The SQL queries of M6 (model (c)) fail T5 (2-hop) at ratios 5 and 10 "
-            "(and at s12m ratio 3 on jsys0), with a p99 7 to 17 times that of M5 in every cell; they fail T4 "
-            "(neighbours) at s12m ratio 10 on every host run and once at s1m (jsys1, ratio 5: about 2.5 ms against "
-            "0.014 ms in M5). `sqlite-mem` and `sqlite-file` are close to each other (sections 3.9, 3.11, 4.8, 4.9)."
+            "One cell per host run and ratio (width 3 stands for both widths, 12 cells per size). T4 (neighbours): "
+            + q_text("T4")
+        ),
+        "",
+        (
+            "T5 (2-hop): "
+            + q_text("T5")
+            + f" The M6 2-hop p99 is {rng(m5_m6, lambda v: f'{v:.1f}')} times that of M5 over all cells. "
+            "`sqlite-mem` and `sqlite-file` are close to each other (sections 3.9, 3.11, 4.8, 4.9)."
         ),
         "",
     ]
+    out += section_cache_anomaly(res)
     return out
 
 
-def section_writes(res: Results) -> list[str]:
+def section_writes(res: Results, vd: Verdicts) -> list[str]:
     """M3 and M6w at shard width 2: tail latencies of large shards."""
     out = [
         "### 6.7 Writes at shard width 2: tail latencies",
@@ -1416,18 +1680,174 @@ def section_writes(res: Results) -> list[str]:
         rows,
         ["l", "l", "r"] + ["r"] * 9,
     )
+
+    # M3 p99 per host run, size, width, ratio and kind (medians over the runs)
+    p99: dict[tuple[str, str, int], list[tuple[float, float]]] = defaultdict(list)
+    for hr in HOST_RUNS:
+        for s in BIG:
+            for w in WIDTHS:
+                for r in RATIOS:
+                    for k in ["node", "edge"]:
+                        a = res.med(hr, "M3", "st", "none", s, r, w, "write_p99", kind_s(k, False))
+                        b = res.med(hr, "M3", "st", "none", s, r, w, "write_p99", kind_s(k, True))
+                        if a is not None and b is not None:
+                            p99[(hr, s, w)].append((a, b))
+
+    def worst(s: str, w: int) -> str:
+        return ", ".join(f"`{hr}` {lat(max(a for a, _ in p99[(hr, s, w)]))} ms" for hr in HOST_RUNS)
+
+    def above(s: str, w: int) -> str:
+        pairs = [ab for hr in HOST_RUNS for ab in p99[(hr, s, w)]]
+        return f"{sum(a > b for a, b in pairs)} of {len(pairs)}"
+
+    w3_max = {hr: max(a for s in BIG for a, _ in p99[(hr, s, 3)]) for hr in HOST_RUNS}
+    w3_low = [hr for hr in HOST_RUNS if w3_max[hr] < 10]
+    t3a = {s: vd.cells[("T3", "(a)", "st", s)] for s in BIG}
+    t3c = [
+        (sv, s, w, len([c for c in vd.cells[("T3", "(c)", sv, s)] if c[2] == w and c[3] == "fail"]))
+        for sv in SQLITE
+        for s in BIG
+        for w in ["2", "3"]
+    ]
+    t3c_text = ", ".join(f"{vname(sv)} {s} width {w}: {n} of 12" for sv, s, w, n in t3c if n) or "no cell"
+    row_update = [
+        statistics.median(v)
+        for k, v in res.vals.items()
+        if k[1] == "M6w" and k[7] == "row_update_p99" and k[4] in BIG and v
+    ]
+    t6 = {(s, w): [c for c in vd.cells[("T6", "all", "st", s)] if c[2] == w] for s in BIG for w in ["2", "3"]}
     out += [
         "",
         (
-            "M3 without fsync has a low median but single very slow writes at width 2 (s12m p99 up to about 1.5 s on "
-            "jsys1, up to about 0.5 s on nxt), higher than the p99 of the same writes with fsync. At width 3 the p99 "
-            "without fsync stays below 10 ms, except on jsys1 at s12m (up to about 65 ms). These outliers cause the "
-            "T3 (a) and (b) fails (section 4.7). The records cannot tell the cause; candidates are write-back "
-            "throttling of the kernel when dirty pages pile up without fsync, and GC pauses while serializing large "
-            "shards (not measured). In M6w, "
-            "`row_update` stays below 0.1 ms; `total` at width 2 is dominated by reading the shard's rows back "
-            "(`shard_read`), so T3 (c) fails at width 2 at s12m. T6 (stat sweep) shows the opposite: it passes at "
-            "width 2 (512 files) and fails at width 3 (8 192 files) on every host run (section 4.10)."
+            "M3 without fsync has a low median but single very slow writes at width 2. Highest median p99 without "
+            "fsync at s12m, width 2 (over ratios and `kind`): "
+            + worst("s12m", 2)
+            + ". The p99 without fsync is higher than the p99 of the same writes with fsync in "
+            f"{above('s12m', 2)} cells (host run × ratio × `kind`) at s12m, width 2, and in {above('s1m', 2)} at "
+            "s1m, width 2. At width 3 the highest median p99 without fsync is "
+            + ", ".join(f"`{hr}` {lat(w3_max[hr])} ms" for hr in HOST_RUNS)
+            + (f" (below 10 ms on {code_list(w3_low)})" if w3_low else "")
+            + ". T3 (a) (section 4.7, max over `kind`): at s1m it "
+            + describe(t3a["s1m"], lat, " ms")
+            + "; at s12m it "
+            + describe(t3a["s12m"], lat, " ms")
+            + ". The records cannot tell the cause of these outliers; candidates (not measured) are (1) write-back "
+            "throttling of the kernel when dirty pages pile up without fsync, (2) GC pauses while serializing large "
+            "shards, and (3) warm-up of the process: RM 10 runs `m3-nofsync` first in the process, so its first "
+            "writes also pay for Tier-0 JIT and on-stack replacement (OSR) of the serializer on multi-MB shards, "
+            "while the fsync series runs with warmed code. In M6w the median `row_update_p99` stays at or below "
+            f"{lat(max(row_update))} ms at s1m and s12m; `total` at width 2 is dominated by reading the shard's rows "
+            f"back (`shard_read`). T3 (c) fails in: {t3c_text}. T6 (stat sweep, section 4.10) shows the opposite "
+            "pattern: "
+            + "; ".join(f"{s} width {w}: it {describe(t6[(s, w)], lat, ' ms')}" for s in BIG for w in ["2", "3"])
+            + " (512 files at width 2, 8 192 at width 3)."
+        ),
+        "",
+    ]
+    return out
+
+
+def section_cache_anomaly(res: Results) -> list[str]:
+    """M6c at s12m: warm jobs slower than cold ones (review finding G1)."""
+    out = [
+        "### 6.9 Anomaly: M6c at s12m is slower warm than cold",
+        "",
+        (
+            "Warm M6c jobs should not be slower than cold ones, but some are, by far the most at s12m. Per host run "
+            "and size: the "
+            "number of M6c and M6c-o cells (ratio × width × changed shards, 18 per size) whose median `t1` warm is "
+            "higher than cold, the lowest median cold / warm factor of `t1` (with its cell), and the M6c factor of "
+            "section 6.4 (10 changed shards, ratio 5, width 3):"
+        ),
+        "",
+    ]
+
+    def cw(hr: str, m: str, s: str, r: int, w: int, n: int, metric: str = "t1") -> tuple[float, float] | None:
+        c = res.med(hr, m, "sqlite-file", "none", s, r, w, metric, cache_changes("cold", n))
+        wm = res.med(hr, m, "sqlite-file", "none", s, r, w, metric, cache_changes("warm", n))
+        return (c, wm) if c is not None and wm else None
+
+    rows = []
+    factors: dict[tuple[str, str, str], list[tuple[float, str]]] = defaultdict(list)
+    for hr in HOST_RUNS:
+        for s in BIG:
+            row = [hr, s]
+            for m in ["M6c", "M6c-o"]:
+                for r in RATIOS:
+                    for w in WIDTHS:
+                        for n in CHANGES:
+                            p = cw(hr, m, s, r, w, n)
+                            if p:
+                                factors[(hr, m, s)].append((p[0] / p[1], f"r{r}-c{w} {n}"))
+                fs = factors[(hr, m, s)]
+                low = min(fs)
+                row += [f"{sum(f < 1 for f, _ in fs)} of {len(fs)}", f"{low[0]:.2f} ({low[1]})"]
+            p = cw(hr, "M6c", s, 5, 3, 10)
+            row.append(factor(*p) if p else "-")
+            rows.append(row)
+    out += table(
+        [
+            "Host run",
+            "Size",
+            "M6c warm > cold",
+            "M6c lowest cold / warm",
+            "M6c-o warm > cold",
+            "M6c-o lowest cold / warm",
+            "M6c 10 r5-c3",
+        ],
+        rows,
+        ["l", "l", "r", "l", "r", "l", "r"],
+    )
+    ex = {
+        c: res.v("nxt", "M6c", "sqlite-file", "none", "s12m", 3, 2, "apply", cache_changes(c, 1))
+        for c in ["cold", "warm"]
+    }
+    ex_open = {
+        c: res.v("nxt", "M6c", "sqlite-file", "none", "s12m", 3, 2, "open", cache_changes(c, 1))
+        for c in ["cold", "warm"]
+    }
+    co = [f for hr in HOST_RUNS for f, _ in factors[(hr, "M6c-o", "s12m")]]
+    lowest = [min(factors[(hr, "M6c", "s12m")]) for hr in HOST_RUNS if factors[(hr, "M6c", "s12m")]]
+    lowest_changes = sorted({int(cell.split(" ")[1]) for _, cell in lowest})
+    co_other = [f for hr in HOST_RUNS if hr != "jsys1" for f, _ in factors[(hr, "M6c-o", "s12m")]]
+    out += [
+        "",
+        (
+            "Example: `nxt` s12m-r3-c2, 1 changed shard: `apply` "
+            f"{rng(ex['cold'], sec)} s cold against {rng(ex['warm'], sec)} s warm over the runs, while `open` is "
+            f"{rng(ex_open['cold'] + ex_open['warm'], sec)} s in both. The effect is not in every cell. At s12m the "
+            "lowest "
+            "factor of every host run is in a cell with "
+            + " or ".join(str(n) for n in lowest_changes)
+            + " changed shard"
+            + ("" if lowest_changes == [1] else "s")
+            + ", where the cold `apply` is short."
+        ),
+        "",
+        (
+            "**Hypothesis (not measured):** the launcher copies the prepared cache (`cache.db`, 5.6 to 5.8 GB at "
+            "s12m; plan, Task 150.116, measured on the hosts, not in the records) into the work directory with "
+            "`shutil.copyfile` and no fsync (`scripts/launcher.py`, line 340). A cold job then "
+            "runs the eviction, which calls `fdatasync` on every data file and the cache copy before "
+            "`POSIX_FADV_DONTNEED` (`scripts/launcher.py` lines 347 and 348, `scripts/evict.py`), so its copy is on "
+            "disk before T0. A warm job only pre-reads the files (lines 349 and 350), so it can start with gigabytes "
+            "of dirty pages of the copy. M6c writes to the cache inside the timed `apply` (`BEGIN`, deletes and "
+            "inserts, `COMMIT` at `dotnet/SqliteModels.cs` line 225); with `journal_mode = WAL` and `synchronous = "
+            "NORMAL` (`sql/pragmas.sql`), `COMMIT` does not sync the WAL, but the "
+            "automatic WAL checkpoint that runs at `COMMIT` once the WAL holds 1 000 pages (SQLite default) syncs the "
+            "database file, and so would have to write those dirty pages back first, inside the timed region. "
+            "Supporting evidence: M6c-o reads the same "
+            "copied cache but never writes to it or commits; its cold / warm factors of `t1` at s12m are "
+            f"{rng(co)} ({rng(co_other)} outside jsys1; M6c down to {min(f for f, _ in lowest):.2f}), so warm is "
+            f"at most {100 * (1 / min(co) - 1):.0f} % slower than cold there."
+        ),
+        "",
+        (
+            "**Consequence:** the T1 cache-option verdicts (section 4.3) use cache cold and are probably not "
+            "affected. The warm M6c values (sections 3.14 and 3.16) and any comparison of warm M6c across languages "
+            "are suspect. The remedy (for example an fsync of the copy, or `fdatasync` before the pre-read) belongs "
+            "to the shared launcher (FEAT feat-3-spike-base, README 16: a pull request into `dev` with owner "
+            "approval); this spike does not work around it, and the records are kept as measured."
         ),
         "",
     ]
@@ -1583,9 +2003,11 @@ def section_limits(res: Results, envs: dict[str, dict[str, Any]]) -> list[str]:
             "information); this report uses the warm values."
         ),
         (
-            "- `nxt` ran during the day under the owner's own load, by owner decision 4 of 2026-12-14 (overriding the "
-            "night-window rules of TSK f4c94fce-f68e-46e3-b7c6-896239a76ef0), in parallel with the jsys runs; `nxt-w8` "
-            "ran from 01:18 to 15:12 local time on 2026-12-15. The launcher records the load before each job (`params.machine_load`, section 2); "
+            "- `nxt` ran partly during the day under the owner's own load, by owner decision 4 of 2026-12-14 "
+            "(overriding the "
+            "night-window rules of TSK f4c94fce-f68e-46e3-b7c6-896239a76ef0), in parallel with the jsys runs (from "
+            f"{run_span(res, 'nxt')} local time); `nxt-w8` ran from {run_span(res, 'nxt-w8')}. The launcher records "
+            "the load before each job (`params.machine_load`, section 2); "
             "there is no other control of background load. nxt is the owner's workstation and jsys0 has other users."
         ),
         (
@@ -1606,6 +2028,24 @@ def section_limits(res: Results, envs: dict[str, dict[str, Any]]) -> list[str]:
             "the logs are kept on nxt, as in FEAT feat-3-spike-base."
         ),
         "- The data is synthetic (README section 4).",
+        (
+            "- M6c warm values at s12m are suspect: warm jobs can be slower than cold ones, probably because the "
+            "launcher's cache copy is not synced before warm jobs (section 6.9, a hypothesis; the remedy belongs to "
+            "the shared launcher)."
+        ),
+        (
+            "- Review findings not fixed (post-implementation review of 2026-12-15): fixing them would change the "
+            f"measured code after `bench_commit` {', '.join(f'`{c[:7]}`' for c in sorted(res.params['bench_commit']))}"
+            ", so they are recorded here and in the plan instead. (G2) The `jsonschema-net` fixture check validates "
+            "the raw JSON of the fixture line, while the timed M1b path validates JSON re-serialized from the parsed "
+            "entity (ids written in lowercase `D` format), so an id in uppercase is treated differently in the two "
+            "paths. (G3) M6c and M6c-o do not check after ready that the applied changes carry their `new` values. "
+            "(G4) M6c has no row-count check after the reconcile. (D3) `Utf8JsonWriter` writes control characters as "
+            "`\\u` escapes with uppercase hex digits, where the canonical encoding of RM 5 needs lowercase; latent, "
+            "because the data is printable ASCII (`check-identity` and the byte-identity checks pass). (D4) A failed "
+            "`prep-cache` job writes a benchmark `failed` record, although RM 9.6 defines `prep-cache` as a job "
+            "without records; latent, no `prep-cache` job failed."
+        ),
         "",
         "## 10. Sources",
         "",
@@ -1667,7 +2107,7 @@ def render() -> str:
     lines += section_measurements(res)
     lines += verdicts
     lines += section_verdict_summary(vd)
-    lines += section_findings(res)
+    lines += section_findings(res, vd)
     lines += section_hash(final, base)
     lines += section_apis(res)
     lines += section_limits(res, envs)
