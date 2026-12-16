@@ -1,4 +1,6 @@
-// C# benchmark skeleton (FEAT feat-3-spike-base, REQ-015). FEAT feat-1-spike-cs adds the benchmark commands.
+// C# benchmark skeleton (FEAT feat-3-spike-base, REQ-015). FEAT feat-1-spike-cs adds the benchmark commands:
+// "run <job.json>" (launcher contract, spike/perf/README.md section 9.3; see Run.cs) and the untimed
+// "check-identity <dataset_dir>..." (byte identity of every shard; see Canonical.cs).
 // Keep the "env" command: scripts/env_capture.py runs it to record the runtime, the runtime settings,
 // the package versions and the SQLite version of Microsoft.Data.Sqlite (REQ-006).
 using System.Reflection;
@@ -18,7 +20,21 @@ if (args.Length >= 1 && args[0] == "check-sql")
     return SqlCheck.Run(args[1..]);
 }
 
-Console.Error.WriteLine("usage: spike-bench env | check-sql <sql_dir> <tmp_dir> <dataset_dir>...");
+// Untimed byte identity of every shard of each dataset (FEAT feat-1-spike-cs REQ-009); see Canonical.cs.
+if (args.Length >= 1 && args[0] == "check-identity")
+{
+    return IdentityCommand.Run(args[1..]);
+}
+
+// One benchmark job, started by scripts/launcher.py (README 9.3); see Run.cs.
+if (args.Length == 2 && args[0] == "run")
+{
+    return RunCommand.Execute(args[1]);
+}
+
+Console.Error.WriteLine(
+    "usage: spike-bench env | check-sql <sql_dir> <tmp_dir> <dataset_dir>... | check-identity <dataset_dir>... | " +
+    "run <job.json>");
 return 2;
 
 internal static class Env
