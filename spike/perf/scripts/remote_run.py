@@ -29,11 +29,18 @@ Usage (on nxt, after ``source spike/perf/scripts/spike_env.sh``):
     ... remote_run.py fetch --host jsys0 --run-id ID          (collect a run whose wait was interrupted)
     ... remote_run.py hashes [--hosts nxt jsys0 jsys1] [--dataset-root DIR] [--commit REV | --snapshot]
         [--record FILE]                                       (e.g. results/shared/hash-check-final.json)
-    ... remote_run.py exec --host jsys0 [--commit REV | --snapshot] [--no-lock] -- 'shell command'
+    ... remote_run.py exec --host jsys0 [--commit REV | --snapshot] [--no-lock] [--no-setup] -- 'shell command'
     ... remote_run.py clean --host jsys0 [--keep SHA]         (delete old checkouts)
 
 ``--dataset-root`` is relative to the host's data directory (default: the data directory itself). ``exec`` runs a
-shell command in the checkout with the spike environment, under the lock (dataset generation, host tests).
+shell command in the checkout with the spike environment, under the lock (dataset generation, host tests);
+``--no-setup`` leaves out the skeleton build (``setup_skeletons.sh``), for the toolchain bootstrap on a fresh host.
+
+ssh transport (FEAT feat-5-spike-dgx2, REQ-004): a host is reached directly (``ssh -o BatchMode=yes <host> CMD``)
+unless its ``versions.json`` entry has ``"ssh_via": "<jump host>"``; then every ssh use is nested,
+``ssh -o BatchMode=yes -T <jump> 'ssh -o BatchMode=yes -T <host> CMD'``, with CMD shell-quoted once for the jump
+host's login shell (``ssh_argv()``). ``git push`` to such a host runs git's ssh through this file
+(``GIT_SSH_COMMAND``, mode ``_git-ssh``, ``GIT_SSH_VARIANT=ssh``), which builds the same nested argument list.
 Standard library only.
 """
 
@@ -60,6 +67,7 @@ REPO = PERF.parent.parent
 RESULTS = PERF / "results"
 LOCAL = "nxt"
 EXIT_BUSY = 75
+GIT_SSH_MODE = "_git-ssh"
 
 
 def versions() -> dict[str, Any]:
@@ -71,6 +79,42 @@ def data_dir_expr(host: str) -> str:
     """The host's data directory as a bash expression."""
     d = versions()["hosts"][host]["data_dir"]
     return '"$HOME"/' + shlex.quote(d[2:]) if d.startswith("~/") else shlex.quote(d)
+
+
+def jump_host(host: str) -> str | None:
+    """The jump host of a host (``ssh_via`` of its versions.json entry), or None for a direct host."""
+    return versions()["hosts"][host].get("ssh_via")
+
+
+def ssh_argv(host: str, cmd: str, inner_opts: tuple[str, ...] = ()) -> list[str]:
+    """The ssh argument list that runs the remote command ``cmd`` on a host, directly or through its jump host.
+
+    Through a jump host, the inner ssh command is joined with ``shlex.join``: the jump host's login shell parses
+    it once, so ``cmd`` reaches the host's shell unchanged. ``BatchMode=yes`` on both hops, no terminal (``-T``).
+    ``inner_opts`` are extra options for the last hop (the ``git push`` wrapper passes git's ssh options).
+    """
+    via = jump_host(host)
+    if via is None:
+        return ["ssh", "-o", "BatchMode=yes", *inner_opts, host, cmd]
+    inner = ["ssh", "-o", "BatchMode=yes", "-T", *inner_opts, host, cmd]
+    return ["ssh", "-o", "BatchMode=yes", "-T", via, shlex.join(inner)]
+
+
+def git_ssh(argv: list[str]) -> int:
+    """``GIT_SSH_COMMAND`` for hosts with a jump host (``GIT_SSH_VARIANT=ssh``): ``[options] <host> <command>``."""
+    if len(argv) < 2:
+        raise SystemExit(f"remote_run {GIT_SSH_MODE}: expected [options] <host> <command>, got {argv!r}")
+    *opts, host, cmd = argv
+    if host not in versions()["hosts"] or jump_host(host) is None:
+        raise SystemExit(f"remote_run {GIT_SSH_MODE}: {host!r} is not a host with ssh_via in versions.json")
+    full = ssh_argv(host, cmd, tuple(opts))
+    os.execvp(full[0], full)
+
+
+def git_ssh_env() -> dict[str, str]:
+    """Environment of ``git push`` to a host with a jump host: git's ssh is ``remote_run.py _git-ssh``."""
+    command = shlex.join([sys.executable, str(Path(__file__).resolve()), GIT_SSH_MODE])
+    return os.environ | {"GIT_SSH_COMMAND": command, "GIT_SSH_VARIANT": "ssh"}
 
 
 def push_url(host: str) -> str:
@@ -85,7 +129,7 @@ def push_url(host: str) -> str:
 def sh(host: str, script: str, *, capture: bool = False, check: bool = True) -> subprocess.CompletedProcess[bytes]:
     """Run a bash script on a host (nxt: locally). The script gets D (data dir) predefined."""
     full = f"set -euo pipefail\nD={data_dir_expr(host)}\n{script}"
-    cmd = ["bash", "-s"] if host == LOCAL else ["ssh", "-o", "BatchMode=yes", host, "bash -s"]
+    cmd = ["bash", "-s"] if host == LOCAL else ssh_argv(host, "bash -s")
     res = subprocess.run(cmd, check=False, input=full.encode(), stdout=subprocess.PIPE if capture else None)
     if check and res.returncode != 0:
         raise SystemExit(f"remote_run: script on {host} failed with exit code {res.returncode}")
@@ -126,7 +170,11 @@ def snapshot_commit() -> str:
 def ensure_checkout(host: str, sha: str) -> None:
     """Push the commit to the host's bare repository and check it out under checkout/<sha>/."""
     sh(host, 'mkdir -p "$D/checkout" "$D/tmp"; [ -d "$D/repo.git" ] || git init --quiet --bare "$D/repo.git"')
-    subprocess.run(["git", "-C", str(REPO), "push", "--quiet", push_url(host), f"{sha}:refs/spike/{sha}"], check=True)
+    push = ["git", "-C", str(REPO), "push", "--quiet", push_url(host), f"{sha}:refs/spike/{sha}"]
+    if jump_host(host) is None:
+        subprocess.run(push, check=True)
+    else:
+        subprocess.run(push, check=True, env=git_ssh_env())
     sh(
         host,
         f"""SHA={sha}
@@ -438,7 +486,8 @@ def cmd_exec(args: argparse.Namespace) -> int:
     """exec: run a shell command in the checkout with the spike environment (under the lock by default)."""
     sha = resolve_commit(args)
     ensure_checkout(args.host, sha)
-    script = ("" if args.no_lock else lock_prefix(args.lock_wait)) + env_prefix(args.host, sha) + SETUP
+    script = ("" if args.no_lock else lock_prefix(args.lock_wait)) + env_prefix(args.host, sha)
+    script += "" if args.no_setup else SETUP
     script += 'mkdir -p "$TMPDIR"\n' + " ".join(args.command) + "\n"
     return sh(args.host, script, check=False).returncode
 
@@ -462,6 +511,8 @@ fi
 
 def main() -> int:
     """Command-line entry point."""
+    if sys.argv[1:2] == [GIT_SSH_MODE]:
+        return git_ssh(sys.argv[2:])
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="cmd", required=True)
 
@@ -506,6 +557,7 @@ def main() -> int:
     e.add_argument("--host", required=True, choices=sorted(set(HOST_OF_RUN.values())))
     commit_opts(e)
     e.add_argument("--no-lock", action="store_true")
+    e.add_argument("--no-setup", action="store_true", help="skip setup_skeletons.sh (toolchain bootstrap)")
     e.add_argument("--lock-wait", type=float, default=None)
     e.add_argument("command", nargs="+")
     e.set_defaults(fn=cmd_exec)
