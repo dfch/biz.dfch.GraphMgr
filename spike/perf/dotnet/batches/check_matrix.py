@@ -29,6 +29,9 @@ alike), ``parser`` ``system-text-json`` (null for M4), ``workers`` 0, ``threads`
 and 1 elsewhere (REQ-002: ``P`` = 8 in ``nxt-w8``, else the logical CPUs of ``results/env/<host>.json``), and in
 ``nxt-w8`` ``runtime.processor_count`` 8 and ``runtime.gc_no_affinitize`` ``"1"`` (null in the other host runs).
 Schema, vocabulary, ``sqlite_version`` and the M2 origin are checked by ``scripts/check_results.py``.
+Without ``--host-runs`` every host run of README 2 is expected, ``dgx2`` included (FEAT feat-5-spike-dgx2); its
+``P`` is read from ``results/env/dgx2.json`` (``None`` while that file is missing, so its ``par`` records would show
+as ``params`` problems).
 
 Run with the pinned CPython (mode 2 imports ``scripts/check_results.py``, which needs ``jsonschema``):
 
@@ -57,7 +60,7 @@ from common import HOST_OF_RUN
 ALL = ("s10k", "s100k", "s1m", "s12m")
 BIG = ("s1m", "s12m")
 RATIOS = (3, 5, 10)
-HOST_RUNS = ("nxt", "nxt-w8", "jsys0", "jsys1")
+HOST_RUNS = ("nxt", "nxt-w8", "jsys0", "jsys1", "dgx2")  # README 2; dgx2: FEAT feat-5-spike-dgx2
 LAT = ("_p50", "_p95", "_p99", "_count")
 QUERIES = ("neighbours", "hop2", "hop3")
 CACHE = ({"cache": "cold"}, {"cache": "warm"})

@@ -10,7 +10,18 @@ version does not match ``spike/perf/versions.json``. A deviation is accepted onl
 in ``overrides`` of versions.json (``{"<host>": [{"item": ..., "actual": ..., "reason": ...}]}``); matching
 override entries are copied into the output. SQLite versions are recorded, not checked.
 
-Compare mode checks that the given env files show identical versions and lock files on all hosts (ACC-004).
+Compare mode checks that the given env files show identical versions and lock files on all hosts (ACC-004). An
+identity key (``identity()``) that differs passes as ``OVERRIDE`` only if it is a used ``overrides`` item or listed,
+with its actual value, in ``compare_overrides`` of versions.json (``{"<host>": [{"item": ..., "actual": ...,
+"reason": ...}]}``, FEAT feat-5-spike-dgx2): compare-only, owner-approved, no effect on the version check or on
+``params.override`` of the records; capture mode copies the host's entries into the env file (key
+``compare_overrides``, written only when the host has entries).
+
+The machine block records the architecture (``arch``), the page size, and per CPU type the CPUs with their model, part
+number (aarch64) and frequency limits (``cpu.core_types``, from ``lscpu -e`` under ``LC_ALL=C``, ``/proc/cpuinfo`` and
+the cpufreq files of sysfs; FEAT feat-5-spike-dgx2, REQ-008). On aarch64 ``/proc/cpuinfo`` has no model name, so
+``cpu.model`` joins the model names of the core types, and with several core types the flat ``lscpu -J`` repeats its
+per-type fields, so ``cores_per_socket`` is their sum.
 Standard library only.
 """
 
@@ -76,8 +87,66 @@ def read_kv(path: str, sep: str = ":") -> dict[str, str]:
     return result
 
 
+C_LOCALE = {**os.environ, "LC_ALL": "C"}
+
+
+def cpu_list(cpus: list[int]) -> str:
+    """CPU numbers as a list of ranges, e.g. '0-4,10-14'."""
+    parts: list[str] = []
+    start = prev = cpus[0]
+    for c in [*cpus[1:], None]:
+        if c is not None and c == prev + 1:
+            prev = c
+            continue
+        parts.append(str(start) if start == prev else f"{start}-{prev}")
+        if c is not None:
+            start = prev = c
+    return ",".join(parts)
+
+
+def sysfs_int(path: Path) -> int | None:
+    """An integer sysfs value, or None if the file does not exist."""
+    try:
+        return int(path.read_text().strip())
+    except (OSError, ValueError):
+        return None
+
+
+def core_types() -> list[dict[str, Any]]:
+    """Groups of CPUs with the same model, part number and frequency limits (kHz), in CPU order."""
+    per_cpu: dict[int, dict[str, Any]] = {}
+    for block in Path("/proc/cpuinfo").read_text().split("\n\n"):
+        kv = {k.strip(): v.strip() for k, _, v in (line.partition(":") for line in block.splitlines())}
+        if kv.get("processor", "").isdigit():
+            per_cpu[int(kv["processor"])] = {"model": kv.get("model name"), "part": kv.get("CPU part")}
+    out = None
+    try:
+        out = subprocess.run(
+            ["lscpu", "-J", "-e=CPU,MODELNAME"], capture_output=True, text=True, check=True, env=C_LOCALE
+        ).stdout
+    except (OSError, subprocess.CalledProcessError):
+        pass
+    for e in json.loads(out)["cpus"] if out else []:
+        if e.get("modelname") and int(e["cpu"]) in per_cpu:
+            per_cpu[int(e["cpu"])]["model"] = e["modelname"]
+    groups: dict[tuple[Any, ...], list[int]] = {}
+    for cpu in sorted(per_cpu):
+        freq = Path(f"/sys/devices/system/cpu/cpu{cpu}/cpufreq")
+        key = (
+            per_cpu[cpu]["model"],
+            per_cpu[cpu]["part"],
+            sysfs_int(freq / "cpuinfo_min_freq"),
+            sysfs_int(freq / "cpuinfo_max_freq"),
+        )
+        groups.setdefault(key, []).append(cpu)
+    return [
+        {"model": m, "part": part, "cpus": cpu_list(cpus), "count": len(cpus), "min_khz": lo, "max_khz": hi}
+        for (m, part, lo, hi), cpus in groups.items()
+    ]
+
+
 def cpu_info() -> dict[str, Any]:
-    """CPU model, logical count, sockets and cores (from lscpu), hypervisor flag."""
+    """CPU model, logical count, sockets and cores (from lscpu), hypervisor flag, core types."""
     model = next(
         (
             line.split(":", 1)[1].strip()
@@ -88,17 +157,29 @@ def cpu_info() -> dict[str, Any]:
     )
     flags = next((line for line in Path("/proc/cpuinfo").read_text().splitlines() if line.startswith("flags")), "")
     lscpu: dict[str, str] = {}
-    out = try_run(["lscpu", "-J"])
-    if out:
-        lscpu = {e["field"].rstrip(":"): e["data"] for e in json.loads(out)["lscpu"]}
+    entries: list[dict[str, Any]] = []
+    try:
+        out = subprocess.run(["lscpu", "-J"], capture_output=True, text=True, check=True, env=C_LOCALE).stdout
+        entries = json.loads(out)["lscpu"]
+    except (OSError, subprocess.CalledProcessError):
+        pass
+    lscpu = {e["field"].rstrip(":"): e["data"] for e in entries}
+    cores = lscpu.get("Core(s) per socket")
+    per_type = [e["data"] for e in entries if e["field"] == "Core(s) per socket:"]
+    if len(per_type) > 1:  # several core types (aarch64): the flat list repeats the per-type fields
+        cores = str(sum(int(c) for c in per_type))
+    types = core_types()
+    if model is None and types:
+        model = " + ".join(dict.fromkeys(t["model"] for t in types if t["model"]))
     return {
         "model": model,
         "logical_cpus": os.cpu_count(),
         "sockets": lscpu.get("Socket(s)"),
-        "cores_per_socket": lscpu.get("Core(s) per socket"),
+        "cores_per_socket": cores,
         "threads_per_core": lscpu.get("Thread(s) per core"),
         "numa_nodes": lscpu.get("NUMA node(s)"),
         "hypervisor_flag": " hypervisor" in flags,
+        "core_types": types,
     }
 
 
@@ -226,7 +307,7 @@ def capture(host: str, versions: dict[str, Any]) -> dict[str, Any]:
     )
 
     uname = platform.uname()
-    return {
+    env: dict[str, Any] = {
         "host": host,
         "hostname": socket.gethostname(),
         "captured_at": datetime.datetime.now(datetime.UTC).isoformat(timespec="seconds"),
@@ -234,6 +315,8 @@ def capture(host: str, versions: dict[str, Any]) -> dict[str, Any]:
         "overrides": checker.used,
         "pins": pins,
         "machine": {
+            "arch": platform.machine(),
+            "page_size_bytes": os.sysconf("SC_PAGE_SIZE"),
             "cpu": cpu_info(),
             "mem_total_kib": int(read_kv("/proc/meminfo")["MemTotal"].split()[0]),
             "kernel": uname.release,
@@ -268,6 +351,15 @@ def capture(host: str, versions: dict[str, Any]) -> dict[str, Any]:
         },
         "checks": checker.items,
     }
+    compare_overrides = versions.get("compare_overrides", {}).get(host, [])
+    unknown = [o["item"] for o in compare_overrides if o["item"] not in identity(env)]
+    if unknown:
+        raise SystemExit(f"env_capture: compare_overrides of {host} name no identity key: {unknown}")
+    if compare_overrides:  # evidence in the env file, placed after "overrides"
+        items = list(env.items())
+        at = [k for k, _ in items].index("overrides") + 1
+        env = dict([*items[:at], ("compare_overrides", compare_overrides), *items[at:]])
+    return env
 
 
 def identity(env: dict[str, Any]) -> dict[str, Any]:
@@ -291,12 +383,22 @@ def identity(env: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def compare_allowed(env: dict[str, Any], key: str) -> bool:
+    """True if the env file lists its value of an identity key in ``compare_overrides``."""
+    actual = identity(env)[key]
+    return any(o["item"] == key and o["actual"] == actual for o in env.get("compare_overrides", []))
+
+
 def compare(files: list[str]) -> int:
-    """Compare env files across hosts; differences are allowed only for items with a used override."""
+    """Compare env files across hosts; differences are allowed only for items with a used override or a matching
+    compare-only override (``compare_overrides``)."""
     envs = [json.loads(Path(f).read_text()) for f in files]
     result = 0
     for env in envs:
-        print(f"{env['host']}: version_check={env['version_check']} overrides={[o['item'] for o in env['overrides']]}")
+        line = f"{env['host']}: version_check={env['version_check']} overrides={[o['item'] for o in env['overrides']]}"
+        if "compare_overrides" in env:
+            line += f" compare_overrides={[o['item'] for o in env['compare_overrides']]}"
+        print(line)
         if env["version_check"] != "pass":
             result = 1
     base = identity(envs[0])
@@ -305,7 +407,7 @@ def compare(files: list[str]) -> int:
         overridden = {o["item"] for e in (envs[0], env) for o in e["overrides"]}
         for key in base:
             if base[key] != other[key]:
-                allowed = key in overridden
+                allowed = key in overridden or compare_allowed(envs[0], key) or compare_allowed(env, key)
                 print(
                     f"{'OVERRIDE' if allowed else 'MISMATCH'} {key}: {envs[0]['host']}={base[key]!r} "
                     f"{env['host']}={other[key]!r}"

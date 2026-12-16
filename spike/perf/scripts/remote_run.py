@@ -28,13 +28,15 @@ Usage (on nxt, after ``source spike/perf/scripts/spike_env.sh``):
         [--cap-seconds N --limit-bytes N --simulate-low-after S]     (launcher test options)
     ... remote_run.py fetch --host jsys0 --run-id ID          (collect a run whose wait was interrupted)
     ... remote_run.py hashes [--hosts nxt jsys0 jsys1] [--dataset-root DIR] [--commit REV | --snapshot]
-        [--record FILE]                                       (e.g. results/shared/hash-check-final.json)
+        [--record FILE]                                       (e.g. results/csharp/hash-check-final-dgx2.json)
     ... remote_run.py exec --host jsys0 [--commit REV | --snapshot] [--no-lock] [--no-setup] -- 'shell command'
     ... remote_run.py clean --host jsys0 [--keep SHA]         (delete old checkouts)
 
 ``--dataset-root`` is relative to the host's data directory (default: the data directory itself). ``exec`` runs a
 shell command in the checkout with the spike environment, under the lock (dataset generation, host tests);
 ``--no-setup`` leaves out the skeleton build (``setup_skeletons.sh``), for the toolchain bootstrap on a fresh host.
+``hashes --record`` covers the hosts given with ``--hosts`` (default: all hosts of ``versions.json``), and the record
+names them (``hosts``); it needs the default ``--hashes-dir`` and the default dataset root.
 
 ssh transport (FEAT feat-5-spike-dgx2, REQ-004): a host is reached directly (``ssh -o BatchMode=yes <host> CMD``)
 unless its ``versions.json`` entry has ``"ssh_via": "<jump host>"``; then every ssh use is nested,
@@ -458,13 +460,14 @@ def cmd_fetch(args: argparse.Namespace) -> int:
 
 
 def cmd_hashes(args: argparse.Namespace) -> int:
-    """hashes: recompute on all given hosts and compare (final report, REQ-017); --record writes the summary."""
+    """hashes: recompute on all given hosts and compare (final report, REQ-017); --record writes the summary of the
+    hosts listed (FEAT feat-5-spike-dgx2, O1 decision)."""
     if args.record and (
-        Path(args.hashes_dir).resolve() != (RESULTS / "shared" / "hashes").resolve()
-        or args.dataset_root
-        or args.hosts != list(versions()["hosts"])
+        Path(args.hashes_dir).resolve() != (RESULTS / "shared" / "hashes").resolve() or args.dataset_root
     ):
-        raise SystemExit("remote_run: --record needs all hosts, the default --hashes-dir and the default dataset root")
+        raise SystemExit("remote_run: --record needs the default --hashes-dir and the default dataset root")
+    if len(set(args.hosts)) != len(args.hosts):
+        raise SystemExit("remote_run: --hosts lists a host twice")
     sha = resolve_commit(args)
     waits = dict.fromkeys(args.hosts, args.lock_wait)
     compute_s: dict[str, float | None] = {}
@@ -472,6 +475,7 @@ def cmd_hashes(args: argparse.Namespace) -> int:
     ok = hash_check(args.hosts, set(args.hosts), sha, args.dataset_root, Path(args.hashes_dir), waits, compute_s)
     if args.record:
         rec = final_record(
+            hosts=args.hosts,
             tool=f"remote_run.py hashes --commit {sha} (hash_check.py compute + compare, XXH3-64)",
             time=started,
             commit=sha,
@@ -545,7 +549,7 @@ def main() -> int:
     f.set_defaults(fn=cmd_fetch)
 
     h = sub.add_parser("hashes")
-    h.add_argument("--hosts", nargs="+", default=list(versions()["hosts"]))
+    h.add_argument("--hosts", nargs="+", default=list(versions()["hosts"]), choices=list(versions()["hosts"]))
     commit_opts(h)
     h.add_argument("--dataset-root")
     h.add_argument("--hashes-dir", default=str(RESULTS / "shared" / "hashes"))
