@@ -4,7 +4,7 @@ created: '2026-12-16T07:19:55.833+01:00'
 id: feat-5-spike-dgx2
 status: planning
 type: feat
-updated: '2026-12-17T06:21:00.569+01:00'
+updated: '2026-12-17T06:23:48.056+01:00'
 version: 1.0.0
 ---
 
@@ -370,7 +370,7 @@ Task 160.100 (dgx2, `remote_run.py exec --host dgx2 --lock-wait 0 -- "$(cat posi
 - `bench.py check-identity` (both interpreters) is not run: FEAT feat-2-spike-py is not merged, so this branch has no Python benchmark. It is deferred to Task 180.110, and ACC-006 stays open until then.
 - Incident, no effect on results: the first attempt (06:13:09) ended with rc 141 (SIGPIPE of `find | head` under `pipefail`) after the stat compare had already passed. Its `dotnet build` had started the Roslyn compiler server (`VBCSCompiler`), which inherited the fd of `bench.lock` and kept the dgx2 lock, so the second attempt got exit 75 ("lock busy"). The compiler server was stopped with `dotnet build-server shutdown` (`exec --no-lock --no-setup`). The third attempt set `UseSharedCompilation` false, as `spike/perf/Directory.Build.props` does for the real projects. Afterwards no `VBCSCompiler` runs on dgx2, `flock -n bench.lock` succeeds, and `$GRAPHMGR_SPIKE_DATA/tmp/posix-check-160/` is deleted (`trap` in the script).
 
-Task 160.105 (FEAT feat-4-spike-cmp, specmgr `edit`, type `feat`): no feat-4 session was running (the feature has not started; its Task 100.100 is open), so there was nobody to inform. Changes: REQ-002 names the host runs `nxt`, `nxt-w8`, `jsys0`, `jsys1`, `dgx2` (with "`dgx2` is delivered by FEAT feat-5-spike-dgx2"); ACC-002 says "all five host runs (`nxt`, `nxt-w8`, `jsys0`, `jsys1`, `dgx2`)"; Depends On gains "FEAT feat-5-spike-dgx2, Task 190.130: the `dgx2` results (C#, Python and M7) and the regenerated `results/csharp/RESULTS.md`, `results/python/RESULTS.md` and `results/shared/RESULTS.md` with the host run `dgx2`"; a dated Updates entry and a Decisions Made entry (2026-12-17 06:15) name the owner approval. Nothing else in feat-4 was changed. Not changed, for the owner to note: feat-4's Design Notes "Inputs" still say "the environment files of the three hosts".
+Task 160.105 (FEAT feat-4-spike-cmp, specmgr `edit`, type `feat`): no feat-4 session was running (the feature has not started; its Task 100.100 is open), so there was nobody to inform. Changes: REQ-002 names the host runs `nxt`, `nxt-w8`, `jsys0`, `jsys1`, `dgx2` (with "`dgx2` is delivered by FEAT feat-5-spike-dgx2"); ACC-002 says "all five host runs (`nxt`, `nxt-w8`, `jsys0`, `jsys1`, `dgx2`)"; Depends On gains "FEAT feat-5-spike-dgx2, Task 190.130: the `dgx2` results (C#, Python and M7) and the regenerated `results/csharp/RESULTS.md`, `results/python/RESULTS.md` and `results/shared/RESULTS.md` with the host run `dgx2`"; a dated Updates entry and a Decisions Made entry (2026-12-17 06:15) name the owner approval. With a further owner approval of 2026-12-17, feat-4's Design Notes "Inputs" name the environment files of the four hosts (nxt, jsys0, jsys1, dgx2; dgx2 from FEAT feat-5-spike-dgx2) instead of three, and feat-4's Updates entry says so. Nothing else in feat-4 was changed.
 
 Task 160.107 (final gate on nxt, `bash /tmp/feat5-160/gate.sh`, 06:16:00 to 06:16:27, `GATE: PASS`; every step rc 0):
 

@@ -4,7 +4,7 @@ created: '2026-12-13T11:59:45.189+01:00'
 id: feat-4-spike-cmp
 status: planning
 type: feat
-updated: '2026-12-17T06:15:42.695+01:00'
+updated: '2026-12-17T06:23:39.354+01:00'
 version: 1.0.0
 ---
 
@@ -80,7 +80,7 @@ The questions and the measurements that answer them:
 
 ### Design Notes
 
-**Inputs:** the JSONL result records (format and checker defined in FEAT feat-3-spike-base), the three RESULTS.md reports and the environment files of the three hosts.
+**Inputs:** the JSONL result records (format and checker defined in FEAT feat-3-spike-base), the three RESULTS.md reports and the environment files of the four hosts (nxt, jsys0, jsys1, dgx2; dgx2 from FEAT feat-5-spike-dgx2).
 
 **Decision method (fixed before the results):** verdicts and margins are reported per host run, ratio, shard width, variant, library and D2 model. Each host run is its own deployment class (owner decision R6b, recorded in FEAT feat-3-spike-base). For every question and host run the comparison shows all variants and libraries side by side and gives one recommendation (for D6 a feasibility statement), weighing verdicts, margins and the non-performance criteria (REQ-003); no variant is pre-selected as representative of its language (owner decision R6a). D4 has no threshold of its own and is weighed on margins and qualitatively (S3). The owner then chooses the target host run, and the DECs follow the recommendation for that host run. Only the presentation (charts, depth of analysis) is refined after the results.
 
@@ -152,7 +152,7 @@ DEC 2c4a32c5 stays accepted with an `## Updates` entry (REQ-005). The storage-pr
 
 #### 2026-12-17 06:15:00.000+01:00 - Fifth host run `dgx2` (FEAT feat-5-spike-dgx2, Task 160.105)
 
-Amended by FEAT feat-5-spike-dgx2, Task 160.105, with the owner's approval of 2026-12-17 (Decisions Made of 2026-12-17 06:15), as part of the shared pull request of that feature. REQ-002 and ACC-002 name five host runs (`nxt`, `nxt-w8`, `jsys0`, `jsys1`, `dgx2`). Depends On gains FEAT feat-5-spike-dgx2 (the `dgx2` results and the regenerated RESULTS.md, its Task 190.130). Reason: the shared pull request changes RM 13 (`spike/perf/README.md`), so the completeness check of REQ-001 expands over `dgx2`; RM and this plan change together. No other part of this plan was changed. Coordination: FEAT feat-5-spike-dgx2 Task 160.105 says to inform the session of this feature first, so that this file is not edited in parallel. No session of this feature was running (the feature has not started, Task 100.100 is open), so there was nobody to coordinate with.
+Amended by FEAT feat-5-spike-dgx2, Task 160.105, with the owner's approval of 2026-12-17 (Decisions Made of 2026-12-17 06:15), as part of the shared pull request of that feature. REQ-002 and ACC-002 name five host runs (`nxt`, `nxt-w8`, `jsys0`, `jsys1`, `dgx2`). Depends On gains FEAT feat-5-spike-dgx2 (the `dgx2` results and the regenerated RESULTS.md, its Task 190.130). Reason: the shared pull request changes RM 13 (`spike/perf/README.md`), so the completeness check of REQ-001 expands over `dgx2`; RM and this plan change together. With a further owner approval of 2026-12-17, Design Notes "Inputs" name the environment files of the four hosts (nxt, jsys0, jsys1, dgx2; dgx2 from FEAT feat-5-spike-dgx2) instead of three. No other part of this plan was changed. Coordination: FEAT feat-5-spike-dgx2 Task 160.105 says to inform the session of this feature first, so that this file is not edited in parallel. No session of this feature was running (the feature has not started, Task 100.100 is open), so there was nobody to coordinate with.
 
 #### 2026-12-13 12:58:00.000+01:00 - Revised after second refinement review
 
