@@ -8,7 +8,7 @@ format (README 12.1) and the batch name stamp (README 12.1). Standard library on
 import datetime
 
 # README section 2: host_run -> host.
-HOST_OF_RUN = {"nxt": "nxt", "nxt-w8": "nxt", "jsys0": "jsys0", "jsys1": "jsys1"}
+HOST_OF_RUN = {"nxt": "nxt", "nxt-w8": "nxt", "jsys0": "jsys0", "jsys1": "jsys1", "dgx2": "dgx2"}
 # README 4.4: the seed of every dataset.
 SEED = 20261213
 

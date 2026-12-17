@@ -11,8 +11,10 @@
   "downloads": {
     "uv_url": "https://github.com/astral-sh/uv/releases/download/0.13.15/uv-x86_64-unknown-linux-gnu.tar.gz",
     "uv_sha256": "0bfe1e1319fcf977189b2cae1e39de6525f9412714a580b5c6d209d03e7dceab",
+    "uv_url_aarch64": "https://github.com/astral-sh/uv/releases/download/0.13.15/uv-aarch64-unknown-linux-gnu.tar.gz",
+    "uv_sha256_aarch64": "9c7ffc5ef480251577f6388ef1c09b5d717a61df5b23bdbd03ebf63ee9102767",
     "dotnet_install_url": "https://dot.net/v1/dotnet-install.sh",
-    "git_url": "https://mirrors.edge.kernel.org/pub/software/scm/git/git-2.53.0.tar.xz",
+    "git_url": "https://www.kernel.org/pub/software/scm/git/git-2.53.0.tar.xz",
     "git_sha256": "5818bd7d80b061bbbdfec8a433d609dc8818a05991f731ffc4a561e2ca18c653",
     "zlib_urls": [
       "https://github.com/madler/zlib/releases/download/v1.4/zlib-1.4.tar.gz",
@@ -36,7 +38,27 @@
       "hostname": "sys1",
       "data_dir": "/work/graphmgr-spike-data",
       "git": "system"
+    },
+    "dgx2": {
+      "hostname": "dgx2",
+      "data_dir": "~/graphmgr-spike-data",
+      "git": "build",
+      "ssh_via": "jsys0"
     }
   },
-  "overrides": {}
+  "overrides": {},
+  "compare_overrides": {
+    "dgx2": [
+      {
+        "item": "cpython_build",
+        "actual": "main Dec 11 2026 14:39:25",
+        "reason": "Same CPython 3.14.11 release of python-build-standalone, built separately for aarch64-unknown-linux-gnu (same compiler, Clang 23.1.3); only the build time stamp differs from the x86_64 build (main Dec 11 2026 14:43:08)."
+      },
+      {
+        "item": "cpython_ft_build",
+        "actual": "main Dec 11 2026 14:14:14",
+        "reason": "Same CPython 3.14.11t release of python-build-standalone, built separately for aarch64-unknown-linux-gnu (same compiler, Clang 23.1.3); only the build time stamp differs from the x86_64 build (main Dec 11 2026 14:40:22)."
+      }
+    ]
+  }
 }

@@ -4,13 +4,13 @@ created: '2026-12-13T21:33:24.111+01:00'
 id: f4c94fce-f68e-46e3-b7c6-896239a76ef0
 status: active
 type: tsk
-updated: '2026-12-13T21:48:05.270+01:00'
+updated: '2026-12-16T10:14:02.022+01:00'
 version: 1.0.0
 ---
 
-# Perf Spike Joint Run Schedule for FEAT feat-1-spike-cs and FEAT feat-2-spike-py
+# Perf Spike Joint Run Schedule for FEAT feat-1-spike-cs, FEAT feat-2-spike-py and FEAT feat-5-spike-dgx2
 
-<!-- Binding run schedule for the smoke, probe and full runs of FEAT feat-1-spike-cs (C#, issue #1) and FEAT feat-2-spike-py (Python, issue #2) on the hosts nxt, jsys0 and jsys1. Source: owner decisions 1 to 12 of 2026-12-13, recorded in the Decisions Made of both plans. The contract is spike/perf/README.md (RM): one benchmark per host (RM section 2), launcher and batch files (RM 9.3), prepared caches (RM 9.6), stop policy (RM 9.7), expected-record matrix (RM 13), quick runtime summaries (RM 15). This schedule adds no contract rule; where it and RM differ, RM wins. Rules R1 to R9 hold for every submission; steps S1 to S9 are the order of the runs. Both plans link here (FEAT feat-1-spike-cs Task 150.114, FEAT feat-2-spike-py Task 150.117) and require following it. -->
+<!-- Binding run schedule for the smoke, probe and full runs of FEAT feat-1-spike-cs (C#, issue #1) and FEAT feat-2-spike-py (Python, issue #2) on the hosts nxt, jsys0 and jsys1, and of both language spikes on the host dgx2 (FEAT feat-5-spike-dgx2, host run `dgx2`, reached from nxt through jsys0). Source: owner decisions 1 to 12 of 2026-12-13, recorded in the Decisions Made of both plans, and the owner decisions of 2026-12-16 (Q6 and D5) recorded in FEAT feat-5-spike-dgx2. The contract is spike/perf/README.md (RM): one benchmark per host (RM section 2), launcher and batch files (RM 9.3), prepared caches (RM 9.6), stop policy (RM 9.7), expected-record matrix (RM 13), quick runtime summaries (RM 15). This schedule adds no contract rule; where it and RM differ, RM wins. Rules R1 to R10 hold for every submission; steps S1 to S9 are the order of the runs on nxt, jsys0 and jsys1, steps S10 to S17 the order on dgx2. The plans link here (FEAT feat-1-spike-cs Task 150.114, FEAT feat-2-spike-py Task 150.117, FEAT feat-5-spike-dgx2 Task 120.135) and require following it. -->
 
 - [ ] R1: C# first on every host. On each host, the C# batches of FEAT feat-1-spike-cs run before the Python batches of FEAT feat-2-spike-py of the same host run. Smoke and probe runs (S1, S2) may interleave, but each submission still follows R2.
 - [ ] R2: One orchestrator submits the batches of a host one after another with `remote_run.py run --host-run <host-run> --batch <file> --commit <rev> --lock-wait 0`. The next batch of that host is submitted only after the previous one has finished and its results are fetched. Never leave several submissions waiting on the same per-host lock (`$GRAPHMGR_SPIKE_DATA/bench.lock`): `flock` is not FIFO, so the order of waiting submissions is undefined. A submission that does not get the lock is resubmitted later, not queued.
@@ -21,6 +21,7 @@ version: 1.0.0
 - [ ] R7: Prepared SQLite caches (RM 9.6) are deleted by hand, per dataset, between batches: `$GRAPHMGR_SPIKE_DATA/sqlite-cache/<lang>/<dataset>/` is removed after the last M6c or M6c-o configuration of that dataset and language has run in that host's runs (on nxt after `nxt-w8`, because `nxt` and `nxt-w8` share the caches). A `py-sqlite` or `cs-sqlite` batch is split so that the caches it builds fit the free disk of the host by the projection of S2 (jsys1 `/work` has about 77 GB free).
 - [ ] R8: Before the first full run on a host the pre-flight hash check runs (`--preflight auto`, RM 2). The machine load is recorded per job by the launcher; a host run that is disturbed (for example by another user's job on jsys0) is noted in the spike's RESULTS.md.
 - [ ] R9: Rerun rules are those of RM 9.7 and 12.1 only: a whole configuration and size is rerun in a new batch; only the newest batch counts.
+- [ ] R10: Exception to R2 for the four-host hash checks of FEAT feat-5-spike-dgx2 (owner decision D5 of 2026-12-16): each check is one `remote_run.py hashes --lock-wait 43200 --record <file>` submission (default host list: nxt, jsys0, jsys1 and dgx2; FEAT feat-5-spike-dgx2 Tasks 150.110 and 190.100). `hashes` waits on each host's lock in turn and so gets in between the batches running there; a `--lock-wait 0` submission of another spike that then gets exit 75 (lock busy) is resubmitted later, as R2 says. Only one such `hashes` submission runs at a time. A three-host record (`--hosts nxt jsys0 jsys1`, for example the final report of FEAT feat-2-spike-py) follows the same rule.
 - [ ] S1: Smoke runs at s10k, `--snapshot`: FEAT feat-1-spike-cs Tasks 150.100 and 150.110 (nxt, then jsys0 and jsys1), FEAT feat-2-spike-py Tasks 150.100 and 150.110. Each spike's smoke phase also runs its untimed `check-identity` command over all s10k and s100k datasets (owner decision 1).
 - [ ] S2: Probe runs, `--snapshot`: s100k and one s1m dataset per measurement group of R3, per spike (FEAT feat-1-spike-cs Task 150.111, FEAT feat-2-spike-py Task 150.112); they measure the prepared cache size and give the projected cache disk use per host.
 - [ ] S3: Quick summary (a) per spike (RM 15; FEAT feat-1-spike-cs Task 150.112, FEAT feat-2-spike-py Task 150.115): measured time per group (M1b and the rest) and per host against the RM 15 estimate, updated projection for both RM 15 tables, projected hours per batch and cache disk use. Both go to the owner before any full run; the owner approves the batch split and names the nxt windows.
@@ -30,10 +31,22 @@ version: 1.0.0
 - [ ] S7: nxt, last, in owner-named windows: C# `nxt`, C# `nxt-w8`, Python `nxt`, Python `nxt-w8` (FEAT feat-1-spike-cs Task 150.120, FEAT feat-2-spike-py Task 150.120).
 - [ ] S8: After the last M6c and M6c-o batches of a host: all prepared caches of that host deleted (R7).
 - [ ] S9: Before each spike's final report: `remote_run.py hashes --record ...` (cross-host hash check, RM 2), then the completeness self-check against RM 13 (FEAT feat-1-spike-cs Task 160.100, FEAT feat-2-spike-py Task 160.100).
+- [ ] S10: dgx2 (FEAT feat-5-spike-dgx2; own per-host lock, so its runs may overlap with runs on nxt, jsys0 and jsys1; every submission from nxt through jsys0 with `--poll 60` or `--no-wait` plus `fetch`). Before each dgx2 submission, `nvidia-smi` and the logged-in users are read with `remote_run.py exec --host dgx2 --no-lock --no-setup` and noted in the plan's Updates (dgx2 is dedicated to the spike; a GPU process or another user is reported to the owner before the submission).
+- [ ] S11: dgx2 datasets and pre-flight: the 24 datasets generated on dgx2 (FEAT feat-5-spike-dgx2 Task 150.100), the four-host hash check as one submission per R10 (Task 150.110), and the M0 trivial batch with `--preflight auto --lock-wait 0`, which writes the pre-flight marker on dgx2 (Task 150.115).
+- [ ] S12: C# smoke batch at s10k and C# probe batches on dgx2, `--snapshot` (R4; FEAT feat-5-spike-dgx2 Tasks 170.100 and 170.110), then C# quick summary (a) for `dgx2` to the owner (Task 170.120).
+- [ ] S13: C# full host run `dgx2` batch by batch per R2 and R3 (`cs-m1`, six `cs-m1b-*`, `cs-write`, `cs-query`, `cs-sqlite`; split only if summary (a) projects a batch above 12 h), with `--commit` on the feat-5 branch; the C# caches per dataset deleted after `cs-sqlite` (R7; FEAT feat-5-spike-dgx2 Task 170.130); then C# quick summary (b) (Task 170.140).
+- [ ] S14: Python on dgx2 only after FEAT feat-2-spike-py is merged into `dev` and after the C# host run `dgx2` (R1): smoke batch and probe batches with `--snapshot`, quick summary (a) to the owner (FEAT feat-5-spike-dgx2 Tasks 180.110 to 180.130).
+- [ ] S15: Python full host run `dgx2` batch by batch per R2 and R3 (`py-m1`, twelve `py-m1b-*`, `py-write`, `py-query`, `py-sqlite-r3`, `-r5`, `-r10`), the Python caches per dataset deleted after each `py-sqlite-*` batch (R7); then Python quick summary (b) (FEAT feat-5-spike-dgx2 Tasks 180.140 and 180.150).
+- [ ] S16: M7 on dgx2: `scripts/batches/m7-git.json` with `--host-run dgx2 --lock-wait 0 --poll 60` (FEAT feat-5-spike-dgx2 Task 185.100).
+- [ ] S17: Before the dgx2 reports: the four-host hash checks per R10, one submission per record (`results/csharp/hash-check-final-dgx2.json`, `results/python/hash-check-final-dgx2.json`; FEAT feat-5-spike-dgx2 Task 190.100), then the completeness checks against RM 13 for `dgx2` (Task 190.110).
 
 ## Recent Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-16 10:14:00.000+01:00 - dgx2 steps added (FEAT feat-5-spike-dgx2)
+
+Owner decisions of 2026-12-16 (FEAT feat-5-spike-dgx2, Q6 and D5): the schedule is binding for FEAT feat-5-spike-dgx2 as well. Title and comment name FEAT feat-5-spike-dgx2 and dgx2; new rule R10 (the four-host hash checks are one `hashes --record` submission each with a long `--lock-wait`, an explicit exception to R2); new steps S10 to S17 for dgx2 (pre-submission checks, datasets and pre-flight, C# then Python with summaries (a) and (b), M7, final hash checks and completeness). R1 to R9 and S1 to S9 are unchanged.
 
 ### 2026-12-13 21:33:00.000+01:00 - Created
 

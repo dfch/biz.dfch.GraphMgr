@@ -8,6 +8,10 @@ feat-3-spike-base, for comparison) and ``results/env/<host>.json``. A few facts 
 logs, which are not committed; they are constants below (``LOG_FACTS``) and the report names their source. The report
 gives measured facts and threshold verdicts, no recommendations (FEAT feat-4-spike-cmp).
 
+The host runs are those with C# records (in the order of ``common.HOST_OF_RUN``), the hosts are the hosts of those
+host runs, and only their env files are read (FEAT feat-5-spike-dgx2, REQ-009); a host's env file alone does not
+change the report. Virtual machines are the hosts whose env file shows a ``systemd_detect_virt`` other than ``none``.
+
     python3 spike/perf/dotnet/results_report.py            # write results/csharp/RESULTS.md
     python3 spike/perf/dotnet/results_report.py --check    # exit 1 if RESULTS.md is not up to date
 
@@ -28,14 +32,16 @@ HERE = Path(__file__).resolve().parent
 PERF = HERE.parent
 sys.path.insert(0, str(PERF / "scripts"))
 
-from make_results import group, load_json, ms, table
+from common import HOST_OF_RUN
+from make_results import count_word, group, load_json, ms, table, words
 
 RESULTS = PERF / "results"
 CSHARP = RESULTS / "csharp"
 OUT = CSHARP / "RESULTS.md"
 
-HOSTS = ["nxt", "jsys0", "jsys1"]
-HOST_RUNS = ["nxt", "nxt-w8", "jsys0", "jsys1"]
+# README 2: the host runs with C# records, in report order, and their hosts.
+HOST_RUNS = [hr for hr in HOST_OF_RUN if any((CSHARP / hr).glob("*.jsonl"))]
+HOSTS = list(dict.fromkeys(HOST_OF_RUN[hr] for hr in HOST_RUNS))
 SIZES = ["s10k", "s100k", "s1m", "s12m"]
 BIG = ["s1m", "s12m"]
 RATIOS = [3, 5, 10]
@@ -126,6 +132,16 @@ def factor(a: float | None, b: float | None) -> str:
     if a is None or b is None or b == 0:
         return "-"
     return f"{a / b:.2f}"
+
+
+def vm_hosts(envs: dict[str, dict[str, Any]]) -> list[str]:
+    """The hosts of the report that are virtual machines (``results/env/<host>.json``)."""
+    return [h for h in HOSTS if envs[h]["machine"]["virtualization"]["systemd_detect_virt"] != "none"]
+
+
+def runs_on(hosts: list[str]) -> list[str]:
+    """The host runs of the report on the given hosts."""
+    return [hr for hr in HOST_RUNS if HOST_OF_RUN[hr] in hosts]
 
 
 # -- inputs ------------------------------------------------------------------------------------------------------
@@ -361,7 +377,7 @@ def section_sources(res: Results, envs: dict[str, dict[str, Any]]) -> list[str]:
         rows,
         ["l"] * 10,
     )
-    pk = envs["nxt"]["nuget_packages"]["dotnet/packages.lock.json"]
+    pk = envs[HOSTS[0]]["nuget_packages"]["dotnet/packages.lock.json"]
     out += [
         "",
         (
@@ -382,7 +398,11 @@ def section_sources(res: Results, envs: dict[str, dict[str, Any]]) -> list[str]:
                 f"{envs[h]['machine']['mem_total_kib'] / 2**20:.0f} GiB, {envs[h]['machine']['libc']}"
                 for h in HOSTS
             )
-            + ". `nxt` and `nxt-w8` run on nxt (`nxt-w8`: `DOTNET_PROCESSOR_COUNT=8`, `DOTNET_GCNoAffinitize=1`)."
+            + (
+                ". `nxt` and `nxt-w8` run on nxt (`nxt-w8`: `DOTNET_PROCESSOR_COUNT=8`, `DOTNET_GCNoAffinitize=1`)."
+                if {"nxt", "nxt-w8"} <= set(HOST_RUNS)
+                else "."
+            )
         ),
         "",
     ]
@@ -487,7 +507,9 @@ def section_measurements(res: Results) -> list[str]:
             "README 9). Times: s = seconds, ms = milliseconds; latencies are the per-run percentiles of the "
             "operations of one run (README 12.2), then the median over the runs. GiB = 2^30 bytes, MiB = 2^20 bytes. "
             "Variants (README 12.3): `st` single-threaded, `par` parallel with `P` workers, workstation GC, `par-sgc` "
-            "parallel, server GC; `P` = 24 (`nxt`), 8 (`nxt-w8`), 120 (`jsys0`), 72 (`jsys1`)."
+            "parallel, server GC; `P` = "
+            + ", ".join(f"{'/'.join(sorted(res.params[f'{hr} threads par'], key=int))} (`{hr}`)" for hr in HOST_RUNS)
+            + "."
         ),
         "",
         "### 3.1 M1 load: `t1` (s), cache cold and warm",
@@ -1007,7 +1029,8 @@ def section_verdict_summary(vd: Verdicts) -> list[str]:
         "## 5. Verdict summary",
         "",
         (
-            "Counts over the cells of section 4 per size and shard width (4 host runs × 3 ratios = 12 cells each; T4 "
+            f"Counts over the cells of section 4 per size and shard width ({len(HOST_RUNS)} host runs × 3 ratios = "
+            f"{3 * len(HOST_RUNS)} cells each; T4 "
             "and T5 have one row for both widths, because width 3 stands for both). Worst = the highest value / limit "
             "of the column and size, with its value (T1 s, T2 GiB, T3 to T6 ms)."
         ),
@@ -1183,7 +1206,7 @@ def run_span(res: Results, hr: str) -> str:
     return f"{local(start)} to {local(last)}"
 
 
-def section_findings(res: Results, vd: Verdicts) -> list[str]:
+def section_findings(res: Results, vd: Verdicts, envs: dict[str, dict[str, Any]]) -> list[str]:
     out = [
         "## 6. Findings and anomalies",
         "",
@@ -1215,7 +1238,7 @@ def section_findings(res: Results, vd: Verdicts) -> list[str]:
 
     # 6.2 s12m scaling
     ent = {
-        s: res.med("jsys0", "M1", "st", "none", s, 5, 3, "entities", cache("warm")) for s in SIZES
+        s: res.med(HOST_RUNS[0], "M1", "st", "none", s, 5, 3, "entities", cache("warm")) for s in SIZES
     }  # the same on every host
     efac = (ent["s12m"] or 0) / (ent["s1m"] or 1)
     hours = job_hours(res)
@@ -1285,10 +1308,13 @@ def section_findings(res: Results, vd: Verdicts) -> list[str]:
             return "at most linearly"
         return "about linearly"
 
-    not_vm = [hr for hr in HOST_RUNS if hr != "jsys1"]
+    vms = vm_hosts(envs)
+    vm_runs = runs_on(vms)
+    not_vm = [hr for hr in HOST_RUNS if hr not in vm_runs]
     build = vals("M6 `sqlite-mem` `build`") + vals("M6 `sqlite-file` `build`")
     m6d_cold = vals("M6d `sqlite-mem` cold `t1`", not_vm) + vals("M6d `sqlite-file` cold `t1`", not_vm)
-    m6d_vm = vals("M6d `sqlite-mem` cold `t1`", ["jsys1"]) + vals("M6d `sqlite-file` cold `t1`", ["jsys1"])
+    m6d_vm = vals("M6d `sqlite-mem` cold `t1`", vm_runs) + vals("M6d `sqlite-file` cold `t1`", vm_runs)
+    m6d_text = f"{rng(m6d_cold)} times outside {words(vms)}, {rng(m6d_vm)} on {words(vms)}" if vms else rng(m6d_cold)
     m6c = vals("M6c cold 10 `t1`")
     m6co = vals("M6c-o cold 10 `t1`")
     hop2 = vals("M6 `sqlite-file` hop2 `query_p99`")
@@ -1303,11 +1329,16 @@ def section_findings(res: Results, vd: Verdicts) -> list[str]:
             + " times the projected time on the hosts that had a projection, and s12m holds "
             + rng(list(share.values()), lambda v: f"{100 * v:.0f}")
             + f" % of the batch on every host run. Building a SQLite database grows {growth(build)} (M6 `build` "
-            f"{rng(build)} times, M6d cold `t1` {rng(m6d_cold)} times outside jsys1, {rng(m6d_vm)} on jsys1), and "
+            f"{rng(build)} times, M6d cold `t1` {m6d_text}), and "
             "every M6d and M6w job builds one (M6w in its untimed setup), as does every `prep-cache` job. The M6c "
             f"reopen ({rng(m6c)} times) grows {growth(m6c)}, M6c-o ({rng(m6co)} times) {growth(m6co)}; the SQL "
-            f"2-hop query grows {growth(hop2)} ({rng(hop2)} times). On jsys1, the factors of the cold loads are low "
-            "because its s1m cold loads are already slow (section 6.4)."
+            f"2-hop query grows {growth(hop2)} ({rng(hop2)} times)."
+            + (
+                f" On {words(vms)}, the factors of the cold loads are low because its s1m cold loads are already slow "
+                "(section 6.4)."
+                if vms
+                else ""
+            )
         ),
         "",
     ]
@@ -1370,7 +1401,8 @@ def section_findings(res: Results, vd: Verdicts) -> list[str]:
         ),
         "",
         (
-            f"T1 including validation (sections 4.4 and 5; {per_size} cells per size: 4 host runs × 3 ratios × 2 "
+            f"T1 including validation (sections 4.4 and 5; {per_size} cells per size: {len(HOST_RUNS)} host runs × 3 "
+            "ratios × 2 "
             "widths) passes in every cell at s1m and s12m for "
             + (", ".join(vname(n) for n in clean) or "no variant and library")
             + ". "
@@ -1383,9 +1415,9 @@ def section_findings(res: Results, vd: Verdicts) -> list[str]:
         "",
     ]
 
-    # 6.4 cold cache on jsys1
+    # 6.4 cold cache on the virtual machines
     out += [
-        "### 6.4 Cold page cache on jsys1",
+        "### 6.4 Cold page cache" + (f" on {words(vms)}" if vms else ""),
         "",
         "Median cold / warm factor at ratio 5, width 3 (s1m and s12m):",
         "",
@@ -1410,7 +1442,7 @@ def section_findings(res: Results, vd: Verdicts) -> list[str]:
                 if a is not None and b:
                     cwf[(label, s)][hr] = a / b
             rows.append(row)
-    out += table(["Measurement", "Size"] + [f"`{hr}`" for hr in HOST_RUNS], rows, ["l", "l", "r", "r", "r", "r"])
+    out += table(["Measurement", "Size"] + [f"`{hr}`" for hr in HOST_RUNS], rows, ["l", "l"] + ["r"] * len(HOST_RUNS))
     m1c = {hr: res.med(hr, "M1", "st", "none", "s1m", 5, 3, "t1", cache("cold")) for hr in HOST_RUNS}
 
     def cw_vals(label: str, hrs: list[str]) -> list[float]:
@@ -1439,12 +1471,22 @@ def section_findings(res: Results, vd: Verdicts) -> list[str]:
         (
             "M1 `st` cold `t1` at s1m-r5-c3: "
             + ", ".join(f"`{hr}` {sec(m1c[hr])} s" for hr in HOST_RUNS if m1c[hr] is not None)
-            + ". jsys1 is a KVM virtual machine (`results/env/jsys1.json`: Exoscale, data directory on `/dev/vdb`, "
-            "ext4); after the eviction of the guest page cache its reads go to the virtual disk. On jsys1 the cold / "
-            f"warm factor of the M4 (h) hash sweep is {rng(cw_vals('M4 (h) `par` `hash_sweep`', ['jsys1']))} and "
-            f"that of M1 `st` {rng(cw_vals('M1 `st` `t1`', ['jsys1']))} (other host runs: "
-            f"{rng(cw_vals('M4 (h) `par` `hash_sweep`', not_vm))} and {rng(cw_vals('M1 `st` `t1`', not_vm))}). "
-            "The longest `cs-m1` batch was on `"
+            + "".join(
+                f". {h} is a {virt['systemd_detect_virt'].upper()} virtual machine (`results/env/{h}.json`: "
+                f"{virt['sys_vendor']}, data directory on `{dd['source']}`, {dd['fstype']}); after the eviction of the "
+                "guest page cache its reads go to the virtual disk"
+                for h in vms
+                for virt, dd in [(envs[h]["machine"]["virtualization"], envs[h]["machine"]["data_dir"])]
+            )
+            + (
+                f". On {words(vms)} the cold / warm factor of the M4 (h) hash sweep is "
+                f"{rng(cw_vals('M4 (h) `par` `hash_sweep`', vm_runs))} and that of M1 `st` "
+                f"{rng(cw_vals('M1 `st` `t1`', vm_runs))} (other host runs: "
+                f"{rng(cw_vals('M4 (h) `par` `hash_sweep`', not_vm))} and {rng(cw_vals('M1 `st` `t1`', not_vm))})"
+                if vms
+                else ""
+            )
+            + ". The longest `cs-m1` batch was on `"
             + longest_batch["cs-m1"]
             + "`, the longest `cs-sqlite` batch on `"
             + longest_batch["cs-sqlite"]
@@ -1551,7 +1593,7 @@ def section_findings(res: Results, vd: Verdicts) -> list[str]:
     out += table(
         ["Measurement", "Variant"] + [f"`{hr}`" for hr in HOST_RUNS] + ["Lowest limit"],
         rows,
-        ["l", "l", "r", "r", "r", "r", "r"],
+        ["l", "l"] + ["r"] * (len(HOST_RUNS) + 1),
     )
     top = max(res.jobs.values(), key=lambda j: j["peak_pss"])
     near = max(res.jobs.values(), key=lambda j: j["peak_pss"] / j["limit"])
@@ -1569,6 +1611,8 @@ def section_findings(res: Results, vd: Verdicts) -> list[str]:
     (_, b_lib, b_hr), b_max = max(((k, f) for k, f in sgc_ratio.items() if k[0] == "M1b"), key=lambda kf: kf[1])
     highest = max(groups.items(), key=lambda g: max(j["peak_pss"] for js in g[1].values() for j in js))[0]
     t2_fails = [c for (tid, _, _, _), cs in vd.cells.items() if tid == "T2" for c in cs if c[3] != "pass"]
+    most_host = max(HOSTS, key=lambda h: envs[h]["machine"]["cpu"]["logical_cpus"])
+    most_cpus = envs[most_host]["machine"]["cpu"]["logical_cpus"]
     out += [
         "",
         (
@@ -1577,7 +1621,8 @@ def section_findings(res: Results, vd: Verdicts) -> list[str]:
             f"GiB for that job. The highest peak / limit of any job is {near['peak_pss'] / near['limit']:.2f}, so no "
             "job came near a memory stop"
             + (", and T2 passes everywhere (section 4.5)" if not t2_fails else "")
-            + ". The plan's risk that `par-sgc` (one server-GC heap per logical CPU, 120 on jsys0) needs much more "
+            + f". The plan's risk that `par-sgc` (one server-GC heap per logical CPU, {most_cpus} on {most_host}) needs "
+            "much more "
             "memory than `par` stayed small: the `par-sgc` / `par` factor of the s12m peaks is at most "
             f"{m1_max:.2f} in M1 and at most {b_max:.2f} in M1b (`{b_hr}`, `{b_lib}`: "
             f"{gib(peak('M1b', 'par-sgc', b_lib, b_hr))} against {gib(peak('M1b', 'par', b_lib, b_hr))} GiB). "
@@ -1617,8 +1662,8 @@ def section_findings(res: Results, vd: Verdicts) -> list[str]:
         "### 6.8 Queries: in memory against SQL",
         "",
         (
-            "One cell per host run and ratio (width 3 stands for both widths, 12 cells per size). T4 (neighbours): "
-            + q_text("T4")
+            f"One cell per host run and ratio (width 3 stands for both widths, {3 * len(HOST_RUNS)} cells per size). "
+            "T4 (neighbours): " + q_text("T4")
         ),
         "",
         (
@@ -1629,7 +1674,7 @@ def section_findings(res: Results, vd: Verdicts) -> list[str]:
         ),
         "",
     ]
-    out += section_cache_anomaly(res)
+    out += section_cache_anomaly(res, vm_runs, vms)
     return out
 
 
@@ -1709,7 +1754,8 @@ def section_writes(res: Results, vd: Verdicts) -> list[str]:
         for s in BIG
         for w in ["2", "3"]
     ]
-    t3c_text = ", ".join(f"{vname(sv)} {s} width {w}: {n} of 12" for sv, s, w, n in t3c if n) or "no cell"
+    per_col = 3 * len(HOST_RUNS)
+    t3c_text = ", ".join(f"{vname(sv)} {s} width {w}: {n} of {per_col}" for sv, s, w, n in t3c if n) or "no cell"
     row_update = [
         statistics.median(v)
         for k, v in res.vals.items()
@@ -1747,7 +1793,7 @@ def section_writes(res: Results, vd: Verdicts) -> list[str]:
     return out
 
 
-def section_cache_anomaly(res: Results) -> list[str]:
+def section_cache_anomaly(res: Results, vm_runs: list[str], vms: list[str]) -> list[str]:
     """M6c at s12m: warm jobs slower than cold ones (review finding G1)."""
     out = [
         "### 6.9 Anomaly: M6c at s12m is slower warm than cold",
@@ -1809,7 +1855,8 @@ def section_cache_anomaly(res: Results) -> list[str]:
     co = [f for hr in HOST_RUNS for f, _ in factors[(hr, "M6c-o", "s12m")]]
     lowest = [min(factors[(hr, "M6c", "s12m")]) for hr in HOST_RUNS if factors[(hr, "M6c", "s12m")]]
     lowest_changes = sorted({int(cell.split(" ")[1]) for _, cell in lowest})
-    co_other = [f for hr in HOST_RUNS if hr != "jsys1" for f, _ in factors[(hr, "M6c-o", "s12m")]]
+    co_other = [f for hr in HOST_RUNS if hr not in vm_runs for f, _ in factors[(hr, "M6c-o", "s12m")]]
+    co_text = f"{rng(co)} ({rng(co_other)} outside {words(vms)}; " if vms else f"{rng(co)} ("
     out += [
         "",
         (
@@ -1838,7 +1885,7 @@ def section_cache_anomaly(res: Results) -> list[str]:
             "database file, and so would have to write those dirty pages back first, inside the timed region. "
             "Supporting evidence: M6c-o reads the same "
             "copied cache but never writes to it or commits; its cold / warm factors of `t1` at s12m are "
-            f"{rng(co)} ({rng(co_other)} outside jsys1; M6c down to {min(f for f, _ in lowest):.2f}), so warm is "
+            f"{co_text}M6c down to {min(f for f, _ in lowest):.2f}), so warm is "
             f"at most {100 * (1 / min(co) - 1):.0f} % slower than cold there."
         ),
         "",
@@ -1867,7 +1914,9 @@ def section_hash(final: dict[str, Any] | None, base: dict[str, Any]) -> list[str
         "",
         (
             "`remote_run.py hashes --record results/csharp/hash-check-final.json` recomputed the XXH3-64 of every "
-            "dataset file on each host under its per-host lock and compared the three hash files "
+            "dataset file on each host under its per-host lock and compared the "
+            + (f"{count_word(len(final['hosts']))} " if final else "")
+            + "hash files "
             "(`hash_check.py compare`). The check of FEAT feat-3-spike-base (`results/shared/hash-check-final.json`) "
             "is shown for comparison."
         ),
@@ -1907,7 +1956,7 @@ def section_hash(final: dict[str, Any] | None, base: dict[str, Any]) -> list[str
                 + ("byte-identical to" if same else "DIFFERENT from")
                 + " those of FEAT feat-3-spike-base (SHA-256 "
                 + (
-                    f"`{final['hash_files_sha256'][:16]}...` for all three"
+                    f"`{final['hash_files_sha256'][:16]}...` for all {count_word(len(final['hosts']))}"
                     if isinstance(final["hash_files_sha256"], str)
                     else json.dumps(final["hash_files_sha256"])
                 )
@@ -1918,18 +1967,29 @@ def section_hash(final: dict[str, Any] | None, base: dict[str, Any]) -> list[str
     return out
 
 
-def section_apis(res: Results) -> list[str]:
+def glibc_text(envs: dict[str, dict[str, Any]]) -> str:
+    """'2.43 (nxt, jsys1) and 2.35 (jsys0)': the glibc versions of the hosts, in report order."""
+    per: dict[str, list[str]] = defaultdict(list)
+    for h in HOSTS:
+        per[envs[h]["machine"]["libc"].removeprefix("glibc ")].append(h)
+    return words([f"{v} ({', '.join(hs)})" for v, hs in per.items()])
+
+
+def section_apis(res: Results, envs: dict[str, dict[str, Any]]) -> list[str]:
     jobs = {hr: sum(1 for j in res.jobs.values() if j["hr"] == hr and j["measurement"] == "M4c") for hr in HOST_RUNS}
     rows = [
-        [
-            hr,
-            str(jobs[hr]),
-            str(LOG_FACTS[hr]["jobs"]),
-            group(LOG_FACTS[hr]["buffer"]),
-            group(LOG_FACTS[hr]["matched"]),
-            group(LOG_FACTS[hr]["ignored"]),
-            str(LOG_FACTS[hr]["errors"]),
-        ]
+        [hr, str(jobs[hr])]
+        + (
+            [
+                str(LOG_FACTS[hr]["jobs"]),
+                group(LOG_FACTS[hr]["buffer"]),
+                group(LOG_FACTS[hr]["matched"]),
+                group(LOG_FACTS[hr]["ignored"]),
+                str(LOG_FACTS[hr]["errors"]),
+            ]
+            if hr in LOG_FACTS
+            else ["-"] * 5
+        )
         for hr in HOST_RUNS
     ]
     out = [
@@ -1939,8 +1999,8 @@ def section_apis(res: Results) -> list[str]:
             "**`stat`:** M4 part (s), `prep-cache`, M6c and M6c-o read `st_size` and the exact `st_mtime_ns` through "
             "P/Invoke (`DllImport`, no unsafe code) of the glibc symbol `stat` on x86_64 Linux (`Posix.cs`). It fills "
             "the x86_64 `struct stat` (144 bytes; `st_size` at offset 48, `st_mtim` at offset 88) and gives "
-            "`st_mtime_ns = tv_sec * 1e9 + tv_nsec`. The symbol exists since glibc 2.33; the hosts have glibc 2.43 "
-            "(nxt, jsys1) and 2.35 (jsys0). The syscall is `newfstatat`, the same as Python's `os.stat` (strace, plan "
+            "`st_mtime_ns = tv_sec * 1e9 + tv_nsec`. The symbol exists since glibc 2.33; the hosts have glibc "
+            f"{glibc_text(envs)}. The syscall is `newfstatat`, the same as Python's `os.stat` (strace, plan "
             "Phase 130). `File.GetLastWriteTimeUtc` (100 ns resolution) is not used for the measured sweeps; the M4 "
             "job checks untimed that `stat` agrees with `FileInfo`."
         ),
@@ -2002,17 +2062,25 @@ def section_limits(res: Results, envs: dict[str, dict[str, Any]]) -> list[str]:
             "`warm` only. The cold values are extra records outside the matrix (`check_matrix.py` lists them as "
             "information); this report uses the warm values."
         ),
-        (
-            "- `nxt` ran partly during the day under the owner's own load, by owner decision 4 of 2026-12-14 "
-            "(overriding the "
-            "night-window rules of TSK f4c94fce-f68e-46e3-b7c6-896239a76ef0), in parallel with the jsys runs (from "
-            f"{run_span(res, 'nxt')} local time); `nxt-w8` ran from {run_span(res, 'nxt-w8')}. The launcher records "
-            "the load before each job (`params.machine_load`, section 2); "
-            "there is no other control of background load. nxt is the owner's workstation and jsys0 has other users."
+        *(
+            [
+                (
+                    "- `nxt` ran partly during the day under the owner's own load, by owner decision 4 of 2026-12-14 "
+                    "(overriding the "
+                    "night-window rules of TSK f4c94fce-f68e-46e3-b7c6-896239a76ef0), in parallel with the jsys runs (from "
+                    f"{run_span(res, 'nxt')} local time); `nxt-w8` ran from {run_span(res, 'nxt-w8')}. The launcher "
+                    "records the load before each job (`params.machine_load`, section 2); "
+                    "there is no other control of background load. nxt is the owner's workstation and jsys0 has other "
+                    "users."
+                )
+            ]
+            if {"nxt", "nxt-w8", "jsys0"} <= set(HOST_RUNS)
+            else []
         ),
-        (
-            "- jsys1 is a virtual machine: its cold-cache numbers include the virtual disk, and the hypervisor's page "
+        *(
+            f"- {h} is a virtual machine: its cold-cache numbers include the virtual disk, and the hypervisor's page "
             "cache cannot be evicted from inside the VM (section 6.4)."
+            for h in vm_hosts(envs)
         ),
         (
             "- The hybrid values (b) of T1 to T5 are sums (T4, T5: minimum) of separately measured parts, not a "
@@ -2055,7 +2123,7 @@ def section_limits(res: Results, envs: dict[str, dict[str, Any]]) -> list[str]:
         )
         + " (under `spike/perf/results/csharp/`).",
         "- Hash checks: `results/csharp/hash-check-final.json`, `results/shared/hash-check-final.json`.",
-        "- Environments: `spike/perf/results/env/{nxt,jsys0,jsys1}.json`.",
+        f"- Environments: `spike/perf/results/env/{{{','.join(HOSTS)}}}.json`.",
         "- Generated by `spike/perf/dotnet/results_report.py`.",
         "",
     ]
@@ -2107,9 +2175,9 @@ def render() -> str:
     lines += section_measurements(res)
     lines += verdicts
     lines += section_verdict_summary(vd)
-    lines += section_findings(res, vd)
+    lines += section_findings(res, vd, envs)
     lines += section_hash(final, base)
-    lines += section_apis(res)
+    lines += section_apis(res, envs)
     lines += section_limits(res, envs)
     return "\n".join(lines).rstrip("\n") + "\n"
 

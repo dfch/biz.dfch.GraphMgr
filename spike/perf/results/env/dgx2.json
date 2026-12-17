@@ -1,0 +1,372 @@
+{
+  "host": "dgx2",
+  "hostname": "dgx2",
+  "captured_at": "2026-12-16T16:20:32+00:00",
+  "version_check": "pass",
+  "overrides": [],
+  "compare_overrides": [
+    {
+      "item": "cpython_build",
+      "actual": "main Dec 11 2026 14:39:25",
+      "reason": "Same CPython 3.14.11 release of python-build-standalone, built separately for aarch64-unknown-linux-gnu (same compiler, Clang 23.1.3); only the build time stamp differs from the x86_64 build (main Dec 11 2026 14:43:08)."
+    },
+    {
+      "item": "cpython_ft_build",
+      "actual": "main Dec 11 2026 14:14:14",
+      "reason": "Same CPython 3.14.11t release of python-build-standalone, built separately for aarch64-unknown-linux-gnu (same compiler, Clang 23.1.3); only the build time stamp differs from the x86_64 build (main Dec 11 2026 14:40:22)."
+    }
+  ],
+  "pins": {
+    "dotnet_sdk": "10.0.405",
+    "dotnet_runtime": "10.0.16",
+    "uv": "0.13.15",
+    "cpython": "3.14.11",
+    "cpython_ft": "3.14.11t",
+    "git": "2.53.0"
+  },
+  "machine": {
+    "arch": "aarch64",
+    "page_size_bytes": 4096,
+    "cpu": {
+      "model": "Cortex-A725 + Cortex-X925",
+      "logical_cpus": 20,
+      "sockets": "1",
+      "cores_per_socket": "20",
+      "threads_per_core": "1",
+      "numa_nodes": "1",
+      "hypervisor_flag": false,
+      "core_types": [
+        {
+          "model": "Cortex-A725",
+          "part": "0xd87",
+          "cpus": "0-4,10-14",
+          "count": 10,
+          "min_khz": 338000,
+          "max_khz": 2808000
+        },
+        {
+          "model": "Cortex-X925",
+          "part": "0xd85",
+          "cpus": "5-9,15-19",
+          "count": 10,
+          "min_khz": 1378000,
+          "max_khz": 3900000
+        }
+      ]
+    },
+    "mem_total_kib": 127533200,
+    "kernel": "7.0.0-1027-nvidia",
+    "os": "Ubuntu 24.04.5 LTS",
+    "libc": "glibc 2.39",
+    "virtualization": {
+      "systemd_detect_virt": "none",
+      "sys_vendor": "Dell  Inc.",
+      "product_name": "Dell Pro Max with GB10 FCM1253"
+    },
+    "data_dir": {
+      "path": "/home/user/graphmgr-spike-data",
+      "target": "/",
+      "source": "/dev/nvme0n1p3",
+      "fstype": "ext4",
+      "options": "rw,relatime,errors=remount-ro",
+      "total_bytes": 992509063168,
+      "free_bytes": 898213855232
+    }
+  },
+  "tools": {
+    "dotnet": {
+      "path": "/home/user/.dotnet/dotnet",
+      "sdk": "10.0.405",
+      "sdks": [
+        "10.0.405 [/home/user/.dotnet/sdk]"
+      ],
+      "runtimes": [
+        "Microsoft.AspNetCore.App 10.0.16 [/home/user/.dotnet/shared/Microsoft.AspNetCore.App]",
+        "Microsoft.NETCore.App 10.0.16 [/home/user/.dotnet/shared/Microsoft.NETCore.App]"
+      ]
+    },
+    "uv": {
+      "path": "/home/user/.graphmgr-spike/uv/0.13.15/uv",
+      "version": "0.13.15"
+    },
+    "git": {
+      "path": "/home/user/.graphmgr-spike/git/2.53.0/bin/git",
+      "version": "2.53.0",
+      "build_options": [
+        "git version 2.53.0",
+        "cpu: aarch64",
+        "no commit associated with this build",
+        "sizeof-long: 8",
+        "sizeof-size_t: 8",
+        "shell-path: /bin/sh",
+        "rust: disabled",
+        "zlib: 1.4",
+        "SHA-1: SHA1_DC",
+        "SHA-256: SHA256_BLK",
+        "default-ref-format: files",
+        "default-hash: sha1"
+      ]
+    },
+    "cpython": {
+      "executable": "/home/user/graphmgr-spike-data/venv/cpython-3.14.11/bin/python",
+      "version": "3.14.11",
+      "build": "main Dec 11 2026 14:39:25",
+      "compiler": "Clang 23.1.3 ",
+      "free_threaded": false,
+      "gil_enabled": true,
+      "sqlite_version": "3.55.0",
+      "imported": [
+        "orjson",
+        "xxhash",
+        "jsonschema",
+        "fastjsonschema",
+        "jsonschema_rs",
+        "watchdog.observers",
+        "inotify_simple"
+      ],
+      "packages": {
+        "fastjsonschema": "2.22.3",
+        "xxhash": "4.1.0",
+        "jsonschema-specifications": "2025.9.1",
+        "orjson": "3.13.0",
+        "attrs": "26.1.0",
+        "jsonschema-rs": "0.66.0",
+        "jsonschema": "4.26.0",
+        "rpds-py": "2026.9.1",
+        "inotify-simple": "2.0.1",
+        "watchdog": "7.1.1",
+        "referencing": "0.37.0"
+      }
+    },
+    "cpython_ft": {
+      "executable": "/home/user/graphmgr-spike-data/venv/cpython-3.14.11t/bin/python",
+      "version": "3.14.11",
+      "build": "main Dec 11 2026 14:14:14",
+      "compiler": "Clang 23.1.3 ",
+      "free_threaded": true,
+      "gil_enabled": false,
+      "sqlite_version": "3.55.0",
+      "imported": [
+        "xxhash",
+        "jsonschema",
+        "fastjsonschema",
+        "jsonschema_rs",
+        "watchdog.observers",
+        "inotify_simple"
+      ],
+      "packages": {
+        "fastjsonschema": "2.22.3",
+        "xxhash": "4.1.0",
+        "jsonschema-specifications": "2025.9.1",
+        "attrs": "26.1.0",
+        "jsonschema-rs": "0.66.0",
+        "jsonschema": "4.26.0",
+        "rpds-py": "2026.9.1",
+        "inotify-simple": "2.0.1",
+        "watchdog": "7.1.1",
+        "referencing": "0.37.0"
+      }
+    }
+  },
+  "dotnet_bench_env": {
+    "runtime_version": "10.0.16",
+    "framework_description": ".NET 10.0.16",
+    "runtime_identifier": "linux-arm64",
+    "processor_count": 20,
+    "server_gc": false,
+    "gc_latency_mode": "Interactive",
+    "gc_concurrent": null,
+    "tiered_compilation": null,
+    "tiered_pgo": null,
+    "sqlite_version": "3.54.0",
+    "xxh3_64_selftest": "5295d346e3dfd1f7",
+    "assemblies": {
+      "System.IO.Hashing": "10.0.16+70751fcf866e05a69b085a8d9e233b5da81aef80",
+      "Microsoft.Data.Sqlite": "10.0.16",
+      "SQLitePCLRaw.core": "2.1.14",
+      "JsonSchema.Net": "9.7.2+9eb24816d575e2af45d28185eafa836d91667eb2",
+      "NJsonSchema": "11.6.2+a2e3af5f9c9a6bf9a03719b23a6c820d6dcc229f"
+    }
+  },
+  "nuget_packages": {
+    "generator/packages.lock.json": {},
+    "dotnet/packages.lock.json": {
+      "Humanizer.Core": "3.0.10",
+      "Json.More.Net": "3.1.1",
+      "JsonPointer.Net": "7.1.1",
+      "JsonSchema.Net": "9.7.2",
+      "Microsoft.Data.Sqlite": "10.0.16",
+      "Microsoft.Data.Sqlite.Core": "10.0.16",
+      "NJsonSchema": "11.6.2",
+      "NJsonSchema.Annotations": "11.6.2",
+      "Namotion.Reflection": "3.5.0",
+      "Newtonsoft.Json": "13.0.3",
+      "SQLitePCLRaw.bundle_e_sqlite3": "2.1.14",
+      "SQLitePCLRaw.core": "2.1.14",
+      "SQLitePCLRaw.lib.e_sqlite3": "2.1.14",
+      "SQLitePCLRaw.provider.e_sqlite3": "2.1.14",
+      "System.IO.Hashing": "10.0.16"
+    }
+  },
+  "lock_files_sha256": {
+    "generator/packages.lock.json": "a29c6aa8cfb81874ff8bb78dc369d7416f28c9b8cc47e99592bfc019b20c41eb",
+    "dotnet/packages.lock.json": "baa220bcc400aebe4a175b670312d6e3631641ab358af59d545dde2a42b8d52b",
+    "python/uv.lock": "60850be0decc8580bb441ea59bcf12d7c589757e10d393850ac382bc08bedb4f"
+  },
+  "sqlite_versions": {
+    "csharp_microsoft_data_sqlite": "3.54.0",
+    "python_sqlite3_cpython": "3.55.0",
+    "python_sqlite3_cpython_ft": "3.55.0"
+  },
+  "checks": [
+    {
+      "item": "hostname",
+      "expected": "dgx2",
+      "actual": "dgx2",
+      "ok": true,
+      "override": false
+    },
+    {
+      "item": "data_dir",
+      "expected": "/home/user/graphmgr-spike-data",
+      "actual": "/home/user/graphmgr-spike-data",
+      "ok": true,
+      "override": false
+    },
+    {
+      "item": "dotnet_path",
+      "expected": "/home/user/.dotnet/dotnet",
+      "actual": "/home/user/.dotnet/dotnet",
+      "ok": true,
+      "override": false
+    },
+    {
+      "item": "dotnet_sdk",
+      "expected": "10.0.405",
+      "actual": "10.0.405",
+      "ok": true,
+      "override": false
+    },
+    {
+      "item": "dotnet_runtime",
+      "expected": "10.0.16",
+      "actual": "10.0.16",
+      "ok": true,
+      "override": false
+    },
+    {
+      "item": "uv",
+      "expected": "0.13.15",
+      "actual": "0.13.15",
+      "ok": true,
+      "override": false
+    },
+    {
+      "item": "git",
+      "expected": "2.53.0",
+      "actual": "2.53.0",
+      "ok": true,
+      "override": false
+    },
+    {
+      "item": "cpython",
+      "expected": "3.14.11",
+      "actual": "3.14.11",
+      "ok": true,
+      "override": false
+    },
+    {
+      "item": "cpython_ft",
+      "expected": "3.14.11t",
+      "actual": "3.14.11t",
+      "ok": true,
+      "override": false
+    },
+    {
+      "item": "cpython_ft_gil_disabled_after_imports",
+      "expected": false,
+      "actual": false,
+      "ok": true,
+      "override": false
+    },
+    {
+      "item": "cpython_packages",
+      "expected": {
+        "attrs": "26.1.0",
+        "fastjsonschema": "2.22.3",
+        "inotify-simple": "2.0.1",
+        "jsonschema": "4.26.0",
+        "jsonschema-rs": "0.66.0",
+        "jsonschema-specifications": "2025.9.1",
+        "orjson": "3.13.0",
+        "referencing": "0.37.0",
+        "rpds-py": "2026.9.1",
+        "watchdog": "7.1.1",
+        "xxhash": "4.1.0"
+      },
+      "actual": {
+        "attrs": "26.1.0",
+        "fastjsonschema": "2.22.3",
+        "inotify-simple": "2.0.1",
+        "jsonschema": "4.26.0",
+        "jsonschema-rs": "0.66.0",
+        "jsonschema-specifications": "2025.9.1",
+        "orjson": "3.13.0",
+        "referencing": "0.37.0",
+        "rpds-py": "2026.9.1",
+        "watchdog": "7.1.1",
+        "xxhash": "4.1.0"
+      },
+      "ok": true,
+      "override": false
+    },
+    {
+      "item": "cpython_ft_packages",
+      "expected": {
+        "attrs": "26.1.0",
+        "fastjsonschema": "2.22.3",
+        "inotify-simple": "2.0.1",
+        "jsonschema": "4.26.0",
+        "jsonschema-rs": "0.66.0",
+        "jsonschema-specifications": "2025.9.1",
+        "referencing": "0.37.0",
+        "rpds-py": "2026.9.1",
+        "watchdog": "7.1.1",
+        "xxhash": "4.1.0"
+      },
+      "actual": {
+        "attrs": "26.1.0",
+        "fastjsonschema": "2.22.3",
+        "inotify-simple": "2.0.1",
+        "jsonschema": "4.26.0",
+        "jsonschema-rs": "0.66.0",
+        "jsonschema-specifications": "2025.9.1",
+        "referencing": "0.37.0",
+        "rpds-py": "2026.9.1",
+        "watchdog": "7.1.1",
+        "xxhash": "4.1.0"
+      },
+      "ok": true,
+      "override": false
+    },
+    {
+      "item": "nuget_runtime_assemblies",
+      "expected": {
+        "System.IO.Hashing": "10.0.16",
+        "Microsoft.Data.Sqlite": "10.0.16",
+        "JsonSchema.Net": "9.7.2",
+        "NJsonSchema": "11.6.2",
+        "SQLitePCLRaw.core": "2.1.14"
+      },
+      "actual": {
+        "System.IO.Hashing": "10.0.16",
+        "Microsoft.Data.Sqlite": "10.0.16",
+        "SQLitePCLRaw.core": "2.1.14",
+        "JsonSchema.Net": "9.7.2",
+        "NJsonSchema": "11.6.2"
+      },
+      "ok": true,
+      "override": false
+    }
+  ]
+}

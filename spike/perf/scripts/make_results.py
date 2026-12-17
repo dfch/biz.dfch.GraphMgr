@@ -3,9 +3,15 @@ REQ-012, README sections 9, 12, 13, 14).
 
 Inputs (all committed): ``results/shared/datasets.json`` (datasets and the Phase 140 hash check),
 ``results/shared/hash-check-final.json`` (the hash check before the final report, REQ-017),
-``results/env/<host>.json`` and the M7 records ``results/shared/<host-run>/*.jsonl`` (README 12.1: the newest batch
-wins per configuration and size, so a partial rerun never mixes batches). Every number in the report comes from these files; the report gives no recommendations (FEAT
-feat-4-spike-cmp).
+``results/env/<host>.json``, the M7 records ``results/shared/<host-run>/*.jsonl`` (README 12.1: the newest batch
+wins per configuration and size, so a partial rerun never mixes batches) and ``results/shared/report-notes.json`` (prose
+that no result file can compute, per host run). Every number in the report comes from these files; the report gives no
+recommendations (FEAT feat-4-spike-cmp).
+
+The report is data-driven (FEAT feat-5-spike-dgx2, REQ-009): its host runs are those with M7 records (in the order of
+``common.HOST_OF_RUN``; M0 records do not count), its hosts are the hosts of those host runs, and only their env files
+are read. A host's env file, hash file or ``datasets.json`` entry alone does not change the report. A
+``report-notes.json`` entry is emitted, in file order, when all its host runs are in the report.
 
     python3 spike/perf/scripts/make_results.py            # write results/shared/RESULTS.md
     python3 spike/perf/scripts/make_results.py --check    # exit 1 if RESULTS.md is not up to date
@@ -22,13 +28,17 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
+from common import HOST_OF_RUN
+
 PERF = Path(__file__).resolve().parent.parent
 RESULTS = PERF / "results"
 SHARED = RESULTS / "shared"
 OUT = SHARED / "RESULTS.md"
+NOTES = SHARED / "report-notes.json"
 
-HOSTS = ["nxt", "jsys0", "jsys1"]
-HOST_RUNS = ["nxt", "nxt-w8", "jsys0", "jsys1"]
+# Every host run in report order (README section 2); a report covers those with M7 records.
+ALL_HOST_RUNS = list(HOST_OF_RUN)
+NUMBER_WORDS = {1: "one", 2: "two", 3: "three", 4: "four", 5: "five", 6: "six"}
 RATIOS = [3, 5, 10]
 CHANGES = [1, 100, 10000]
 # M7 configurations of the README section 13 matrix: (size, shard_chars).
@@ -77,6 +87,16 @@ def spread(values: list[float], fmt: Any) -> str:
     return f"{fmt(min(values))} / {fmt(statistics.median(values))} / {fmt(max(values))}"
 
 
+def words(items: list[str]) -> str:
+    """'a', 'a and b', 'a, b and c'."""
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def count_word(n: int) -> str:
+    """Small counts as words ('three'), larger ones as digits."""
+    return NUMBER_WORDS.get(n, str(n))
+
+
 def table(header: list[str], rows: list[list[str]], align: list[str] | None = None) -> list[str]:
     """A Markdown table; align holds 'l' or 'r' per column (default: first column left, others right)."""
     align = align or ["l"] + ["r"] * (len(header) - 1)
@@ -99,7 +119,7 @@ class M7:
         self.cells: dict[Cell, dict[str, Any]] = {}
         self.batch: dict[Cell, str] = {}
         self.files: dict[str, list[str]] = defaultdict(list)
-        for hr in HOST_RUNS:
+        for hr in ALL_HOST_RUNS:
             # (size, ratio, shard_chars) -> (batch file name, its M7 records of that configuration and size)
             newest: dict[tuple[str, int, int], tuple[str, list[dict[str, Any]]]] = {}
             for path in sorted((SHARED / hr).glob("*.jsonl")):  # batch names sort by start time
@@ -125,6 +145,16 @@ class M7:
                     )
                     self.cells[key] = rec
                     self.batch[key] = name
+
+    @property
+    def host_runs(self) -> list[str]:
+        """The host runs with M7 records, in report order."""
+        return [hr for hr in ALL_HOST_RUNS if self.files.get(hr)]
+
+    @property
+    def hosts(self) -> list[str]:
+        """The hosts of those host runs, in report order."""
+        return list(dict.fromkeys(HOST_OF_RUN[hr] for hr in self.host_runs))
 
     def records(self, hr: str) -> list[dict[str, Any]]:
         """All counted records of a host run."""
@@ -157,24 +187,24 @@ class M7:
 # -- sections ----------------------------------------------------------------------------------------------------
 
 
-def section_datasets(ds: dict[str, Any]) -> list[str]:
-    """Datasets: files, bytes and lines per dataset and host (datasets.json)."""
+def section_datasets(ds: dict[str, Any], hosts: list[str]) -> list[str]:
+    """Datasets: files, bytes and lines per dataset and host of the report (datasets.json)."""
     out = [
         "## 1. Datasets",
         "",
         (
             "Source: `datasets.json` (Task 140.110; stats read from disk on every host, equal to `manifest.json`). "
-            "A value that is the same on nxt, jsys0 and jsys1 is shown once; otherwise per host. Bytes are apparent "
+            f"A value that is the same on {words(hosts)} is shown once; otherwise per host. Bytes are apparent "
             "file bytes. Digest: XXH3-64 over the sorted lines `<dataset>/<path> <xxh3-64>` of the host's hash file."
         ),
         "",
     ]
 
     def per_host(entry: dict[str, Any], key: str, fmt: Any) -> str:
-        vals = [entry["hosts"][h][key] for h in HOSTS]
+        vals = [entry["hosts"][h][key] for h in hosts]
         if all(v == vals[0] for v in vals):
             return fmt(vals[0])
-        return ", ".join(f"{h} {fmt(v)}" for h, v in zip(HOSTS, vals, strict=True))
+        return ", ".join(f"{h} {fmt(v)}" for h, v in zip(hosts, vals, strict=True))
 
     rows = []
     for name, entry in ds["datasets"].items():
@@ -208,7 +238,7 @@ def section_datasets(ds: dict[str, Any]) -> list[str]:
     )
     out += ["", "Totals per host:", ""]
     rows = []
-    for h in HOSTS:
+    for h in hosts:
         t = ds["totals"][h]
         rows.append(
             [
@@ -228,11 +258,11 @@ def section_datasets(ds: dict[str, Any]) -> list[str]:
             continue
         rows.append(
             [f"`{name}`"]
-            + [f"{entry['hosts'][h]['gen_wall_s']:.1f}" for h in HOSTS]
-            + [f"{entry['hosts'][h]['gen_peak_rss_bytes'] / 2**30:.2f}" for h in HOSTS]
+            + [f"{entry['hosts'][h]['gen_wall_s']:.1f}" for h in hosts]
+            + [f"{entry['hosts'][h]['gen_peak_rss_bytes'] / 2**30:.2f}" for h in hosts]
         )
     out += table(
-        ["Dataset"] + [f"Wall s {h}" for h in HOSTS] + [f"Peak RSS GiB {h}" for h in HOSTS],
+        ["Dataset"] + [f"Wall s {h}" for h in hosts] + [f"Peak RSS GiB {h}" for h in hosts],
         rows,
     )
     out += [
@@ -251,11 +281,19 @@ def git_build(env: dict[str, Any], key: str) -> str:
     return "n/a"
 
 
+def overrides_text(e: dict[str, Any]) -> str:
+    """The ``overrides`` of an env file and, where it has the key, its compare-only ``compare_overrides``."""
+    parts = [json.dumps(o) for o in e["overrides"]]
+    parts += [f"compare-only {json.dumps(o)}" for o in e.get("compare_overrides", [])]
+    return ", ".join(parts) or "none"
+
+
 def section_env(envs: dict[str, dict[str, Any]], m7: M7) -> list[str]:
     """Environments per host (env/<host>.json) and the M7 git configuration per host run (records)."""
+    hosts = m7.hosts
 
     def row(label: str, fn: Any) -> list[str]:
-        return [label] + [str(fn(envs[h])) for h in HOSTS]
+        return [label] + [str(fn(envs[h])) for h in hosts]
 
     def mach(e: dict[str, Any]) -> dict[str, Any]:
         return e["machine"]
@@ -302,7 +340,7 @@ def section_env(envs: dict[str, dict[str, Any]], m7: M7) -> list[str]:
             lambda e: f"{dd(e)['total_bytes'] / 1e9:.0f} GB / {dd(e)['free_bytes'] / 1e9:.0f} GB",
         ),
         row("Version check", lambda e: e["version_check"]),
-        row("Overrides", lambda e: ", ".join(json.dumps(o) for o in e["overrides"]) or "none"),
+        row("Overrides", overrides_text),
         row(
             ".NET SDK / runtime",
             lambda e: f"{e['tools']['dotnet']['sdk']} / {e['dotnet_bench_env']['runtime_version']}",
@@ -347,14 +385,14 @@ def section_env(envs: dict[str, dict[str, Any]], m7: M7) -> list[str]:
         ),
         "",
     ]
-    out += table(["Item"] + HOSTS, rows, ["l"] * (len(HOSTS) + 1))
+    out += table(["Item"] + hosts, rows, ["l"] * (len(hosts) + 1))
     out += [
         "",
         "M7 git settings per host run, read from the records (`params.threads`, `params.runtime`):",
         "",
     ]
     rows = []
-    for hr in HOST_RUNS:
+    for hr in m7.host_runs:
         recs = m7.records(hr)
         versions = sorted({r["params"]["runtime"]["git_version"] for r in recs})
         configs = sorted({json.dumps(r["params"]["runtime"]["git_config"], sort_keys=True) for r in recs})
@@ -414,7 +452,8 @@ def section_hash(ds: dict[str, Any], final: dict[str, Any]) -> list[str]:
         "",
         (
             "`remote_run.py hashes` recomputes the XXH3-64 of every dataset file on each host under its per-host lock "
-            "and compares the three hash files (`hash_check.py compare`). Sources: `datasets.json` (`hash_check`) and "
+            f"and compares the {count_word(len(final['hosts']))} hash files (`hash_check.py compare`). Sources: "
+            "`datasets.json` (`hash_check`) and "
             "`hash-check-final.json`."
         ),
         "",
@@ -429,7 +468,7 @@ def section_hash(ds: dict[str, Any], final: dict[str, Any]) -> list[str]:
         (
             f"Phase 160 compute times: {', '.join(f'{h} {s} s' for h, s in final['compute_s'].items())}. The rewritten "
             f"`hashes/<host>.json` files are byte-identical to the committed ones of Phase 140 "
-            f"(SHA-256 `{final['hash_files_sha256'][:16]}...` for all three)."
+            f"(SHA-256 `{final['hash_files_sha256'][:16]}...` for all {count_word(len(final['hosts']))})."
         ),
         "",
     ]
@@ -451,7 +490,7 @@ def section_m7(m7: M7) -> list[str]:
         "",
     ]
     rows = []
-    for hr in HOST_RUNS:
+    for hr in m7.host_runs:
         for size, chars in M7_CONFIGS:
             for ratio in RATIOS:
                 v = m7.values
@@ -491,7 +530,7 @@ def section_m7(m7: M7) -> list[str]:
         ),
         "",
     ]
-    for hr in HOST_RUNS:
+    for hr in m7.host_runs:
         out += [f"#### Host run `{hr}`", ""]
         rows = []
         for size, chars in M7_CONFIGS:
@@ -518,7 +557,7 @@ def section_m7(m7: M7) -> list[str]:
         out.append("")
     out += ["### 4.3 `git gc` at s1m (after the 10 000-change commit)", ""]
     rows = []
-    for hr in HOST_RUNS:
+    for hr in m7.host_runs:
         for chars in [2, 3]:
             for ratio in RATIOS:
                 rows.append(
@@ -569,7 +608,7 @@ def section_t7(m7: M7) -> tuple[list[str], dict[str, int]]:
     ]
     counts: dict[str, int] = defaultdict(int)
     rows = []
-    for hr in HOST_RUNS:
+    for hr in m7.host_runs:
         for size, chars in M7_CONFIGS:
             for ratio in RATIOS:
                 lim_s, lim_ac = T7_LIMITS[size]
@@ -613,7 +652,13 @@ def section_t7(m7: M7) -> tuple[list[str], dict[str, int]]:
     return out, counts
 
 
-def section_runtime(m7: M7) -> list[str]:
+def notes(all_notes: dict[str, Any], section: str, m7: M7) -> list[str]:
+    """The texts of one report-notes.json section whose host runs are all in the report, in file order."""
+    present = set(m7.host_runs)
+    return [n["text"] for n in all_notes[section] if set(n["host_runs"]) <= present]
+
+
+def section_runtime(m7: M7, all_notes: dict[str, Any]) -> list[str]:
     """Task 150.105: measured M7 time against the README section 15 estimate."""
     out = [
         "## 6. Runtime against the estimate (Task 150.105)",
@@ -626,7 +671,7 @@ def section_runtime(m7: M7) -> list[str]:
         "",
     ]
     rows = []
-    for hr in HOST_RUNS:
+    for hr in m7.host_runs:
         for name in m7.files[hr]:
             batch_recs = [r for k, r in m7.cells.items() if k[0] == hr and m7.batch[k] == name]
             if not batch_recs:
@@ -665,36 +710,31 @@ def section_runtime(m7: M7) -> list[str]:
         rows,
         ["l", "l", "r", "r", "r", "r", "r", "r"],
     )
-    out += [
-        "",
-        (
-            "The Task 150.105 summary in the plan (job wall times from the local job logs, which are not committed) "
-            "reports 0.54 h for `nxt` against the estimate of about 2.5 h, and afterwards 0.55 h (`nxt-w8`), 0.45 h "
-            "(`jsys0`) and 0.40 h (`jsys1`); the host totals of README section 15 change by less than 2 %. The longest "
-            "job took 252 s against the 1 800 s cap."
-        ),
-        "",
-    ]
+    for text in notes(all_notes, "runtime", m7):
+        out += ["", text]
+    out += [""]
     return out
 
 
-def section_limits(m7: M7, envs: dict[str, dict[str, Any]]) -> list[str]:
+def section_limits(m7: M7, envs: dict[str, dict[str, Any]], all_notes: dict[str, Any]) -> list[str]:
     """Limitations (plan Risks) and sources."""
+    hosts = m7.hosts
     commits = sorted({r["params"]["bench_commit"] for r in m7.cells.values()})
     shares = sorted({r["params"]["cached_share"] for r in m7.cells.values()})
     status = defaultdict(int)
     for r in m7.cells.values():
         status[r["status"]] += 1
-    files = [f"`{hr}/{n}`" for hr in HOST_RUNS for n in m7.files[hr]]
-    virt = {h: envs[h]["machine"]["virtualization"] for h in HOSTS}
-    vms = [h for h in HOSTS if virt[h]["systemd_detect_virt"] != "none"]
+    files = [f"`{hr}/{n}`" for hr in m7.host_runs for n in m7.files[hr]]
+    virt = {h: envs[h]["machine"]["virtualization"] for h in hosts}
+    vms = [h for h in hosts if virt[h]["systemd_detect_virt"] != "none"]
     vm_text = "; ".join(
         f"{h} is a virtual machine ({virt[h]['systemd_detect_virt']}, {virt[h]['sys_vendor']}); its data directory "
         f"is on `{envs[h]['machine']['data_dir']['source']}` ({envs[h]['machine']['data_dir']['fstype']}, "
         f"`{envs[h]['machine']['data_dir']['options']}`)"
         for h in vms
     )
-    zlib = ", ".join(f"{h} {git_build(envs[h], 'zlib')} (`{envs[h]['tools']['git']['path']}`)" for h in HOSTS)
+    zlib = ", ".join(f"{h} {git_build(envs[h], 'zlib')} (`{envs[h]['tools']['git']['path']}`)" for h in hosts)
+    host_set = ",".join(hosts)
     return [
         "## 7. Limitations",
         "",
@@ -703,15 +743,7 @@ def section_limits(m7: M7, envs: dict[str, dict[str, Any]]) -> list[str]:
             "be evicted from inside the VM. M7 runs warm only (the dataset is pre-read, `cached_share` "
             f"{', '.join(str(s) for s in shares)} in every record), so eviction does not affect these results."
         ),
-        (
-            "- nxt is the owner's workstation and is shared with other work; jsys0 has other users. The load before each "
-            "job is recorded (`params.machine_load`, section 6); no other control of background load exists."
-        ),
-        (
-            "- `nxt` and `nxt-w8` run on the same machine, one after the other. `nxt-w8`, `jsys0` and `jsys1` ran at "
-            "the same time on different hosts, each under its own per-host lock; the polling of the remote run tool "
-            "for `jsys0` and `jsys1` ran on nxt during `nxt-w8`."
-        ),
+        *(f"- {text}" for text in notes(all_notes, "limitations", m7)),
         (
             "- git has the same version on all hosts but different builds (system package or source build in the home "
             f"directory) and zlib versions: {zlib}; kernels and OS releases differ (section 2)."
@@ -735,8 +767,8 @@ def section_limits(m7: M7, envs: dict[str, dict[str, Any]]) -> list[str]:
         "",
         f"- M7 records ({', '.join(f'{k} {v}' for k, v in sorted(status.items()))}): " + ", ".join(files) + " under "
         "`spike/perf/results/shared/`; `bench_commit` " + ", ".join(f"`{c}`" for c in commits) + ".",
-        "- Datasets and hash checks: `datasets.json`, `hash-check-final.json`, `hashes/{nxt,jsys0,jsys1}.json`.",
-        "- Environments: `spike/perf/results/env/{nxt,jsys0,jsys1}.json`.",
+        f"- Datasets and hash checks: `datasets.json`, `hash-check-final.json`, `hashes/{{{host_set}}}.json`.",
+        f"- Environments: `spike/perf/results/env/{{{host_set}}}.json`.",
         (
             "- Generated by `spike/perf/scripts/make_results.py`; the M0 records of Phase 130 in the same folders are "
             "infrastructure tests and are not reported here."
@@ -745,12 +777,28 @@ def section_limits(m7: M7, envs: dict[str, dict[str, Any]]) -> list[str]:
     ]
 
 
+def hash_summary(ds: dict[str, Any], final: dict[str, Any], hosts: list[str]) -> str:
+    """Summary text of the hash checks: the hosts with identical hashes for every dataset, and the evidence."""
+    same = [h for h in hosts if all(e["identical"] and h in e["hosts"] for e in ds["datasets"].values())]
+    checked = set(ds["hash_check"]["hosts"]) | set(final["hosts"])
+    extra = "".join(
+        f"; {h}: per-dataset `identical` flags of `datasets.json` and `hashes/{h}.json`"
+        for h in same
+        if h not in checked
+    )
+    return (
+        f"Summary: {len(ds['datasets'])} datasets with identical XXH3-64 hashes on {words(same)} (cross-host hash check "
+        f"{ds['hash_check']['verdict']} in Phase 140 and {final['verdict']} in Phase 160{extra})"
+    )
+
+
 def render() -> str:
     """The whole report."""
     ds = load_json(SHARED / "datasets.json")
     final = load_json(SHARED / "hash-check-final.json")
-    envs = {h: load_json(RESULTS / "env" / f"{h}.json") for h in HOSTS}
+    all_notes = load_json(NOTES)
     m7 = M7()
+    envs = {h: load_json(RESULTS / "env" / f"{h}.json") for h in m7.hosts}
     t7, counts = section_t7(m7)
     lines = [
         "# Perf Spike: Shared Results",
@@ -761,20 +809,19 @@ def render() -> str:
             "belong to FEAT feat-4-spike-cmp."
         ),
         "",
-        "Summary: 24 datasets with identical XXH3-64 hashes on nxt, jsys0 and jsys1 (cross-host hash check "
-        f"{ds['hash_check']['verdict']} in Phase 140 and {final['verdict']} in Phase 160); M7 on the host runs "
-        f"{', '.join(f'`{hr}`' for hr in HOST_RUNS)}; T7 verdicts: "
+        hash_summary(ds, final, m7.hosts) + "; M7 on the host runs "
+        f"{', '.join(f'`{hr}`' for hr in m7.host_runs)}; T7 verdicts: "
         + ", ".join(f"{k} {v}" for k, v in sorted(counts.items()))
         + ".",
         "",
     ]
-    lines += section_datasets(ds)
+    lines += section_datasets(ds, m7.hosts)
     lines += section_env(envs, m7)
     lines += section_hash(ds, final)
     lines += section_m7(m7)
     lines += t7
-    lines += section_runtime(m7)
-    lines += section_limits(m7, envs)
+    lines += section_runtime(m7, all_notes)
+    lines += section_limits(m7, envs, all_notes)
     return "\n".join(lines).rstrip("\n") + "\n"
 
 
