@@ -2860,7 +2860,7 @@ M4 (h) `hash_sweep` (ms), median over ratios and widths of the cell medians: `cp
 
 ### 6.6 Single writes at shard width 2: tail latencies
 
-M3 without fsync (ms): range over the host runs of the median over ratios of the cell medians. A write serializes the whole shard, so width 2 (256 shards per kind) writes about 16 times the bytes of width 3. At width 2 `cpython-st` (orjson) has the lower p50 but a long p99 tail, while `cpython-ft-st` (stdlib `json`) stays close to its p50; this tail decides T3 (a) and (b) of `cpython-st` at width 2 (section 5). GC is on during the measured writes (section 8); the cause of the tail was not investigated.
+M3 without fsync (ms): range over the host runs of the median over ratios of the cell medians. A write serializes the whole shard, so width 2 (256 shards per kind) writes about 16 times the bytes of width 3. At width 2 `cpython-st` (orjson) has the lower p50 but a long p99 tail, while `cpython-ft-st` (stdlib `json`) stays close to its p50; this tail decides T3 (a) and (b) of `cpython-st` at width 2 (section 5). This is an open finding (owner decision of 2026-12-18): its likely cause is GC, which is on during the measured writes (section 8); it was not investigated and not rerun.
 
 | Size | Variant | Width | node p50 | node p99 | edge p50 | edge p99 |
 |---|---|---:|---:|---:|---:|---:|
