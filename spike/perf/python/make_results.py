@@ -9,6 +9,11 @@ runtime projections of the quick summaries (a) and (b) and the wall-clock spans 
 from the plan's Updates). The report states measured facts and the threshold verdicts of RM 14; it gives no
 recommendations (FEAT feat-4-spike-cmp).
 
+The host runs are those with Python records (in the order of ``common.HOST_OF_RUN``), the hosts are the hosts of those
+host runs, and ``results/env/<host>.json`` is read for these hosts only; so a new host run (``dgx2``, FEAT
+feat-5-spike-dgx2) changes the report only once its records exist. Constants quoted from a plan (projections, wall
+clock) that a host run does not have yet are shown as ``n/a``.
+
     python3 spike/perf/python/make_results.py            # write results/python/RESULTS.md
     python3 spike/perf/python/make_results.py --check    # exit 1 if RESULTS.md is not up to date
 
@@ -29,9 +34,14 @@ PERF = Path(__file__).resolve().parent.parent
 RESULTS = PERF / "results"
 PYRES = RESULTS / "python"
 OUT = PYRES / "RESULTS.md"
+sys.path.insert(0, str(PERF / "scripts"))
 
-HOSTS = ["nxt", "jsys0", "jsys1"]
-HOST_RUNS = ["nxt", "nxt-w8", "jsys0", "jsys1"]
+from common import HOST_OF_RUN
+
+HOST_RUNS = [hr for hr in HOST_OF_RUN if any((PYRES / hr).glob("*.jsonl"))]  # with Python records, README 2 order
+HOSTS = list(dict.fromkeys(HOST_OF_RUN[hr] for hr in HOST_RUNS))
+NUMBER_WORDS = {1: "one", 2: "two", 3: "three", 4: "four", 5: "five", 6: "six"}
+RM15_PER_RUN_H = (75, 80)  # RM 15 expected Python hours per host run (RM15_TOTAL_H)
 SIZES = ["s10k", "s100k", "s1m", "s12m"]
 JUDGED = ["s1m", "s12m"]
 ENTITIES = {"s10k": 10_000, "s100k": 100_000, "s1m": 1_000_000, "s12m": 12_000_000}
@@ -311,7 +321,7 @@ def section_measurements(d: Data) -> list[str]:
             "single-threaded; `cpython-ft-tp` the same with a thread pool of `P` threads; `cpython-st-json` CPython "
             "3.14 (GIL) with stdlib `json`; `cpython-st-slots` `cpython-st` with `__slots__` classes and int ids "
             "(s1m and s12m, ratio 5, width 3 only); `sqlite-mem` and `sqlite-file` `sqlite3` on CPython 3.14 (GIL) "
-            "with orjson. `P` = 24 (`nxt`), 8 (`nxt-w8`), 120 (`jsys0`), 72 (`jsys1`)."
+            "with orjson. `P` = " + ", ".join(f"{p} (`{hr}`)" for hr, p in parallelism(d).items()) + "."
         ),
         "",
     ]
@@ -1012,11 +1022,30 @@ def section_sources(d: Data, envs: dict[str, dict[str, Any]]) -> list[str]:
             f"{h} {m['cpu']['model']}, {m['cpu']['logical_cpus']} logical CPUs, {m['mem_total_kib'] / 2**20:.0f} GiB, "
             f"{m['libc']}, virtualization {m['virtualization']['systemd_detect_virt']}"
         )
+    shared = " `nxt` and `nxt-w8` run on nxt (`nxt-w8`: pools of 8)." if {"nxt", "nxt-w8"} <= set(HOST_RUNS) else ""
     out += [
-        f"Hosts (`results/env/<host>.json`): {'; '.join(hosts)}. `nxt` and `nxt-w8` run on nxt (`nxt-w8`: pools of 8).",
+        f"Hosts (`results/env/<host>.json`): {'; '.join(hosts)}.{shared}",
         "",
     ]
     return out
+
+
+def parallelism(d: Data) -> dict[str, int]:
+    """``P`` per host run: the largest ``threads`` or ``workers`` of its records (REQ-002)."""
+    return {
+        hr: max(max(r["params"]["threads"], r["params"]["workers"]) for r in d.records if r["host_run"] == hr)
+        for hr in HOST_RUNS
+    }
+
+
+def vm_hosts(envs: dict[str, dict[str, Any]]) -> list[str]:
+    """The hosts that are virtual machines (``systemd-detect-virt``)."""
+    return [h for h in HOSTS if envs[h]["machine"]["virtualization"]["systemd_detect_virt"] != "none"]
+
+
+def word(n: int) -> str:
+    """Small counts as words ("four host runs")."""
+    return NUMBER_WORDS.get(n, str(n))
 
 
 def thread_sets(d: Data, variant: str) -> list[tuple[int, int]]:
@@ -1092,17 +1121,17 @@ def section_runs(d: Data) -> list[str]:
     rows_out = []
     for hr in HOST_RUNS:
         m1b, rest = tot[hr]["m1b"], tot[hr]["rest"]
-        pa = PROJ_A[hr]
+        pa = PROJ_A.get(hr)
         rows_out.append(
             [
                 hr,
                 f"{m1b:.1f}",
                 f"{rest:.1f}",
                 f"{m1b + rest:.1f}",
-                f"{WALL_H[hr]:.1f}",
-                f"{pa[0]:.1f} / {pa[1]:.1f} / {pa[2]:.1f}",
-                f"{(m1b + rest) / pa[2]:.2f}",
-                PROJ_B[hr],
+                f"{WALL_H[hr]:.1f}" if hr in WALL_H else "n/a",
+                f"{pa[0]:.1f} / {pa[1]:.1f} / {pa[2]:.1f}" if pa else "n/a",
+                f"{(m1b + rest) / pa[2]:.2f}" if pa else "n/a",
+                PROJ_B.get(hr, "n/a"),
                 RM15_TOTAL_H,
             ]
         )
@@ -1122,12 +1151,14 @@ def section_runs(d: Data) -> list[str]:
         ["l", "r", "r", "r", "r", "r", "r", "l", "l"],
     )
     grand = sum(t["m1b"] + t["rest"] for t in tot.values())
+    wall = sum(WALL_H[hr] for hr in HOST_RUNS if hr in WALL_H)
     stopped = sum(1 for r in d.records if r["status"] == "stopped")
     out += [
         "",
         (
-            f"Together {grand:.1f} h of batch spans ({sum(WALL_H.values()):.1f} h wall clock) for four host runs, "
-            f"against about 300 to 320 h by RM 15. `stopped` records (time cap or memory): {stopped}"
+            f"Together {grand:.1f} h of batch spans ({wall:.1f} h wall clock) for {word(len(HOST_RUNS))} host runs, "
+            f"against about {RM15_PER_RUN_H[0] * len(HOST_RUNS)} to {RM15_PER_RUN_H[1] * len(HOST_RUNS)} h by RM 15. "
+            f"`stopped` records (time cap or memory): {stopped}"
             + (", so the M1b worst case of RM 15 did not occur." if stopped == 0 else ".")
         ),
         "",
@@ -1592,8 +1623,9 @@ def section_findings(d: Data, envs: dict[str, dict[str, Any]], refs: dict[str, s
                 )
     out += [
         (
-            "M6 `rss_delta` (MiB, width 3): the cell median per host run (`nxt` / `nxt-w8` / `jsys0` / `jsys1`), the "
-            "spread (maximum minus minimum over all runs and host runs of the size and ratio), the `sqlite-file` "
+            "M6 `rss_delta` (MiB, width 3): the cell median per host run ("
+            + " / ".join(f"`{hr}`" for hr in HOST_RUNS)
+            + "), the spread (maximum minus minimum over all runs and host runs of the size and ratio), the `sqlite-file` "
             "`file_size` after the build, and M6d `rss` (warm; the whole process without an object store) for "
             "comparison. `rss_delta` repeats almost exactly over runs and host runs; spreads of 2 MiB or more: "
             + (", ".join(uneven) if uneven else "none")
@@ -1638,7 +1670,8 @@ def section_findings(d: Data, envs: dict[str, dict[str, Any]], refs: dict[str, s
             f"files before cold jobs (`cached_share` in the cold records: {', '.join(str(x) for x in shares)}). "
             "Cold / warm ratio per host run over these four columns: "
             + "; ".join(f"`{hr}` {rng(cw[hr])}" for hr in HOST_RUNS)
-            + ". `jsys1` is a VM with its data directory on a virtual disk (section 9)."
+            + "".join(f". `{h}` is a VM with its data directory on a virtual disk (section 9)" for h in vm_hosts(envs))
+            + "."
         ),
         "",
     ]
@@ -1684,7 +1717,7 @@ def section_findings(d: Data, envs: dict[str, dict[str, Any]], refs: dict[str, s
     # -- runtime
     tot = runtime_totals(d)
     head("Measured against projected runtime")
-    factors = [(tot[hr]["m1b"] + tot[hr]["rest"]) / PROJ_A[hr][2] for hr in HOST_RUNS]
+    factors = [(tot[hr]["m1b"] + tot[hr]["rest"]) / PROJ_A[hr][2] for hr in HOST_RUNS if hr in PROJ_A]
     per_entity = [
         x / 1e6 * 1e3
         for hr in HOST_RUNS
@@ -1695,7 +1728,7 @@ def section_findings(d: Data, envs: dict[str, dict[str, Any]], refs: dict[str, s
     ]
     out += [
         (
-            "Section 2. The batch spans of the four host runs were "
+            f"Section 2. The batch spans of the {word(len(HOST_RUNS))} host runs were "
             + ", ".join(f"`{hr}` {tot[hr]['m1b'] + tot[hr]['rest']:.1f} h" for hr in HOST_RUNS)
             + f", {rng(factors)} times the projection of summary (a), within its stated margin of about 1.5, and "
             f"about half of the RM 15 estimate ({RM15_TOTAL_H} h per host run). RM 15 assumed 7 to 11 microseconds "
@@ -1832,7 +1865,7 @@ def section_limits(d: Data, envs: dict[str, dict[str, Any]], refs: dict[str, str
     lims = {
         hr: [r["params"]["limit_bytes"] / GIB for r in d.records if r["host_run"] == hr] for hr in ["nxt", "nxt-w8"]
     }
-    j1 = envs["jsys1"]["machine"]
+    vms = [(h, envs[h]["machine"]) for h in vm_hosts(envs)]
     s12m_file = [
         x
         for hr in HOST_RUNS
@@ -1862,10 +1895,12 @@ def section_limits(d: Data, envs: dict[str, dict[str, Any]], refs: dict[str, str
             f"(section {refs['status']})."
         ),
         (
-            f"- **Background load on `jsys0`** from other users (R8; section {refs['load']}). `jsys1` is a virtual "
-            "machine "
-            f"({j1['virtualization']['systemd_detect_virt']}, data directory on `{j1['data_dir']['source']}`); "
-            "the hypervisor's cache cannot be evicted from inside it (RM 9.2)."
+            f"- **Background load on `jsys0`** from other users (R8; section {refs['load']})."
+            + "".join(
+                f" `{h}` is a virtual machine ({m['virtualization']['systemd_detect_virt']}, data directory on "
+                f"`{m['data_dir']['source']}`); the hypervisor's cache cannot be evicted from inside it (RM 9.2)."
+                for h, m in vms
+            )
         ),
         (
             "- **`rss_delta` of `sqlite-file` is likely an upper bound** for the SQLite part of a hybrid: at s12m it "
@@ -1906,9 +1941,9 @@ def section_sources_list(d: Data) -> list[str]:
         f"- `bench_commit`: {code(commits)} (all records).",
         (
             "- Cross-host hash check: `results/python/hash-check-final.json`, "
-            "`results/shared/hashes/{nxt,jsys0,jsys1}.json`, `results/shared/datasets.json`."
+            f"`results/shared/hashes/{{{','.join(HOSTS)}}}.json`, `results/shared/datasets.json`."
         ),
-        "- Environments: `results/env/{nxt,jsys0,jsys1}.json`.",
+        f"- Environments: `results/env/{{{','.join(HOSTS)}}}.json`.",
         (
             "- Plan: `.specmgr/feat/feat-2-spike-py/README.md` (Decisions Made, Updates; the quick summaries (a) and "
             "(b) and the wall-clock spans quoted in section 2). Job logs stay local (`*.log` is not committed)."

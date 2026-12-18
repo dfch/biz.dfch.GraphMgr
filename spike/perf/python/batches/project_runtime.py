@@ -19,6 +19,9 @@ configuration, size and process-level series, ``1 + runs`` jobs (RM 9.1) of the 
   the configuration at that size is skipped (stop policy), as in the worst case of RM 15;
 - a host run without own measurements of a cell uses ``--like HOST_RUN=OTHER`` (for example ``nxt-w8=nxt``).
 
+Host runs are projected only where job logs exist (own or through ``--like``), so the default ``--host-runs`` list
+skips a host run without logs.
+
     "$GRAPHMGR_SPIKE_VENV/bin/python" spike/perf/python/batches/project_runtime.py [--results DIR]
         [--host-runs nxt nxt-w8 jsys0 jsys1] [--like nxt-w8=nxt] [--split LABEL=KEYS ...] [--json OUT]
 
@@ -45,7 +48,7 @@ import make_batches
 CAP_S = 1800.0
 STARTED = re.compile(r"started: (\S+)")
 WALL = re.compile(r"wall ms \(t0 to exit seen\): ([0-9.]+)")
-HOST_RUNS = ("nxt", "nxt-w8", "jsys0", "jsys1")
+HOST_RUNS = ("nxt", "nxt-w8", "jsys0", "jsys1", "dgx2")  # README 2; dgx2: FEAT feat-5-spike-dgx2
 
 
 def group_of(meas: str) -> str:
