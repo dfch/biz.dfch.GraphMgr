@@ -1135,15 +1135,64 @@ def section_runs(d: Data) -> list[str]:
     return out
 
 
-def section_findings(d: Data, envs: dict[str, dict[str, Any]]) -> list[str]:
+def cs_write_tail(d: Data) -> str:
+    """The C# ``st`` M3 tail at s12m r3 c2 without fsync, from ``results/csharp`` (newest batch per file order)."""
+    base = RESULTS / "csharp"
+    per_hr: dict[str, list[float]] = {}
+    for hr in HOST_RUNS:
+        cells: dict[str, list[float]] = {}
+        for path in sorted((base / hr).glob("*.jsonl")) if (base / hr).is_dir() else []:
+            found: dict[str, list[float]] = defaultdict(list)
+            for line in path.read_text(encoding="utf-8").splitlines():
+                if '"M3"' not in line:
+                    continue
+                r = json.loads(line)
+                p = r["params"]
+                if (
+                    r["measurement"] == "M3"
+                    and r["variant"] == "st"
+                    and r["size"] == "s12m"
+                    and r["ratio"] == 3
+                    and r["shard_chars"] == 2
+                    and r["metric"] == "write_p99"
+                    and p["fsync"] is False
+                    and r["status"] == "ok"
+                ):
+                    found[p["kind"]].append(float(r["value"]))
+            if found:
+                cells = dict(found)  # a newer batch replaces the configuration (RM 12.1)
+        if cells:
+            per_hr[hr] = [x for k in KINDS for x in cells.get(k, [])]
+    src = "`results/csharp/<host-run>/*-cs-write.jsonl`, FEAT feat-1-spike-cs"
+    if not per_hr:
+        return f"C# `st` also shows a tail at width 2 (s12m, r3, c2, without fsync; source: {src})"
+    py = {
+        hr: [
+            x
+            for k in KINDS
+            for x in d.vals((hr, "s12m", 3, 2), "M3", "cpython-st", "none", "write_p99", fsync=False, kind=k)
+        ]
+        for hr in HOST_RUNS
+    }
+    return (
+        "C# `st` also shows a tail at width 2, larger than Python's on some host runs: s12m r3 c2 without fsync, "
+        "`write_p99` of the single runs, node and edge (ms), C# `st` against `cpython-st`: "
+        + "; ".join(f"`{hr}` {rng(v)} against {rng(py[hr])}" for hr, v in per_hr.items())
+        + f" (source: {src})"
+    )
+
+
+def section_findings(d: Data, envs: dict[str, dict[str, Any]], refs: dict[str, str]) -> list[str]:
     """Section 6: findings and anomalies, computed from the records."""
     s = 1000.0
     out = ["## 6. Findings and anomalies", ""]
     n = 1
 
-    def head(title: str) -> None:
+    def head(title: str, key: str | None = None) -> None:
         nonlocal n
         out.extend([f"### 6.{n} {title}", ""])
+        if key:
+            refs[key] = f"6.{n}"
         n += 1
 
     def over(hr: str, size: str, meas: str, var: str, lib: str, metric: str, **series: Any) -> float | None:
@@ -1155,7 +1204,7 @@ def section_findings(d: Data, envs: dict[str, dict[str, Any]]) -> list[str]:
     status: dict[str, int] = defaultdict(int)
     for r in d.records:
         status[r["status"]] += 1
-    head("Stopped, failed and skipped records")
+    head("Stopped, failed and skipped records", "status")
     rows_out = []
     for hr in HOST_RUNS:
         recs = [r for r in d.records if r["host_run"] == hr]
@@ -1415,7 +1464,7 @@ def section_findings(d: Data, envs: dict[str, dict[str, Any]]) -> list[str]:
     out.append("")
 
     # -- write tails
-    head("Single writes at shard width 2: tail latencies")
+    head("Single writes at shard width 2: tail latencies", "tail")
     rows_out = []
     for size in JUDGED:
         for v in ST_VARIANTS:
@@ -1432,14 +1481,32 @@ def section_findings(d: Data, envs: dict[str, dict[str, Any]]) -> list[str]:
                             per_hr.append(med([x for x in xs if x is not None]))
                         cells.append(rng(per_hr))
                 rows_out.append(cells)
+    cs_tail = cs_write_tail(d)
+    fs = {
+        (f, k): d.cell_median(("nxt", "s1m", 3, 2), "M3", "cpython-st", "none", "write_p99", fsync=f, kind=k)
+        for f in [False, True]
+        for k in KINDS
+    }
+    fsync_cmp = (
+        "`cpython-st` `nxt` s1m r3 c2 `write_p99` node / edge "
+        + " / ".join(num(fs[(True, k)] or 0.0) for k in KINDS)
+        + " ms with fsync against "
+        + " / ".join(num(fs[(False, k)] or 0.0) for k in KINDS)
+        + " ms without (medians over the runs)"
+    )
     out += [
         (
             "M3 without fsync (ms): range over the host runs of the median over ratios of the cell medians. A write "
             "serializes the whole shard, so width 2 (256 shards per kind) writes about 16 times the bytes of width 3. "
             "At width 2 `cpython-st` (orjson) has the lower p50 but a long p99 tail, while `cpython-ft-st` (stdlib "
             "`json`) stays close to its p50; this tail decides T3 (a) and (b) of `cpython-st` at width 2 (section 5). "
-            "This is an open finding (owner decision of 2026-12-18): its likely cause is GC, which is on during the "
-            "measured writes (section 8); it was not investigated and not rerun."
+            "The cause is not established; the finding stays open, without investigation or rerun (owner decision "
+            "of 2026-12-18). Facts from the records: "
+            + cs_tail
+            + "; with fsync the tail is smaller although GC is on in both series: "
+            + fsync_cmp
+            + ". Candidates, none asserted: dirty-page writeback throttling, allocator or page-fault behaviour, "
+            "Python GC."
         ),
         "",
     ]
@@ -1486,10 +1553,16 @@ def section_findings(d: Data, envs: dict[str, dict[str, Any]]) -> list[str]:
     out.append("")
 
     # -- rss_delta
-    head("`rss_delta` in M6")
+    head("`rss_delta` in M6", "rss_delta")
     rows_out = []
     uneven = []
     file_share: dict[str, list[float]] = defaultdict(list)
+    s12m_file = [
+        x
+        for hr in HOST_RUNS
+        for r in RATIOS
+        for x in d.vals((hr, "s12m", r, 3), "M6", "sqlite-file", "none", "rss_delta")
+    ]
     for q in SQL:
         for size in ["s100k", "s1m", "s12m"]:
             for ratio in RATIOS:
@@ -1527,7 +1600,10 @@ def section_findings(d: Data, envs: dict[str, dict[str, Any]]) -> list[str]:
             + f" (host libc: {', '.join(f'{h} {envs[h]["machine"]["libc"]}' for h in HOSTS)}). For `sqlite-mem` it "
             "grows with the database; for `sqlite-file` it is "
             + ", ".join(f"{rng(x * 100 for x in file_share[sz])} % at {sz}" for sz in file_share)
-            + " of the file size."
+            + " of the file size. At s12m the `sqlite-file` `rss_delta` "
+            + f"({rng(x / GIB for x in s12m_file)} GiB) is far "
+            "above the 256 MiB `cache_size` of `sql/pragmas.sql`, so it likely includes heap retained after the build; "
+            "the T2 (b) hybrid values are therefore an upper bound."
         ),
         "",
     ]
@@ -1574,7 +1650,7 @@ def section_findings(d: Data, envs: dict[str, dict[str, Any]]) -> list[str]:
     out.append("")
 
     # -- machine load
-    head("Background load (R8) and the shared nxt")
+    head("Background load (R8) and the shared nxt", "load")
     rows_out = []
     for hr in HOST_RUNS:
         jobs: dict[str, float] = {}
@@ -1726,6 +1802,22 @@ def section_decisions() -> list[str]:
             "also created inside the M4 (h) timing."
         ),
         (
+            "- **What `t1` of M1b contains** (RM 10, 12.2): in every M1b variant `t1` also contains the parent's "
+            "schema preparation and the fixture check. The fixture check runs after T0, so it is inside `t1`, "
+            "although RM 10 "
+            "calls it untimed; this is unavoidable in a single process and costs a few ms."
+        ),
+        (
+            "- **Imports in the `cpython-pp` workers**: the workers import the validation library and the parser after "
+            "the pool starts, so these imports fall inside `load_phase` and `t1` (the pool start is part of the parse "
+            "phase, RM 10). The docstrings of `spike/perf/python/bench_m1b.py` (lines 15 and 182) say otherwise; they "
+            "are knowingly left unchanged, because the benchmark code is frozen at `bench_commit` 080a05d."
+        ),
+        (
+            "- **GC in the hybrid and SQLite-only T1 values**: the M6 `build` behind T1 (b) runs with GC on (it is a "
+            "measured operation after the setup load), M6d behind T1 (c) with GC off (it is a load)."
+        ),
+        (
             "- **Parsers per build** (RM 3): orjson has no cp314t wheel, so the free-threaded variants parse and "
             "serialize with stdlib `json`; `cpython-st-json` separates the parser effect from the build effect."
         ),
@@ -1733,7 +1825,7 @@ def section_decisions() -> list[str]:
     ]
 
 
-def section_limits(d: Data, envs: dict[str, dict[str, Any]]) -> list[str]:
+def section_limits(d: Data, envs: dict[str, dict[str, Any]], refs: dict[str, str]) -> list[str]:
     """Section 9: known limitations (REQ-010)."""
     sqlite_py = sorted({r["params"]["sqlite_version"] for r in d.records if r["params"]["sqlite_version"]})
     sqlite_cs = sorted({envs[h]["sqlite_versions"]["csharp_microsoft_data_sqlite"] for h in HOSTS})
@@ -1741,6 +1833,12 @@ def section_limits(d: Data, envs: dict[str, dict[str, Any]]) -> list[str]:
         hr: [r["params"]["limit_bytes"] / GIB for r in d.records if r["host_run"] == hr] for hr in ["nxt", "nxt-w8"]
     }
     j1 = envs["jsys1"]["machine"]
+    s12m_file = [
+        x
+        for hr in HOST_RUNS
+        for r in RATIOS
+        for x in d.vals((hr, "s12m", r, 3), "M6", "sqlite-file", "none", "rss_delta")
+    ]
     return [
         "## 9. Known limitations",
         "",
@@ -1760,12 +1858,20 @@ def section_limits(d: Data, envs: dict[str, dict[str, Any]]) -> list[str]:
             + "; ".join(f"`{hr}` {min(v):.1f} to {max(v):.1f} GiB" for hr, v in lims.items())
             + ". The `nxt` and `nxt-w8` runs overlapped with the owner's own use of nxt (R6 of TSK "
             "f4c94fce-f68e-46e3-b7c6-896239a76ef0 overridden by the owner decision of 2026-12-15), so their timings "
-            "carry that background load (section 6.9); no job came near the limit (section 6.1)."
+            f"carry that background load (section {refs['load']}); no job came near the limit "
+            f"(section {refs['status']})."
         ),
         (
-            "- **Background load on `jsys0`** from other users (R8; section 6.9). `jsys1` is a virtual machine "
+            f"- **Background load on `jsys0`** from other users (R8; section {refs['load']}). `jsys1` is a virtual "
+            "machine "
             f"({j1['virtualization']['systemd_detect_virt']}, data directory on `{j1['data_dir']['source']}`); "
             "the hypervisor's cache cannot be evicted from inside it (RM 9.2)."
+        ),
+        (
+            "- **`rss_delta` of `sqlite-file` is likely an upper bound** for the SQLite part of a hybrid: at s12m it "
+            "is "
+            f"{rng(x / GIB for x in s12m_file)} GiB, far above the 256 MiB `cache_size`, so it likely includes heap "
+            f"retained after the build (section {refs['rss_delta']}); the T2 (b) hybrid values are an upper bound."
         ),
         (
             "- **O(degree) removal (REQ-011): not applicable.** Adjacency is a dict per node keyed by edge id, so M4b "
@@ -1822,6 +1928,8 @@ def render() -> str:
     all_specs = specs(d)
     tal = tally(all_specs)
     headline, grand = summary_table(all_specs, tal)
+    refs: dict[str, str] = {}
+    findings = section_findings(d, envs, refs)
     status: dict[str, int] = defaultdict(int)
     for r in d.records:
         status[r["status"]] += 1
@@ -1839,7 +1947,12 @@ def render() -> str:
         (
             f"- {group(len(d.records))} records on the host runs {code(HOST_RUNS)}, "
             + ", ".join(f"{k} {group(v)}" for k, v in sorted(status.items()))
-            + "; no stopped, skipped or failed job (sections 1 and 6.1)."
+            + (
+                "; no stopped, skipped or failed job"
+                if all(k == "ok" for k in status)
+                else f"; {group(sum(v for k, v in status.items() if k != 'ok'))} records not `ok`"
+            )
+            + f" (sections 1 and {refs['status']})."
         ),
         (
             f"- Cross-host hash check before the report: **{final['verdict']}** ({final['time']}, "
@@ -1858,10 +1971,10 @@ def render() -> str:
     lines += section_measurements(d)
     lines += section_verdicts(all_specs)
     lines += section_summary(all_specs, tal)
-    lines += section_findings(d, envs)
+    lines += findings
     lines += section_hash(final, ds)
     lines += section_decisions()
-    lines += section_limits(d, envs)
+    lines += section_limits(d, envs, refs)
     lines += section_sources_list(d)
     return "\n".join(lines).rstrip("\n") + "\n"
 

@@ -4,7 +4,7 @@ created: '2026-12-13T11:27:27.517+01:00'
 id: feat-2-spike-py
 status: review
 type: feat
-updated: '2026-12-18T08:54:43.229+01:00'
+updated: '2026-12-18T09:06:47.406+01:00'
 version: 1.0.0
 ---
 
@@ -230,6 +230,28 @@ spike/perf/results/python/    <host-run>/<yyyyMMddTHHmmssZ>-<label>.jsonl, RESUL
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
 
+#### 2026-12-18 09:05:00.000+01:00 - Task 160.110: review findings of PR #14 applied (report and plan only)
+
+The branch was at 4d309be (PR #14). Per the owner decision of 2026-12-18 (Decisions Made), only fixes without a benchmark code change (`spike/perf/python/bench*.py` untouched, `bench_commit` 080a05d) and without a rerun are applied, in `spike/perf/python/make_results.py`, the regenerated RESULTS.md and this plan.
+
+Applied:
+- D1: section 6.6 says the cause of the M3 `cpython-st` width-2 tail is not established, gives the C# `st` p99 of the same cell from `results/csharp/` next to `cpython-st`, and the s1m fsync comparison (7.75 / 7.27 ms with fsync against 26.00 / 65.06 ms without). It names the candidates without asserting one; the finding stays open.
+- E1: the background-load limitations point to section 6.10. All section-6 references are now derived from the generated headings, so they cannot drift.
+- G1, D3, E2 (documentation only): section 8 states that M1b `t1` contains the parent's schema preparation and the fixture check, that the `cpython-pp` worker imports fall inside `load_phase` and `t1` (the `bench_m1b.py` docstrings are knowingly left unchanged), and that the M6 build behind T1 (b) runs with GC on and M6d behind T1 (c) with GC off.
+- I1: sections 6.8 and 9 state that the `sqlite-file` `rss_delta` at s12m (1.34 to 1.64 GiB, far above the 256 MiB `cache_size`) likely includes retained heap, so the T2 (b) hybrid values are an upper bound.
+- S1: the summary line about stopped, skipped or failed jobs is derived from the status counts.
+- D2: the `--lock-wait 0` hash check is recorded as a reading (Decisions Made).
+
+Not applied, because they need a benchmark code change or a rerun:
+- E2 (docstrings): `bench_m1b.py:15,182` say the worker imports are untimed, which is wrong for `cpython-pp`. Left unchanged because the code is frozen at 080a05d; documented in RESULTS.md section 8.
+- D4: `make_results.py` keys M2 as its own configuration for the newest-batch rule (RM 12.1), while `check_matrix.py` folds M2 into M1. No effect without reruns.
+- S2: duplicated constants and logic across bench modules (the stdlib-json variant list, `DB_FILE`, `CHECKED_WRITES`, the shard line lookup in M3/M6w).
+- S3: `parser=""` is used as a "variant default" marker next to the meaningful `None` in `bench_contract.py`.
+- I2: optional diagnostic for the M3 width-2 tail: log GC callback timings and `/proc/vmstat` dirty-page counters around each write. Needs a code change and a rerun.
+- I3: the M4c watcher match relies on the 20 ms pause to drain stale `watchdog` events; tag each write with a sequence number to make it robust.
+
+Gate: `uvx ruff check --line-length 120` and `uvx ruff format --check --line-length 120` pass on `spike/perf/python` (from the repository root and from the directory); `make_results.py` and then `make_results.py --check` exit 0; specmgr lint passes; no `bench*.py` change. Nothing committed.
+
 #### 2026-12-18 08:55:00.000+01:00 - Task 160.110 started: owner decisions, dev merged, status review
 
 The Task 160.100 work is committed (8e3c9f9) and `dev` is merged into the branch without conflicts (f1671b7); all checks still pass. Per the owner decision of 2026-12-18 (Decisions Made), `make_results.py` now describes the M3 `cpython-st` width-2 p99 tail (RESULTS.md section 6.6) as an open finding whose likely cause is GC on during the measured writes; RESULTS.md regenerated, `make_results.py --check` exits 0; `uvx ruff check --line-length 120` and `uvx ruff format --check --line-length 120` pass from the repository root and from `spike/perf/python`. Feature status set to `review`. Next: the pull request into `dev` for the owner's review of RESULTS.md, merged with a merge commit after approval (ACC-007, ACC-015). Nothing committed.
@@ -338,6 +360,14 @@ Plan drafted from the 2026-12-13 design discussion, together with FEAT feat-1-sp
 ### Decisions Made
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-18 09:05:00.000+01:00 - Owner decision: the M3 width-2 tail has no established cause (supersedes item (2) of the entry below)
+
+The owner decided on 2026-12-18 after the review of PR #14 (relayed by the orchestrator), superseding the wording of item (2) of the 08:55 entry below: RESULTS.md no longer names GC as the likely cause of the long p99 tail of M3 `cpython-st` at width 2. The cause is not established. RESULTS.md section 6.6 states the facts from the records: C# `st` also has a tail at width 2 (s12m r3 c2 without fsync), and with fsync the Python tail is smaller although GC is on in both series. It names the candidates without asserting one: dirty-page writeback throttling, allocator or page-fault behaviour, Python GC. The finding stays open; no investigation, no rerun. Only fixes that need no change to the benchmark code (`bench_commit` 080a05d) and no rerun are applied (Updates 2026-12-18 09:05).
+
+#### 2026-12-18 09:04:00.000+01:00 - Final hash check with `--lock-wait 0` (reading, not owner-confirmed)
+
+The cross-host hash check of Task 160.100 ran with `--lock-wait 0` (after a non-blocking check that all three locks were free), not with the `--lock-wait 43200` of R10 of TSK f4c94fce-f68e-46e3-b7c6-896239a76ef0. All locks were free, so the check took every lock at once and the option had no effect on the result.
 
 #### 2026-12-18 08:55:00.000+01:00 - Owner decision: RESULTS.md readings confirmed, proceed to the pull request
 
