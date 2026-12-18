@@ -1,0 +1,14 @@
+{
+  "comment": "Cross-host hash check repeated before the final report (FEAT feat-3-spike-base, REQ-017). remote_run.py hashes recomputed the XXH3-64 of every dataset file on each host under its lock and compared the hash files results/shared/hashes/<host>.json with hash_check.py compare.",
+  "verdict": "PASS",
+  "tool": "remote_run.py hashes --commit 71c38fdbb67a6df00367352d5df2ce9591a028d4 (hash_check.py compute + compare, XXH3-64)",
+  "time": "2026-12-15T14:47Z",
+  "commit": "71c38fdbb67a6df00367352d5df2ce9591a028d4",
+  "hosts": ["nxt", "jsys0", "jsys1"],
+  "datasets": 24,
+  "files": 95146,
+  "bytes": 22439133603,
+  "problems": 0,
+  "compute_s": {"nxt": 5.7, "jsys0": 5.8, "jsys1": 6.8},
+  "hash_files_sha256": "48554c9c639405ccfd8ba6124938bd371748a749fbc8b300a4c574c832874360"
+}

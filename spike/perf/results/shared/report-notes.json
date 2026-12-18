@@ -1,0 +1,32 @@
+{
+  "comment": "Host- and host-run-specific prose of results/shared/RESULTS.md that no result file can compute (FEAT feat-5-spike-dgx2, REQ-009, Design Notes 'Report generators'). make_results.py emits an entry of a section, in file order, when all its host_runs have M7 records in the report. Change only by pull request into dev (README section 16); add entries with the M7 records they describe.",
+  "runtime": [
+    {
+      "host_runs": [
+        "nxt",
+        "nxt-w8",
+        "jsys0",
+        "jsys1"
+      ],
+      "text": "The Task 150.105 summary in the plan (job wall times from the local job logs, which are not committed) reports 0.54 h for `nxt` against the estimate of about 2.5 h, and afterwards 0.55 h (`nxt-w8`), 0.45 h (`jsys0`) and 0.40 h (`jsys1`); the host totals of README section 15 change by less than 2 %. The longest job took 252 s against the 1 800 s cap."
+    }
+  ],
+  "limitations": [
+    {
+      "host_runs": [
+        "nxt",
+        "jsys0"
+      ],
+      "text": "nxt is the owner's workstation and is shared with other work; jsys0 has other users. The load before each job is recorded (`params.machine_load`, section 6); no other control of background load exists."
+    },
+    {
+      "host_runs": [
+        "nxt",
+        "nxt-w8",
+        "jsys0",
+        "jsys1"
+      ],
+      "text": "`nxt` and `nxt-w8` run on the same machine, one after the other. `nxt-w8`, `jsys0` and `jsys1` ran at the same time on different hosts, each under its own per-host lock; the polling of the remote run tool for `jsys0` and `jsys1` ran on nxt during `nxt-w8`."
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Install the pinned spike toolchain in the home directory (REQ-005), without administrator rights:
-#   - uv into ~/.graphmgr-spike/uv/<uv>/ (checksum from versions.json)
+#   - uv into ~/.graphmgr-spike/uv/<uv>/ (download by `uname -m`: x86_64 or aarch64; checksum from versions.json)
 #   - CPython <cpython> and <cpython_ft> with that uv into ~/.graphmgr-spike/python/
 #   - the .NET SDK <dotnet_sdk> with dotnet-install.sh into ~/.dotnet
 #   - git <git> built from source into ~/.graphmgr-spike/git/<git>/ where versions.json says "git": "build"
@@ -19,13 +19,18 @@ trap 'rm -rf "$work"' EXIT
 
 echo "host=$GRAPHMGR_SPIKE_HOST data=$GRAPHMGR_SPIKE_DATA"
 
-# --- uv
+# --- uv (download selected by the machine architecture: x86_64 uses uv_url/uv_sha256, aarch64 the *_aarch64 keys)
+case "$(uname -m)" in
+    x86_64) uv_key_url=uv_url; uv_key_sha=uv_sha256 ;;
+    aarch64) uv_key_url=uv_url_aarch64; uv_key_sha=uv_sha256_aarch64 ;;
+    *) echo "unsupported architecture $(uname -m)" >&2; exit 1 ;;
+esac
 uv_dir="$GRAPHMGR_SPIKE_TOOLS/uv/$GRAPHMGR_SPIKE_UV_VERSION"
 if [ ! -x "$uv_dir/uv" ]; then
     echo "installing uv $GRAPHMGR_SPIKE_UV_VERSION"
     mkdir -p "$work/uv"
-    curl -fsSL -o "$work/uv/uv.tar.gz" "$(dl uv_url)"
-    echo "$(dl uv_sha256)  $work/uv/uv.tar.gz" | sha256sum -c -
+    curl -fsSL -o "$work/uv/uv.tar.gz" "$(dl "$uv_key_url")"
+    echo "$(dl "$uv_key_sha")  $work/uv/uv.tar.gz" | sha256sum -c -
     tar -xzf "$work/uv/uv.tar.gz" -C "$work/uv" --strip-components=1
     mkdir -p "$uv_dir"
     install -m 0755 "$work/uv/uv" "$work/uv/uvx" "$uv_dir/"

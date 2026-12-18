@@ -45,11 +45,11 @@ spike/perf/
   scripts/                spike_env.sh, install_toolchain.sh, setup_skeletons.sh, env_capture.py, common.py,
                           launcher.py, evict.py, memwatch.py (memory watchdog), remote_run.py, hash_check.py,
                           dataset_stats.py, git_bench.py, check_results.py, make_results.py, dataset checks,
-                          test benchmarks (trivial_bench.py, test_bench.py), batches/
+                          test benchmarks (trivial_bench.py, test_bench.py), test_remote_transport.py, batches/
   results/schema.json     JSON Schema of a result record (section 12)
   results/env/<host>.json environment capture
   results/shared/         <host-run>/*.jsonl (M7), hashes/<host>.json, datasets.json, hash-check-final.json,
-                          RESULTS.md
+                          report-notes.json (host-specific prose of RESULTS.md), RESULTS.md
   results/csharp/         <host-run>/*.jsonl, RESULTS.md (FEAT feat-1-spike-cs)
   results/python/         <host-run>/*.jsonl, RESULTS.md (FEAT feat-2-spike-py)
 ```
@@ -61,6 +61,7 @@ spike/perf/
 | `nxt` | `nxt` | Intel Core Ultra 9 285HX (24) | 122 GiB | `~/graphmgr-spike-data` (ext4) |
 | `jsys0` | `sys0` | Intel Xeon w9-3595X (120) | 502 GiB | `~/graphmgr-spike-data` (ext4 on RAID) |
 | `jsys1` | `sys1` | AMD EPYC 9565 (72), VM | 235 GiB | `/work/graphmgr-spike-data` (ext4, `noatime`) |
+| `dgx2` | `dgx2` | NVIDIA GB10, aarch64: 10 Cortex-X925 and 10 Cortex-A725 cores (20) | 121 GiB, shared with the GPU | `~/graphmgr-spike-data` (ext4) |
 
 `results/env/<host>.json` is authoritative for the measured machine facts.
 
@@ -73,6 +74,19 @@ is its own deployment class in FEAT feat-4-spike-cmp.
 | `nxt-w8` | `nxt` | 8 | C#: `DOTNET_PROCESSOR_COUNT=8`, `DOTNET_GCNoAffinitize=1`; Python: pools of 8; git: `core.preloadIndex=false`, `index.threads=8`, `pack.threads=8`; no CPU pinning |
 | `jsys0` | `jsys0` | all logical CPUs (120) | defaults |
 | `jsys1` | `jsys1` | all logical CPUs (72) | defaults |
+| `dgx2` | `dgx2` | all logical CPUs (20) | defaults; no CPU pinning (both core types) |
+
+dgx2 and the host run `dgx2` were added by FEAT feat-5-spike-dgx2, which delivers their results (section 13).
+
+**Access.** The remote run tool runs on nxt and reaches every other host by ssh in batch mode
+(`ssh -o BatchMode=yes <host> ...`). dgx2 is reachable only from jsys0, so its `versions.json` host entry has
+`"ssh_via": "jsys0"`, and every ssh use for dgx2 is nested through jsys0 (FEAT feat-5-spike-dgx2, option C):
+`ssh -o BatchMode=yes -T jsys0 'ssh -o BatchMode=yes -T dgx2 ...'`, the inner command quoted once for jsys0's login
+shell. Each hop uses its existing key: nxt's key for jsys0, jsys0's own `Host dgx2` entry and identity file for dgx2;
+there is no nxt key on dgx2, no TCP or agent forwarding and no change on jsys0. `git push` to dgx2 runs git's ssh
+through `remote_run.py _git-ssh` (`GIT_SSH_COMMAND`, `GIT_SSH_VARIANT=ssh`), which builds the same nested call. A
+detached job survives a lost hop; a lost wait is collected with `remote_run.py fetch`. Hosts without `ssh_via` are
+reached directly, as before.
 
 `P` is passed to every benchmark process in the job file (`parallelism`, section 9.3). Every parallel step (thread
 pool, process pool, parallel loops, hash sweeps) uses exactly `P` workers.
@@ -105,9 +119,22 @@ $GRAPHMGR_SPIKE_DATA/
 Pinned in `versions.json`, installed in the home directory without administrator rights (REQ-005), checked by
 `scripts/env_capture.py` before every batch (REQ-006): .NET SDK 10.0.405 (runtime 10.0.16) in `~/.dotnet`;
 uv 0.13.15, CPython 3.14.11 and 3.14.11t under `~/.graphmgr-spike/`; git 2.53.0 (system git on nxt and jsys1, built
-from source on jsys0 under `~/.graphmgr-spike/git/2.53.0`). A run starts only if the check passes; a deviation that
-cannot be removed needs a per-host override entry in `versions.json` (`{"<host>": [{"item", "actual", "reason"}]}`),
-which is copied into `results/env/<host>.json` and into `params.override` of every result of that host.
+from source on jsys0 and dgx2 under `~/.graphmgr-spike/git/2.53.0`). The .NET SDK, uv and CPython are the builds of
+the host's architecture: x86_64, and aarch64 on dgx2 (.NET linux-arm64; CPython `aarch64-unknown-linux-gnu`; uv from
+`uv_url_aarch64` and `uv_sha256_aarch64` of `versions.json`, which `install_toolchain.sh` selects by `uname -m`). A run
+starts only if the check passes; a deviation that cannot be removed needs a per-host override entry in
+`versions.json` (`{"<host>": [{"item", "actual", "reason"}]}`), which is copied into `results/env/<host>.json` and
+into `params.override` of every result of that host.
+
+**Compare-only overrides.** `scripts/env_capture.py --compare` checks that the env files of all hosts show the same
+identity keys (versions, build strings of both CPython builds, packages, lock files). An identity key that differs
+for a reason that cannot be removed (for example the build stamp `cpython_build` of the aarch64 CPython build) needs
+an owner-approved entry in the section `compare_overrides` of `versions.json`
+(`{"<host>": [{"item", "actual", "reason"}]}`, `item` an identity key of `env_capture.py --compare`, `actual` the
+host's value). It is compare-only: `--compare` reports the key as `OVERRIDE` instead of a mismatch; it has no effect
+on the version check and is not copied into `params.override` (the launcher reads `overrides` only). The capture
+copies the host's entries into `results/env/<host>.json` (key `compare_overrides`, written only when the host has
+entries) as evidence.
 
 Packages (locked; changes only by pull request into `dev`):
 
@@ -118,7 +145,8 @@ Packages (locked; changes only by pull request into `dev`):
 | `python/` | xxhash 4.1.0, jsonschema 4.26.0, fastjsonschema 2.22.3, jsonschema-rs 0.66.0, watchdog 7.1.1, inotify-simple 2.0.1; orjson 3.13.0 in extra `gil` | one `uv.lock` |
 
 SQLite is recorded, not pinned: Microsoft.Data.Sqlite bundles SQLite 3.54.0, Python `sqlite3` uses 3.55.0 (both
-builds), identical on all hosts. The difference is a known limitation of every SQLite comparison.
+builds), identical on the x86_64 hosts; dgx2's versions are those of its env capture. The difference is a known
+limitation of every SQLite comparison.
 
 **3.14t lock mechanism and exclusions (REQ-015).** One `uv.lock` serves both builds. Packages without a cp314t wheel
 are only in the optional extra `gil`: the GIL environment is synced with `--extra gil`, the free-threaded one
@@ -130,7 +158,9 @@ without it (`uv sync --locked --no-build`). Excluded for 3.14t:
 
 All other packages, including the transitive `rpds-py`, have cp314t or pure wheels, and the free-threaded
 interpreter keeps the GIL disabled after importing all of them. xxhash, jsonschema, fastjsonschema, jsonschema-rs,
-watchdog and inotify-simple are therefore available in the free-threaded variants.
+watchdog and inotify-simple are therefore available in the free-threaded variants. On aarch64 (dgx2) the same
+`uv.lock` installs the manylinux aarch64 wheels of the same versions (`manylinux_2_28`; glibc 2.39), with the same
+exclusion (orjson only); the env capture checks that the free-threaded interpreter keeps the GIL disabled there too.
 
 ## 4. Data specification
 
@@ -642,6 +672,10 @@ the preparation again.
   and process-level series) and at all larger sizes are not run; the launcher writes a `skipped` record (metric
   `run`) per skipped cell with reason `stop policy: <host_run>/<measurement>/<size>/run <n>: <stop reason>`.
 - `failed` does not trigger the stop policy.
+- dgx2 (NVIDIA GB10) has unified memory: the GPU and the CPU share the 121 GiB, so GPU allocations would lower
+  `MemAvailable` and with it the memory limit. dgx2 is dedicated to the spike during its runs (owner decision of
+  2026-12-16, FEAT feat-5-spike-dgx2): no GPU jobs and no other users; `nvidia-smi` and the logged-in users are read
+  before each submission.
 
 ## 10. Measurement catalogue
 
@@ -715,8 +749,8 @@ One compact JSON line per value, keys in this order. `results/schema.json` (JSON
 | `lang` | string | `csharp`, `python`, `shared` |
 | `variant` | string | section 12.3 |
 | `lib` | string | section 12.3 |
-| `host` | string | `nxt`, `jsys0`, `jsys1` |
-| `host_run` | string | `nxt`, `nxt-w8`, `jsys0`, `jsys1` |
+| `host` | string | `nxt`, `jsys0`, `jsys1`, `dgx2` |
+| `host_run` | string | `nxt`, `nxt-w8`, `jsys0`, `jsys1`, `dgx2` |
 | `measurement` | string | `M1`, `M1b`, `M2`, `M3`, `M4`, `M4b`, `M4c`, `M5`, `M6`, `M6d`, `M6w`, `M6c`, `M6c-o`, `M7`; `M0` for infrastructure tests only (not in the matrix) |
 | `metric` | string | section 12.2; `run` for records that cover a whole job |
 | `size` | string | `s10k`, `s100k`, `s1m`, `s12m` |
@@ -836,7 +870,9 @@ only in reports, never in records.
 ## 13. Expected-record matrix
 
 The completeness check of FEAT feat-4-spike-cmp expands each row over: ratios 3, 5, 10; host runs `nxt`, `nxt-w8`,
-`jsys0`, `jsys1`; the listed sizes and widths; the series; and runs 1 to 5 (1 to 3 at s12m). A cell is complete when
+`jsys0`, `jsys1`, `dgx2`; the listed sizes and widths; the series; and runs 1 to 5 (1 to 3 at s12m). The `dgx2` cells
+of every row (`csharp`, `python` and `shared`) are delivered by FEAT feat-5-spike-dgx2; FEAT feat-1-spike-cs, FEAT
+feat-2-spike-py and FEAT feat-3-spike-base deliver the cells of the other four host runs. A cell is complete when
 every required metric has an `ok` record, or a covering `stopped`, `skipped` or `failed` record exists (12.2).
 Optional metrics (`convert_sum`) are not required. Both parts of M4 use `measurement` = `M4`; the variant tells
 them apart.
@@ -953,6 +989,7 @@ Per host (one benchmark per host at a time; C#, Python and M7 run one after the 
 | nxt (`nxt` + `nxt-w8`) | about 200 h (8 to 9 days) | about 360 h (15 days) |
 | jsys0 | about 100 h (4 days) | about 180 h (7 to 8 days) |
 | jsys1 | about 100 h (4 days) | about 180 h (7 to 8 days) |
+| dgx2 | about 100 h (4 days); FEAT feat-5-spike-dgx2 projects about 2 to 4 days from the measured x86 host runs (C# about 14 to 23 h, Python about 27 to 58 h) | about 180 h (7 to 8 days) |
 
 Quick runtime summaries (owner decision, 2026-12-13): after the first runs, a short summary compares the measured
 wall time with this estimate and is reported to the owner. Required at least: (a) after the s10k smoke runs of each
