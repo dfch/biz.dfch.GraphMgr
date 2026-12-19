@@ -46,7 +46,9 @@ vocabulary, ``params.runtime`` keys, ``sqlite_version`` presence and the M2 orig
 ``scripts/check_results.py``.
 
 ``env`` (mode 3, ACC-001): the interpreter versions and builds, the package versions of both environments, the
-SQLite versions and the ``python/uv.lock`` hash in ``results/env/<host>.json`` are identical on all hosts.
+SQLite versions and the ``python/uv.lock`` hash in ``results/env/<host>.json`` are identical on all hosts. A
+differing interpreter build stamp passes as ``OVERRIDE`` only through an approved ``compare_overrides`` entry of that
+host's env file (README 3; for example the aarch64 builds on dgx2, FEAT feat-5-spike-dgx2).
 
 Run with the pinned CPython (mode 2 imports ``scripts/check_results.py``, which needs ``jsonschema``):
 
@@ -77,7 +79,7 @@ from common import HOST_OF_RUN
 ALL = ("s10k", "s100k", "s1m", "s12m")
 BIG = ("s1m", "s12m")
 RATIOS = (3, 5, 10)
-HOST_RUNS = ("nxt", "nxt-w8", "jsys0", "jsys1")
+HOST_RUNS = ("nxt", "nxt-w8", "jsys0", "jsys1", "dgx2")  # README 2; dgx2: FEAT feat-5-spike-dgx2
 LAT = ("_p50", "_p95", "_p99", "_count")
 QUERIES = ("neighbours", "hop2", "hop3")
 NONE: tuple[dict[str, Any], ...] = ({},)
@@ -98,6 +100,8 @@ SQLITE = ("sqlite-mem", "sqlite-file")
 JSON_VARIANTS = ("cpython-ft-st", "cpython-ft-tp", "cpython-st-json")  # stdlib json parser (Design Notes)
 FT_VARIANTS = ("cpython-ft-st", "cpython-ft-tp")  # free-threaded build
 GC = "disable-during-load"
+# Identity keys of ``env_capture.py --compare`` that a ``compare_overrides`` entry (README 3) may cover in mode 3.
+COMPARE_ONLY = {"cpython_build": "cpython.build", "cpython_ft_build": "cpython_ft.build"}
 GC_POLICY = "disable-during-load,collect-freeze-after-ready"
 # ACC-013: failed records that the launcher writes because the process contract was not met (RM 9.3, 9.6).
 CONTRACT_FAILURES = re.compile(r"^(no ready signal|t1 .* does not match the ready signal|invalid records|"
@@ -397,9 +401,10 @@ def check_batches(directory: Path) -> int:
     is_matrix = [k for k in jobs if not k.startswith((SMOKE, PROBE))]
     m_jobs = sum(jobs[k] for k in is_matrix)
     m_recs = sum(records[k] for k in is_matrix)
+    n_hr = len(HOST_RUNS)
     print(f"check_matrix batches: {len(files)} files, {len(seen)} of {len(expected)} RM 13 configurations, "
-          f"{m_jobs} matrix jobs and {m_recs} required ok records per host run ({4 * m_jobs} jobs, {4 * m_recs} "
-          f"records for the four host runs), {len(problems)} differences")  # fmt: skip
+          f"{m_jobs} matrix jobs and {m_recs} required ok records per host run ({n_hr * m_jobs} jobs, "
+          f"{n_hr * m_recs} records for the {n_hr} host runs), {len(problems)} differences")  # fmt: skip
     return 1 if problems else 0
 
 
@@ -575,8 +580,9 @@ def check_results(paths: list[Path], args: argparse.Namespace) -> int:
 
 def check_env() -> int:
     """Mode 3 (ACC-001): interpreter, package and SQLite versions identical in every results/env/<host>.json."""
-    hosts = sorted(set(HOST_OF_RUN.values()))
+    hosts = list(dict.fromkeys(HOST_OF_RUN.values()))
     facts: dict[str, dict[str, Any]] = {}
+    allowed: dict[str, set[str]] = {}  # fact key -> hosts whose differing value is an approved compare-only override
     for host in hosts:
         env = env_of(host)
         if env is None:
@@ -590,14 +596,22 @@ def check_env() -> int:
             "uv.lock": env["lock_files_sha256"]["python/uv.lock"],
             "overrides": env["overrides"],
         }  # fmt: skip
+        for o in env.get("compare_overrides", []):
+            key = COMPARE_ONLY.get(o["item"])
+            if key is not None and facts[host].get(key) == o["actual"]:
+                allowed.setdefault(key, set()).add(host)
     problems = 0
     ref = facts[hosts[0]]
     for key in ref:
         values = {h: json.dumps(facts[h][key], sort_keys=True) for h in hosts}
         same = len(set(values.values())) == 1
-        problems += not same
+        # An approved compare-only override (README 3) covers the value of its host; the others must still agree.
+        rest = {v for h, v in values.items() if h not in allowed.get(key, set())}
+        override = not same and len(rest) <= 1
+        problems += not same and not override
+        word = "same" if same else "OVERRIDE" if override else "DIFF"
         shown = values[hosts[0]] if same else values
-        print(f"{'same' if same else 'DIFF'} {key}: {shown if len(str(shown)) < 200 else str(shown)[:200] + ' ...'}")
+        print(f"{word} {key}: {shown if len(str(shown)) < 200 else str(shown)[:200] + ' ...'}")
     print(f"check_matrix env: {len(hosts)} hosts ({', '.join(hosts)}), {problems} differences")
     return 1 if problems else 0
 
