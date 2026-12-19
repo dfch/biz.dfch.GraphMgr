@@ -5,11 +5,11 @@ Inputs (all committed): the result files ``results/python/<host-run>/*.jsonl`` (
 configuration and size, so a partial rerun never mixes batches), ``results/python/hash-check-final.json`` (the
 cross-host hash check before this report), ``results/python/hash-check-final-dgx2.json`` (the four-host check before
 the report with the host run ``dgx2``, FEAT feat-5-spike-dgx2; read only when ``dgx2`` records exist), the C# records
-``results/csharp/<host-run>/*.jsonl`` for two cross-references (the M3 tail and the M6 tail), ``results/shared/datasets.json`` (the Phase 140 hash check of FEAT
-feat-3-spike-base) and ``results/env/<host>.json``. Every number in the report comes from these files, except the
-runtime projections of the quick summaries (a) and (b) and the wall-clock spans of the plan (constants below, quoted
-from the plan's Updates). The report states measured facts and the threshold verdicts of RM 14; it gives no
-recommendations (FEAT feat-4-spike-cmp).
+``results/csharp/<host-run>/*.jsonl`` for two cross-references (the M3 tail and the M6 tail),
+``results/shared/datasets.json`` (the Phase 140 hash check of FEAT feat-3-spike-base) and ``results/env/<host>.json``.
+Every number in the report comes from these files, except the runtime projections of the quick summaries (a) and (b)
+and the wall-clock spans of the plan (constants below, quoted from the plan's Updates). The report states measured
+facts and the threshold verdicts of RM 14; it gives no recommendations (FEAT feat-4-spike-cmp).
 
 The host runs are those with Python records (in the order of ``common.HOST_OF_RUN``), the hosts are the hosts of those
 host runs, and ``results/env/<host>.json`` is read for these hosts only; so a new host run (``dgx2``, FEAT
@@ -19,6 +19,11 @@ partial data, FEAT feat-5-spike-dgx2 Task 190.120).
 
     python3 spike/perf/python/make_results.py            # write results/python/RESULTS.md
     python3 spike/perf/python/make_results.py --check    # exit 1 if RESULTS.md is not up to date
+
+Cross-language coupling (FEAT feat-5-spike-dgx2): this generator reads the C# records for its M3 and M6
+cross-references, and ``dotnet/results_report.py`` reads these Python records for the M6 tail of its section 6.10. So a
+new or changed C# result file can make this ``--check`` fail (and a Python result file the C# one); after any result
+change run the ``--check`` of both generators.
 
 Standard library only.
 """
@@ -1110,9 +1115,9 @@ def section_runs(d: Data) -> list[str]:
         (
             f"One batch per label (plan, decision 8), run batch by batch through `remote_run.py run --commit {first}`"
             + "".join(f" (host run{'s' if len(commits[c]) > 1 else ''} {code(commits[c])}: `{c}`)" for c in later)
-            + " per TSK f4c94fce-f68e-46e3-b7c6-896239a76ef0. Span = batch start (from the file name) to the last record "
-            "of the batch, so it includes the launcher's preparation, eviction and pre-reads but not the copy back. "
-            "`load1` = `params.machine_load.load1` before the jobs (RM 9.1), minimum to maximum over the jobs."
+            + " per TSK f4c94fce-f68e-46e3-b7c6-896239a76ef0. Span = batch start (from the file name) to the last "
+            "record of the batch, so it includes the launcher's preparation, eviction and pre-reads but not the copy "
+            "back. `load1` = `params.machine_load.load1` before the jobs (RM 9.1), minimum to maximum over the jobs."
         ),
         "",
     ]
@@ -1273,6 +1278,12 @@ def cs_m6_p99(hr: str, row: Row, query: str) -> list[float]:
     return [x for xs in found.values() for x in xs]
 
 
+# Section "Host run `dgx2`": a neighbours tail of Python at s12m-r10-c3 is counted where the median `query_p99` is more
+# than TAIL_FACTOR times the median `query_p95` of the same cell (both variants); at s12m-r5-c3 the factor is at most
+# about 43 on every host run, at s12m-r10-c3 above 500.
+TAIL_FACTOR = 100.0
+
+
 def dgx2_findings(d: Data, refs: dict[str, str]) -> list[str]:
     """Findings of the host run `dgx2` (aarch64, FEAT feat-5-spike-dgx2), computed from the records."""
     hr0 = "dgx2"
@@ -1353,6 +1364,18 @@ def dgx2_findings(d: Data, refs: dict[str, str]) -> list[str]:
         q: {hr: cm(hr, ("s12m", 10, 3), "M6", q, "none", "query_p99", query="neighbours") for hr in HOST_RUNS}
         for q in SQL
     }
+    r10_95 = {
+        q: {hr: cm(hr, ("s12m", 10, 3), "M6", q, "none", "query_p95", query="neighbours") for hr in HOST_RUNS}
+        for q in SQL
+    }
+    tail_f = {q: {hr: div(r10[q][hr], r10_95[q][hr]) for hr in HOST_RUNS} for q in SQL}
+    known_f = [hr for hr in HOST_RUNS if all(tail_f[q][hr] is not None for q in SQL)]
+    with_tail = [hr for hr in known_f if all((tail_f[q][hr] or 0.0) > TAIL_FACTOR for q in SQL)]
+    tail_where = (
+        "every host run"
+        if with_tail and with_tail == known_f == HOST_RUNS
+        else (code(with_tail) if with_tail else "no host run")
+    )
     out += [
         "",
         (
@@ -1363,9 +1386,8 @@ def dgx2_findings(d: Data, refs: dict[str, str]) -> list[str]:
             + ", ".join(f"`{hr}` {ft_js[hr]:.2f}" for hr in HOST_RUNS if ft_js[hr] is not None)
             + ". M1b `jsonschema`: the thread pool `cpython-ft-tp` gains "
             + ", ".join(f"`{hr}` {sp[hr]:.2f}" for hr in HOST_RUNS if sp[hr] is not None)
-            + f" times over `cpython-ft-st` (section {refs['m1b']}). Memory: M2 `rss` of every variant on `dgx2` differs "
-            + (f"from the other host runs by at most {100 * max(m2):.1f} %" if m2 else "n/a")
-            + ", so the memory per entity is the same on aarch64."
+            + f" times over `cpython-ft-st` (section {refs['m1b']}). Memory: M2 `rss` of every variant on `dgx2` "
+            + (f"differs from the other host runs by at most {100 * max(m2):.1f} %." if m2 else "differs by n/a.")
         ),
         "",
         (
@@ -1382,8 +1404,12 @@ def dgx2_findings(d: Data, refs: dict[str, str]) -> list[str]:
             + rng(r10["sqlite-mem"].values())
             + " ms, `sqlite-file` "
             + rng(r10["sqlite-file"].values())
-            + f" ms over the host runs; `dgx2` {num_or_na(r10['sqlite-mem'][hr0])} / {num_or_na(r10['sqlite-file'][hr0])}) "
-            "occurs on every host run."
+            + f" ms over the host runs; `dgx2` {num_or_na(r10['sqlite-mem'][hr0])} / "
+            f"{num_or_na(r10['sqlite-file'][hr0])}): there the median `query_p99` is "
+            + rng(f for q in SQL for f in tail_f[q].values())
+            + f" times the median `query_p95` (`dgx2` {num_or_na(tail_f['sqlite-mem'][hr0])} / "
+            f"{num_or_na(tail_f['sqlite-file'][hr0])}), more than {TAIL_FACTOR:.0f} times in both variants on "
+            f"{tail_where}."
         ),
         "",
     ]
@@ -1816,9 +1842,10 @@ def section_findings(d: Data, envs: dict[str, dict[str, Any]], refs: dict[str, s
         (
             "M6 `rss_delta` (MiB, width 3): the cell median per host run ("
             + " / ".join(f"`{hr}`" for hr in HOST_RUNS)
-            + "), the spread (maximum minus minimum over all runs and host runs of the size and ratio), the `sqlite-file` "
-            "`file_size` after the build, and M6d `rss` (warm; the whole process without an object store) for "
-            "comparison. `rss_delta` repeats almost exactly over runs and host runs; spreads of 2 MiB or more: "
+            + "), the spread (maximum minus minimum over all runs and host runs of the size and ratio), the "
+            "`sqlite-file` `file_size` after the build, and M6d `rss` (warm; the whole process without an object "
+            "store) for comparison. `rss_delta` repeats almost exactly over runs and host runs; spreads of 2 MiB or "
+            "more: "
             + (", ".join(uneven) if uneven else "none")
             + f" (host libc: {', '.join(f'{h} {envs[h]["machine"]["libc"]}' for h in HOSTS)}). For `sqlite-mem` it "
             "grows with the database; for `sqlite-file` it is "

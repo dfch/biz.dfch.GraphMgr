@@ -15,9 +15,15 @@ gives measured facts and threshold verdicts, no recommendations (FEAT feat-4-spi
 The host runs are those with C# records (in the order of ``common.HOST_OF_RUN``), the hosts are the hosts of those
 host runs, and only their env files are read (FEAT feat-5-spike-dgx2, REQ-009); a host's env file alone does not
 change the report. Virtual machines are the hosts whose env file shows a ``systemd_detect_virt`` other than ``none``.
+A host run with partial data (only some of its batches) gives ``n/a`` or ``-`` where a value is missing.
 
     python3 spike/perf/dotnet/results_report.py            # write results/csharp/RESULTS.md
     python3 spike/perf/dotnet/results_report.py --check    # exit 1 if RESULTS.md is not up to date
+
+Cross-language coupling (FEAT feat-5-spike-dgx2): section 6.10 reads the Python records of the same host runs for the
+M6 tail, and ``python/make_results.py`` reads these C# records for its M3 and M6 cross-references. So a new or changed
+Python result file can make this ``--check`` fail (and a C# result file the Python one); after any result change run
+the ``--check`` of both generators.
 
 Standard library only; the formatting helpers come from ``scripts/make_results.py`` (FEAT feat-3-spike-base).
 """
@@ -28,7 +34,7 @@ import json
 import statistics
 import sys
 from collections import Counter, defaultdict
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from pathlib import Path
 from typing import Any
 
@@ -83,15 +89,16 @@ LOG_FACTS: dict[str, dict[str, int]] = {
 }
 
 # Linear projection of quick summary (a) for the `cs-sqlite` batch in hours; not in the records. x86 hosts: plan,
-# Updates of 2026-12-15, quick summary (b) (`nxt-w8` had no projection of its own). `dgx2`: plan of FEAT
-# feat-5-spike-dgx2, Task 170.120 (linear projection before the per-batch scaling; summary (b) of Task 170.140 gives
-# the measured / linear factor 1.53).
+# Updates of 2026-12-15, quick summary (b) (`nxt-w8` had no projection of its own). `dgx2`: the linear projection of
+# quick summary (a), Task 170.120 of FEAT feat-5-spike-dgx2 (before the per-batch scaling to 5.94 to 6.51 h): 4.30 h
+# = s10k 0.05 + s100k 0.12 + s1m 0.52 + s12m 3.61 h; recorded in that plan by the correction note of Task 195.160
+# (Updates of Phase 195) and in its Decisions Made of 2026-12-19 19:00; measured 6.56 h, factor 1.53.
 SQLITE_PROJECTION_H = {"nxt": 4.84, "jsys0": 5.56, "jsys1": 10.25, "dgx2": 4.30}
 SQLITE_PROJECTION_SRC = {
     "nxt": "plan, Task 150.118",
     "jsys0": "plan, Task 150.118",
     "jsys1": "plan, Task 150.118",
-    "dgx2": "plan of FEAT feat-5-spike-dgx2, Task 170.120",
+    "dgx2": "plan of FEAT feat-5-spike-dgx2, Task 170.120, linear projection (Task 195.160)",
 }
 
 # Untimed diagnostic outside the matrix on dgx2 (FEAT feat-5-spike-dgx2, REQ-018, Task 170.145, Updates of 2026-12-17
@@ -114,9 +121,19 @@ WATCHDOG_DGX2 = (
     "100 ms poll takes one. The other four tests pass and the forced stop works; stop decisions are unchanged, and the "
     "PSS peaks of `dgx2` (section 6.6) are sampled more often than on the x86 hosts."
 )
-# The commit reviewed after FEAT feat-1-spike-cs (review findings of section 9); the `dgx2` commit differs from it in
-# `Posix.cs` only (FEAT feat-5-spike-dgx2, REQ-010, REQ-012, ACC-010).
+# The commit reviewed after FEAT feat-1-spike-cs (review findings of section 9).
 REVIEW_COMMIT = "d84fe46"
+# Diff of a later `bench_commit` against REVIEW_COMMIT in the measured C# code; not in the records, so quoted with its
+# source. f3bb984: `git diff --stat d84fe46 f3bb984 -- 'spike/perf/dotnet/*.cs'` changes `Posix.cs` only (plan of FEAT
+# feat-5-spike-dgx2, Task 190.110, ACC-010; the REQ-010 change for linux-arm64). The report names the `bench_commit`
+# values from the records and quotes this note only for a commit listed here.
+BENCH_DIFF = {
+    "f3bb984": (
+        "`Posix.cs` only (`git diff d84fe46 f3bb984 -- 'spike/perf/dotnet/*.cs'`, plan of FEAT feat-5-spike-dgx2, "
+        "Task 190.110 and ACC-010; REQ-010)"
+    ),
+}
+MUCH_WEAKER = 0.5  # section 6.10: "much weaker" = below this share of the lowest value of the other host runs
 STAT_BYTES = {"x86_64": 144, "aarch64": 128}  # sizeof(struct stat) of glibc (plan of FEAT feat-5-spike-dgx2, REQ-010)
 CET = datetime.timezone(datetime.timedelta(hours=1), "CET")  # local time of the hosts; all runs were in December
 
@@ -165,6 +182,16 @@ def med_spread(values: list[float], fmt: Callable[[float], str]) -> str:
     if len(values) == 1:
         return fmt(values[0])
     return f"{fmt(statistics.median(values))} [{fmt(min(values))}, {fmt(max(values))}]"
+
+
+def ratio_of(a: float | None, b: float | None) -> float | None:
+    """a / b, or None when a value is missing or b is 0 (a host run with partial data)."""
+    return a / b if a is not None and b else None
+
+
+def num_na(v: float | None, fmt: Callable[[float], str] = lambda v: f"{v:.2f}") -> str:
+    """``fmt(v)`` or ``n/a`` for a missing value (a host run with partial data)."""
+    return fmt(v) if v is not None else "n/a"
 
 
 def factor(a: float | None, b: float | None) -> str:
@@ -270,6 +297,7 @@ class Results:
         self.params[f"{hr} threads {rec['variant']}"].add(str(p["threads"]))
         self.params[f"{hr} gc {rec['variant']}"].add(p["gc"])
         self.params["bench_commit"].add(p["bench_commit"])
+        self.params[f"{hr} bench_commit"].add(p["bench_commit"])
         self.params["override"].add(json.dumps(p["override"]))
         if p["sqlite_version"] is not None:
             self.params["sqlite_version"].add(p["sqlite_version"])
@@ -1228,8 +1256,11 @@ def vname(name: str) -> str:
     return " ".join(f"`{p}`" for p in name.split(" "))
 
 
-def rng(values: list[float], fmt: Callable[[float], str] = lambda v: f"{v:.2f}") -> str:
-    """'a to b' over the values (one value alone)."""
+def rng(values: Iterable[float], fmt: Callable[[float], str] = lambda v: f"{v:.2f}") -> str:
+    """'a to b' over the values (one value alone); ``n/a`` without a value (a host run with partial data)."""
+    values = list(values)
+    if not values:
+        return "n/a"
     lo, hi = fmt(min(values)), fmt(max(values))
     return lo if lo == hi else f"{lo} to {hi}"
 
@@ -1579,17 +1610,21 @@ def section_findings(res: Results, vd: Verdicts, envs: dict[str, dict[str, Any]]
     top = max(res.jobs.values(), key=lambda j: j["peak_pss"])
     near = max(res.jobs.values(), key=lambda j: j["peak_pss"] / j["limit"])
 
-    def peak(m: str, v: str, lib: str, hr: str) -> float:
-        return max(j["peak_pss"] for j in groups[(m, v + (f" `{lib}`" if lib != "none" else ""))][hr])
+    def peak(m: str, v: str, lib: str, hr: str) -> float | None:
+        jobs = groups[(m, v + (f" `{lib}`" if lib != "none" else ""))].get(hr, [])
+        return max(j["peak_pss"] for j in jobs) if jobs else None  # None: a host run with partial data
 
     sgc_ratio = {
-        (m, lib, hr): peak(m, "par-sgc", lib, hr) / peak(m, "par", lib, hr)
+        (m, lib, hr): f
         for m, libs in [("M1", ["none"]), ("M1b", LIBS)]
         for lib in libs
         for hr in HOST_RUNS
+        if (f := ratio_of(peak(m, "par-sgc", lib, hr), peak(m, "par", lib, hr))) is not None
     }
-    m1_max = max(f for (m, _, _), f in sgc_ratio.items() if m == "M1")
-    (_, b_lib, b_hr), b_max = max(((k, f) for k, f in sgc_ratio.items() if k[0] == "M1b"), key=lambda kf: kf[1])
+    m1_max = max((f for (m, _, _), f in sgc_ratio.items() if m == "M1"), default=None)
+    (_, b_lib, b_hr), b_max = max(
+        ((k, f) for k, f in sgc_ratio.items() if k[0] == "M1b"), key=lambda kf: kf[1], default=(("", "", ""), None)
+    )
     highest = max(groups.items(), key=lambda g: max(j["peak_pss"] for js in g[1].values() for j in js))[0]
     t2_fails = [c for (tid, _, _, _), cs in vd.cells.items() if tid == "T2" for c in cs if c[3] != "pass"]
     most_host = max(HOSTS, key=lambda h: envs[h]["machine"]["cpu"]["logical_cpus"])
@@ -1605,9 +1640,14 @@ def section_findings(res: Results, vd: Verdicts, envs: dict[str, dict[str, Any]]
             + f". The plan's risk that `par-sgc` (one server-GC heap per logical CPU, {most_cpus} on {most_host}) needs "
             "much more "
             "memory than `par` stayed small: the `par-sgc` / `par` factor of the s12m peaks is at most "
-            f"{m1_max:.2f} in M1 and at most {b_max:.2f} in M1b (`{b_hr}`, `{b_lib}`: "
-            f"{gib(peak('M1b', 'par-sgc', b_lib, b_hr))} against {gib(peak('M1b', 'par', b_lib, b_hr))} GiB). "
-            f"{highest[0]} {vname(highest[1].replace('`', ''))} has the highest peaks"
+            f"{num_na(m1_max)} in M1 and at most {num_na(b_max)} in M1b"
+            + (
+                f" (`{b_hr}`, `{b_lib}`: {gib(peak('M1b', 'par-sgc', b_lib, b_hr) or 0)} against "
+                f"{gib(peak('M1b', 'par', b_lib, b_hr) or 0)} GiB). "
+                if b_max is not None
+                else ". "
+            )
+            + f"{highest[0]} {vname(highest[1].replace('`', ''))} has the highest peaks"
             + ("; it holds the store and the in-memory database at once." if highest == ("M6", "sqlite-mem") else ".")
         ),
         "",
@@ -1792,14 +1832,17 @@ def section_writes(res: Results, vd: Verdicts) -> list[str]:
                             p99[(hr, s, w)].append((a, b))
 
     def worst(s: str, w: int) -> str:
-        return ", ".join(f"`{hr}` {lat(max(a for a, _ in p99[(hr, s, w)]))} ms" for hr in HOST_RUNS)
+        return ", ".join(
+            f"`{hr}` {lat(max(a for a, _ in p99[(hr, s, w)]))} ms" if p99[(hr, s, w)] else f"`{hr}` n/a"
+            for hr in HOST_RUNS
+        )
 
     def above(s: str, w: int) -> str:
         pairs = [ab for hr in HOST_RUNS for ab in p99[(hr, s, w)]]
         return f"{sum(a > b for a, b in pairs)} of {len(pairs)}"
 
-    w3_max = {hr: max(a for s in BIG for a, _ in p99[(hr, s, 3)]) for hr in HOST_RUNS}
-    w3_low = [hr for hr in HOST_RUNS if w3_max[hr] < 10]
+    w3_max = {hr: max((a for s in BIG for a, _ in p99[(hr, s, 3)]), default=None) for hr in HOST_RUNS}
+    w3_low = [hr for hr in HOST_RUNS if (w3_max[hr] or 10) < 10]
     t3a = {s: vd.cells[("T3", "(a)", "st", s)] for s in BIG}
     t3c = [
         (sv, s, w, len([c for c in vd.cells[("T3", "(c)", sv, s)] if c[2] == w and c[3] == "fail"]))
@@ -1824,7 +1867,7 @@ def section_writes(res: Results, vd: Verdicts) -> list[str]:
             + ". The p99 without fsync is higher than the p99 of the same writes with fsync in "
             f"{above('s12m', 2)} cells (host run × ratio × `kind`) at s12m, width 2, and in {above('s1m', 2)} at "
             "s1m, width 2. At width 3 the highest median p99 without fsync is "
-            + ", ".join(f"`{hr}` {lat(w3_max[hr])} ms" for hr in HOST_RUNS)
+            + ", ".join(f"`{hr}` {num_na(w3_max[hr], lat)} ms" for hr in HOST_RUNS)
             + (f" (below 10 ms on {code_list(w3_low)})" if w3_low else "")
             + ". T3 (a) (section 4.7, max over `kind`): at s1m it "
             + describe(t3a["s1m"], lat, " ms")
@@ -1835,9 +1878,9 @@ def section_writes(res: Results, vd: Verdicts) -> list[str]:
             "shards, and (3) warm-up of the process: RM 10 runs `m3-nofsync` first in the process, so its first "
             "writes also pay for Tier-0 JIT and on-stack replacement (OSR) of the serializer on multi-MB shards, "
             "while the fsync series runs with warmed code. In M6w the median `row_update_p99` stays at or below "
-            f"{lat(max(row_update))} ms at s1m and s12m; `total` at width 2 is dominated by reading the shard's rows "
-            f"back (`shard_read`). T3 (c) fails in: {t3c_text}. T6 (stat sweep, section 4.10) shows the opposite "
-            "pattern: "
+            f"{num_na(max(row_update, default=None), lat)} ms at s1m and s12m; `total` at width 2 is dominated by "
+            f"reading the shard's rows back (`shard_read`). T3 (c) fails in: {t3c_text}. T6 (stat sweep, section "
+            "4.10) shows the opposite pattern: "
             + "; ".join(f"{s} width {w}: it {describe(t6[(s, w)], lat, ' ms')}" for s in BIG for w in ["2", "3"])
             + " (512 files at width 2, 8 192 at width 3)."
         ),
@@ -1879,8 +1922,8 @@ def section_cache_anomaly(res: Results, vm_runs: list[str], vms: list[str]) -> l
                             if p:
                                 factors[(hr, m, s)].append((p[0] / p[1], f"r{r}-c{w} {n}"))
                 fs = factors[(hr, m, s)]
-                low = min(fs)
-                row += [f"{sum(f < 1 for f, _ in fs)} of {len(fs)}", f"{low[0]:.2f} ({low[1]})"]
+                low = min(fs) if fs else None  # None: a host run with partial data
+                row += [f"{sum(f < 1 for f, _ in fs)} of {len(fs)}", f"{low[0]:.2f} ({low[1]})" if low else "n/a"]
             p = cw(hr, "M6c", s, 5, 3, 10)
             row.append(factor(*p) if p else "-")
             rows.append(row)
@@ -1938,8 +1981,8 @@ def section_cache_anomaly(res: Results, vm_runs: list[str], vms: list[str]) -> l
             "database file, and so would have to write those dirty pages back first, inside the timed region. "
             "Supporting evidence: M6c-o reads the same "
             "copied cache but never writes to it or commits; its cold / warm factors of `t1` at s12m are "
-            f"{co_text}M6c down to {min(f for f, _ in lowest):.2f}), so warm is "
-            f"at most {100 * (1 / min(co) - 1):.0f} % slower than cold there."
+            f"{co_text}M6c down to {num_na(min((f for f, _ in lowest), default=None))}), so warm is "
+            f"at most {num_na(1 / min(co) - 1 if co else None, lambda v: f'{100 * v:.0f}')} % slower than cold there."
         ),
         "",
         (
@@ -1973,6 +2016,22 @@ def python_m6_p99(hr: str, size: str, ratio: int, chars: int, query: str) -> dic
     return found
 
 
+def commit_text(res: Results, hr: str) -> str:
+    """The `bench_commit` values of a host run from its records, and the quoted diff note of BENCH_DIFF."""
+    mine = sorted(c[:7] for c in res.params[f"{hr} bench_commit"])
+    rest = sorted({c[:7] for h in HOST_RUNS if h != hr for c in res.params[f"{h} bench_commit"]})
+    text = (
+        f"Its records carry `bench_commit` {', '.join(f'`{c}`' for c in mine)} (the other host runs: "
+        f"{', '.join(f'`{c}`' for c in rest)})."
+    )
+    for c in mine:
+        if c in BENCH_DIFF:
+            text += f" Against `{REVIEW_COMMIT}`, `{c}` changes {BENCH_DIFF[c]}."
+        elif c != REVIEW_COMMIT:
+            text += f" The diff of `{c}` against `{REVIEW_COMMIT}` is not recorded in this report."
+    return text
+
+
 def section_dgx2(res: Results, vd: Verdicts, envs: dict[str, dict[str, Any]], n: int) -> list[str]:
     """Findings of the host run `dgx2` (aarch64, FEAT feat-5-spike-dgx2), computed from the records where possible."""
     if "dgx2" not in HOST_RUNS:
@@ -1987,8 +2046,8 @@ def section_dgx2(res: Results, vd: Verdicts, envs: dict[str, dict[str, Any]], n:
         (
             f"dgx2 is the only aarch64 host, with {core_text} cores (`results/env/dgx2.json`); the "
             "host run `dgx2` uses all logical CPUs without pinning, as `nxt` (also heterogeneous) does (FEAT "
-            f"feat-5-spike-dgx2, REQ-001). Its `bench_commit` differs from `{REVIEW_COMMIT}` in `Posix.cs` only "
-            "(REQ-010). Where `dgx2` stands out, the sections above already show it; this section collects it."
+            f"feat-5-spike-dgx2, REQ-001). {commit_text(res, hr0)} Where `dgx2` stands out, the sections above "
+            "already show it; this section collects it."
         ),
         "",
     ]
@@ -2011,6 +2070,8 @@ def section_dgx2(res: Results, vd: Verdicts, envs: dict[str, dict[str, Any]], n:
         py_p99 += [statistics.median(py[sv]) for sv in SQLITE if py.get(sv)]
         rows.append(row)
     calm = [hr for hr in HOST_RUNS if hr not in tail]
+    arch = {hr: host_arch(envs[HOST_OF_RUN[hr]]) for hr in tail}
+    non_arm = [hr for hr in tail if arch[hr] != "aarch64"]
     tail_p99 = [v for hr in tail for sv in SQLITE for v in res.v(hr, "M6", sv, "none", "s1m", 5, 3, "query_p99", q)]
 
     def p99_at(hrs: list[str], size: str, ratios: list[int]) -> list[float]:
@@ -2046,10 +2107,17 @@ def section_dgx2(res: Results, vd: Verdicts, envs: dict[str, dict[str, Any]], n:
             f"{rng(p99_at(tail, 's1m', [3, 10]), lat)} ms (other host runs {rng(p99_at(calm, 's1m', [3, 10]), lat)} "
             "ms), so the tail is limited to this cell; it makes T4 (c) fail at s1m on these host runs only (section "
             "6.8)."
-            + (" jsys1 is an x86_64 host, so the tail is not an aarch64 effect." if "jsys1" in tail else "")
             + (
-                f" The Python records of the same cell have a median p99 of {rng(py_p99, lat)} ms on every host run, so the "
-                "tail is specific to the C# build."
+                " "
+                + "; ".join(f"{HOST_OF_RUN[hr]} is an {arch[hr]} host" for hr in non_arm)
+                + f" ({', '.join(f'`results/env/{HOST_OF_RUN[hr]}.json`' for hr in non_arm)}), so "
+                "the tail is not an aarch64 effect."
+                if hr0 in tail and non_arm
+                else ""
+            )
+            + (
+                f" The Python records of the same cell have a median p99 of {rng(py_p99, lat)} ms on every host run, "
+                "so the tail is specific to the C# build."
                 if py_p99
                 else ""
             )
@@ -2076,6 +2144,7 @@ def section_dgx2(res: Results, vd: Verdicts, envs: dict[str, dict[str, Any]], n:
         d_njs = d_vals[("njsonschema", "par")] / d_vals[("njsonschema", "par-sgc")]
         lower = [hr for hr, vals in pairs if vals[("njsonschema", "par")] / vals[("njsonschema", "par-sgc")] < d_njs]
         higher = [hr for hr, vals in pairs if vals[("njsonschema", "par")] / vals[("njsonschema", "par-sgc")] > d_njs]
+        rank = [f"above {code_list(lower)}"] * bool(lower) + [f"below {code_list(higher)}"] * bool(higher)
         out += [
             (
                 "**`par` against `par-sgc`.** M1b warm `t1` at s12m-r5-c3 (s, median), `par` / `par-sgc`: "
@@ -2084,12 +2153,14 @@ def section_dgx2(res: Results, vd: Verdicts, envs: dict[str, dict[str, Any]], n:
                     + ", ".join(f"`{lib}` {sec(vals[(lib, 'par')])} / {sec(vals[(lib, 'par-sgc')])}" for lib in LIBS)
                     for hr, vals in pairs
                 )
-                + f". With `njsonschema` the factor on `dgx2` is {d_njs:.2f} (all host runs {rng(njs)}): above "
-                + code_list(lower)
-                + " and below "
-                + code_list(higher)
-                + ", so the workstation-GC penalty of section 6.3 is present on `dgx2` at a level between the "
-                "hosts with few and with many logical CPUs. `par` with `njsonschema` is "
+                + f". With `njsonschema` the factor on `dgx2` is {d_njs:.2f} (all host runs {rng(njs)})"
+                + (": " + " and ".join(rank) if rank else "")
+                + (
+                    ", so the workstation-GC penalty of section 6.3 (`par` slower than `par-sgc`) is present on `dgx2`"
+                    if d_njs > 1
+                    else ", so `par` is not slower than `par-sgc` on `dgx2`"
+                )
+                + ". `par` with `njsonschema` is "
                 + ("faster" if d_vals[("njsonschema", "par")] < d_vals[("njsonschema", "st")] else "slower")
                 + f" than `st` ({sec(d_vals[('njsonschema', 'st')])} s) on `dgx2`."
             ),
@@ -2099,6 +2170,7 @@ def section_dgx2(res: Results, vd: Verdicts, envs: dict[str, dict[str, Any]], n:
     # (3) spread of the warm t1 over the runs
     rows = []
     spread: dict[tuple[str, str], list[float]] = {}
+    top_cell: dict[tuple[str, str], tuple[float, tuple[Any, ...]]] = {}
     for hr in HOST_RUNS:
         row = [hr]
         for size in BIG:
@@ -2109,26 +2181,35 @@ def section_dgx2(res: Results, vd: Verdicts, envs: dict[str, dict[str, Any]], n:
                 if len(vs) > 1 and min(vs) > 0
             ]
             spread[(hr, size)] = [f for f, _ in fs]
-            top, tk = max(fs)
+            if not fs:  # a host run with partial data
+                row += ["n/a", "n/a"]
+                continue
+            top_cell[(hr, size)] = top, tk = max(fs)
             row += [
                 f"{statistics.median(spread[(hr, size)]):.2f}",
                 f"{top:.2f} ({tk[1]} `{tk[2]}` `{tk[3]}` r{tk[5]}-c{tk[6]})",
             ]
         rows.append(row)
-    info = "st njsonschema"
-    d_fail = [c for c in fails(vd, "T1", "information (M1b)", info, "s1m") if c[0] == hr0]
-    fastest = {c: min(res.v(hr0, "M1b", "st", "njsonschema", "s1m", c[1], int(c[2]), "t1", w)) for c in d_fail}
-    x86_njs = [
-        v
-        for hr in others
-        for r in RATIOS
-        for c in WIDTHS
-        if (v := res.med(hr, "M1b", "st", "njsonschema", "s1m", r, c, "t1", w)) is not None
-    ]
-    cells_njs = [res.v(hr0, "M1b", "st", "njsonschema", "s1m", r, c, "t1", w) for r in RATIOS for c in WIDTHS]
+    med_sp = {k: statistics.median(v) for k, v in spread.items() if v}
+
+    def widest(size: str) -> str:
+        """Where the median spread of `dgx2` stands among the host runs (computed, unrounded)."""
+        mine, rest = med_sp.get((hr0, size)), [med_sp[(hr, size)] for hr in others if (hr, size) in med_sp]
+        if mine is None or not rest:
+            return "n/a"
+        if mine > max(rest):
+            return "the widest"
+        return "equal to the widest" if mine == max(rest) else "not the widest"
+
+    w = cache("warm")
+    x, a = DIAG_X925_A725["X925"], DIAG_X925_A725["A725"]
     m1st = res.v(hr0, "M1", "st", "none", *DIAG_X925_A725["cell"], "t1", w)
     m1st_all = [v for r in RATIOS for c in WIDTHS for v in res.v(hr0, "M1", "st", "none", "s1m", r, c, "t1", w)]
-    x, a = DIAG_X925_A725["X925"], DIAG_X925_A725["A725"]
+    pinned = x["t1"][0]
+    if max(m1st_all, default=0) <= pinned:
+        vs_x925 = "at or below"
+    else:
+        vs_x925 = "above" if min(m1st_all) > pinned else "partly above"
     out += [
         (
             "**Spread over the runs.** Per host run and size: the median over the M1 and M1b cells (cache warm) of "
@@ -2139,15 +2220,30 @@ def section_dgx2(res: Results, vd: Verdicts, envs: dict[str, dict[str, Any]], n:
     out += table(
         ["Host run", "s1m median", "s1m highest", "s12m median", "s12m highest"], rows, ["l", "r", "l", "r", "l"]
     )
-    out += [
-        "",
-        (
-            f"`dgx2` has the widest spread at s1m ({statistics.median(spread[(hr0, 's1m')]):.2f}; other host runs "
-            f"{rng([statistics.median(spread[(hr, 's1m')]) for hr in others])}), but not at s12m "
-            f"({statistics.median(spread[(hr0, 's12m')]):.2f}; other host runs "
-            f"{rng([statistics.median(spread[(hr, 's12m')]) for hr in others])}). Its outlier is M1b `st` `njsonschema` at s1m: the "
-            f"runs of its six cells range from {sec(min(min(v) for v in cells_njs))} to "
-            f"{sec(max(max(v) for v in cells_njs))} s. "
+    text = (
+        f"The median spread of `dgx2` is {widest('s1m')} at s1m ({num_na(med_sp.get((hr0, 's1m')))}; other host "
+        f"runs {rng(med_sp[(hr, 's1m')] for hr in others if (hr, 's1m') in med_sp)}) and {widest('s12m')} at s12m "
+        f"({num_na(med_sp.get((hr0, 's12m')))}; other host runs "
+        f"{rng(med_sp[(hr, 's12m')] for hr in others if (hr, 's12m') in med_sp)}). "
+    )
+    hypothesis = ""
+    if (hr0, "s1m") in top_cell and top_cell[(hr0, "s1m")][1][1] == "M1b":
+        tk = top_cell[(hr0, "s1m")][1]
+        var, lib = tk[2], tk[3]
+        d_fail = [c for c in fails(vd, "T1", "information (M1b)", f"{var} {lib}", "s1m") if c[0] == hr0]
+        fastest = {c: min(res.v(hr0, "M1b", var, lib, "s1m", c[1], int(c[2]), "t1", w)) for c in d_fail}
+        x86_m = [
+            v
+            for hr in others
+            for r in RATIOS
+            for c in WIDTHS
+            if (v := res.med(hr, "M1b", var, lib, "s1m", r, c, "t1", w)) is not None
+        ]
+        cells_m = [v for r in RATIOS for c in WIDTHS for v in res.v(hr0, "M1b", var, lib, "s1m", r, c, "t1", w)]
+        hypothesis = f" Hypothesis (not measured): the slow M1b `{var}` runs had phases on Cortex-A725 cores."
+        text += (
+            f"Its highest factor at s1m is in M1b `{var}` `{lib}`: the runs of its six cells range from "
+            f"{rng(cells_m, sec)} s. "
             + (
                 f"T1 including validation (section 6.3) fails for it on `dgx2` in {len(d_fail)} s1m cells ("
                 + ", ".join(f"{cell_label(c, sec, ' s')}" for c in d_fail)
@@ -2155,53 +2251,83 @@ def section_dgx2(res: Results, vd: Verdicts, envs: dict[str, dict[str, Any]], n:
                 + rng(list(fastest.values()), sec)
                 + f" s, below the 10 s limit in {sum(v < LIMITS['T1']['s1m'] for v in fastest.values())} of "
                 + f"{len(fastest)}, and the median of this variant and library on the other host runs at s1m is "
-                + rng(x86_njs, sec)
+                + rng(x86_m, sec)
                 + " s. "
                 if d_fail
                 else ""
             )
+        )
+    out += [
+        "",
+        (
+            text
             + "Information outside the records (untimed diagnostic, plan of FEAT feat-5-spike-dgx2, Task 170.145): "
             f"one C# M1 `st` warm job on {DIAG_X925_A725['dataset']}, pinned with `taskset`, took a median `t1` of "
             f"{group(x['t1'][0])} ms ({group(x['t1'][1])} to {group(x['t1'][2])}) on a Cortex-X925 core (cores "
             f"{x['cores']}, up to {x['max_ghz']} GHz) and {group(a['t1'][0])} ms ({group(a['t1'][1])} to "
             f"{group(a['t1'][2])}) on a Cortex-A725 core (cores {a['cores']}, up to {a['max_ghz']} GHz), "
-            f"{DIAG_X925_A725['factor']:.2f} times. Unpinned in the records, M1 `st` warm `t1` at "
-            f"{DIAG_X925_A725['dataset']} is {med_spread(m1st, ms)} ms, and over all s1m cells "
-            f"{rng(m1st_all, ms)} ms, at or below the pinned X925 median. Hypothesis (not measured): the slow M1b "
-            "`st` runs had phases on Cortex-A725 cores."
+            f"{DIAG_X925_A725['factor']:.2f} times. "
+            + (
+                f"Unpinned in the records, M1 `st` warm `t1` at {DIAG_X925_A725['dataset']} is "
+                f"{med_spread(m1st, ms)} ms, and over all s1m cells {rng(m1st_all, ms)} ms, {vs_x925} the pinned "
+                "X925 median."
+                if m1st_all
+                else "The records of `dgx2` have no M1 `st` warm `t1` at s1m (partial data)."
+            )
+            + hypothesis
         ),
         "",
     ]
 
     # (4) the M6c anomaly of section 6.9
-    def warm_over_cold(hr: str) -> list[tuple[float, float, str]]:
-        found = []
+    def warm_over_cold(hr: str) -> tuple[list[tuple[float, float, str]], int]:
+        found, judged = [], 0
         for r in RATIOS:
             for c in WIDTHS:
                 for k in CHANGES:
                     cold = res.med(hr, "M6c", "sqlite-file", "none", "s12m", r, c, "t1", cache_changes("cold", k))
                     warm = res.med(hr, "M6c", "sqlite-file", "none", "s12m", r, c, "t1", cache_changes("warm", k))
-                    if cold is not None and warm is not None and warm > cold:
-                        found.append((warm, cold, f"r{r}-c{c} {k}"))
-        return found
+                    if cold is not None and warm is not None:
+                        judged += 1
+                        if warm > cold:
+                            found.append((warm, cold, f"r{r}-c{c} {k}"))
+        return found, judged
 
     wc = {hr: warm_over_cold(hr) for hr in HOST_RUNS}
-    d_wc = wc[hr0]
-    top_other = [max(f[0] for f in wc[hr]) for hr in others if wc[hr]]
+    d_wc, d_judged = wc[hr0]
+    top_other = [max(f[0] for f in wc[hr][0]) for hr in others if wc[hr][0]]
     c10 = {
         c: res.med(hr0, "M6c", "sqlite-file", "none", "s12m", 5, 3, "t1", cache_changes(c, 10))
         for c in ["cold", "warm"]
     }
+    d_top = max((f[0] for f in d_wc), default=None)
+    # "much weaker": the highest warm `t1` of such a cell on `dgx2` is below half of the lowest such value of the
+    # other host runs (MUCH_WEAKER); "weaker": below that lowest value.
+    if not d_judged:
+        verdict = "cannot be judged on `dgx2` (no M6c records at s12m)"
+    elif not d_wc:
+        verdict = "does not occur on `dgx2`"
+    elif top_other and d_top is not None and d_top < MUCH_WEAKER * min(top_other):
+        verdict = (
+            "is present on `dgx2` but much weaker (its highest warm `t1` is below half of the lowest such value of "
+            "the other host runs)"
+        )
+    elif top_other and d_top is not None and d_top < min(top_other):
+        verdict = "is present on `dgx2` but weaker than on the other host runs"
+    else:
+        verdict = "is present on `dgx2`"
     out += [
         (
             "**The M6c anomaly of section 6.9 on `dgx2`.** "
             + (
-                f"At s12m warm M6c is slower than cold in {len(d_wc)} of {len(RATIOS) * len(WIDTHS) * len(CHANGES)} cells ("
+                f"At s12m warm M6c is slower than cold in {len(d_wc)} of {d_judged} cells ("
                 + ", ".join(f"{cell} changed: {sec(wm)} s warm against {sec(cd)} s cold" for wm, cd, cell in d_wc)
-                + f"); the highest warm `t1` of such a cell is {sec(max(f[0] for f in d_wc))} s on `dgx2`, against "
+                + f"); the highest warm `t1` of such a cell is {sec(d_top or 0)} s on `dgx2`, against "
                 f"{rng(top_other, sec)} s on the other host runs. "
                 if d_wc
                 else "At s12m no M6c cell is slower warm than cold. "
+                if d_judged
+                else ""
             )
             + (
                 f"In the cell of section 6.4 (r5-c3, 10 changed shards) warm is {sec(c10['warm'])} s against "
@@ -2209,9 +2335,8 @@ def section_dgx2(res: Results, vd: Verdicts, envs: dict[str, dict[str, Any]], n:
                 if c10["warm"] is not None and c10["cold"] is not None
                 else ""
             )
-            + "So the anomaly "
-            + ("is present on `dgx2` but much weaker" if d_wc else "does not occur on `dgx2`")
-            + "; issue #11 and the caveat of section 6.9 still apply to the warm M6c values of `dgx2`."
+            + f"So the anomaly {verdict}; issue #11 and the caveat of section 6.9 still apply to the warm M6c values "
+            "of `dgx2`."
         ),
         "",
     ]
@@ -2237,8 +2362,9 @@ def section_hash(final: dict[str, Any] | None, final4: dict[str, Any] | None, ba
             "(`hash_check.py compare`)."
             + (
                 f" Before this report was regenerated with the host run `dgx2`, `remote_run.py hashes --record "
-                f"results/csharp/hash-check-final-dgx2.json` repeated the check over the {count_word(len(final4['hosts']))} "
-                "hosts of `versions.json` (FEAT feat-5-spike-dgx2, Task 190.100); the three-host record stays unchanged."
+                "results/csharp/hash-check-final-dgx2.json` repeated the check over the "
+                f"{count_word(len(final4['hosts']))} hosts of `versions.json` (FEAT feat-5-spike-dgx2, Task "
+                "190.100); the three-host record stays unchanged."
                 if final4
                 else ""
             )
@@ -2327,8 +2453,12 @@ def glibc_text(envs: dict[str, dict[str, Any]]) -> str:
 
 
 def host_arch(env: dict[str, Any]) -> str:
-    """``machine.arch`` of an env file; the captures before FEAT feat-5-spike-dgx2 (all x86 hosts) lack the key."""
-    return env["machine"].get("arch", "x86_64")
+    """``machine.arch`` of an env file. The captures before FEAT feat-5-spike-dgx2 (the x86 hosts) lack the key; for
+    them the architecture is the ``cpu:`` line of the git build options in the same file (``tools.git``)."""
+    if "arch" in env["machine"]:
+        return env["machine"]["arch"]
+    opts = env.get("tools", {}).get("git", {}).get("build_options", [])
+    return next((o.removeprefix("cpu: ") for o in opts if o.startswith("cpu: ")), "x86_64")
 
 
 def section_apis(res: Results, envs: dict[str, dict[str, Any]]) -> list[str]:
@@ -2411,7 +2541,10 @@ def section_apis(res: Results, envs: dict[str, dict[str, Any]]) -> list[str]:
 
 
 def section_limits(res: Results, envs: dict[str, dict[str, Any]], final4: dict[str, Any] | None) -> list[str]:
-    later = sorted(c for c in res.params["bench_commit"] if not c.startswith(REVIEW_COMMIT))
+    later = sorted(c[:7] for c in res.params["bench_commit"] if not c.startswith(REVIEW_COMMIT))
+    later_runs = {
+        c: [hr for hr in HOST_RUNS if any(x.startswith(c) for x in res.params[f"{hr} bench_commit"])] for c in later
+    }
     py = sorted({envs[h]["sqlite_versions"]["python_sqlite3_cpython"] for h in HOSTS})
     cs = sorted(res.params["sqlite_version"])
     return [
@@ -2480,10 +2613,17 @@ def section_limits(res: Results, envs: dict[str, dict[str, Any]], final4: dict[s
             "- Review findings not fixed (post-implementation review of 2026-12-15): fixing them would change the "
             f"measured code after `bench_commit` `{REVIEW_COMMIT}`"
             + (
-                " (the `bench_commit` "
-                + ", ".join(f"`{c[:7]}`" for c in later)
-                + " of the host run `dgx2` differs from it in `Posix.cs` only, FEAT feat-5-spike-dgx2 REQ-010, so the "
-                "findings apply to it as well)"
+                " ("
+                + "; ".join(
+                    f"against it, the `bench_commit` `{c}` of the host run {code_list(later_runs[c])} changes "
+                    + (
+                        f"{BENCH_DIFF[c]}, so the findings apply to it as well"
+                        if c in BENCH_DIFF
+                        else "the measured code in a way not recorded in this report"
+                    )
+                    for c in later
+                )
+                + ")"
                 if later
                 else ""
             )

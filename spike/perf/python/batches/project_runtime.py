@@ -23,7 +23,7 @@ Host runs are projected only where job logs exist (own or through ``--like``), s
 skips a host run without logs.
 
     "$GRAPHMGR_SPIKE_VENV/bin/python" spike/perf/python/batches/project_runtime.py [--results DIR]
-        [--host-runs nxt nxt-w8 jsys0 jsys1] [--like nxt-w8=nxt] [--split LABEL=KEYS ...] [--json OUT]
+        [--host-runs nxt nxt-w8 jsys0 jsys1 dgx2] [--like nxt-w8=nxt] [--split LABEL=KEYS ...] [--json OUT]
 
 Standard library only. Exit code 0.
 """

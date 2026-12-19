@@ -4,7 +4,7 @@ created: '2026-12-13T21:33:24.111+01:00'
 id: f4c94fce-f68e-46e3-b7c6-896239a76ef0
 status: active
 type: tsk
-updated: '2026-12-16T10:14:02.022+01:00'
+updated: '2026-12-19T20:00:26.089+01:00'
 version: 1.0.0
 ---
 
@@ -37,7 +37,7 @@ version: 1.0.0
 - [ ] S13: C# full host run `dgx2` batch by batch per R2 and R3 (`cs-m1`, six `cs-m1b-*`, `cs-write`, `cs-query`, `cs-sqlite`; split only if summary (a) projects a batch above 12 h), with `--commit` on the feat-5 branch; the C# caches per dataset deleted after `cs-sqlite` (R7; FEAT feat-5-spike-dgx2 Task 170.130); then C# quick summary (b) (Task 170.140).
 - [ ] S14: Python on dgx2 only after FEAT feat-2-spike-py is merged into `dev` and after the C# host run `dgx2` (R1): smoke batch and probe batches with `--snapshot`, quick summary (a) to the owner (FEAT feat-5-spike-dgx2 Tasks 180.110 to 180.130).
 - [ ] S15: Python full host run `dgx2` batch by batch per R2 and R3 (`py-m1`, twelve `py-m1b-*`, `py-write`, `py-query`, `py-sqlite-r3`, `-r5`, `-r10`), the Python caches per dataset deleted after each `py-sqlite-*` batch (R7); then Python quick summary (b) (FEAT feat-5-spike-dgx2 Tasks 180.140 and 180.150).
-- [ ] S16: M7 on dgx2: `scripts/batches/m7-git.json` with `--host-run dgx2 --lock-wait 0 --poll 60` (FEAT feat-5-spike-dgx2 Task 185.100).
+- [ ] S16: M7 on dgx2: `scripts/batches/m7-git.json` with `--host-run dgx2 --lock-wait 0 --poll 60` (FEAT feat-5-spike-dgx2 Task 185.100). Order note (2026-12-19, FEAT feat-5-spike-dgx2 Task 195.190): on 2026-12-18 the owner moved S16 ahead of S14 and S15 (Decisions Made of 2026-12-18 07:33 in that plan); M7 on dgx2 ran before the Python dgx2 runs, so the order of the dgx2 steps is S13, S16, S14, S15.
 - [ ] S17: Before the dgx2 reports: the four-host hash checks per R10, one submission per record (`results/csharp/hash-check-final-dgx2.json`, `results/python/hash-check-final-dgx2.json`; FEAT feat-5-spike-dgx2 Task 190.100), then the completeness checks against RM 13 for `dgx2` (Task 190.110).
 
 ## Recent Updates
