@@ -3,7 +3,9 @@ REQ-010, ACC-007; spike/perf/README.md, "RM", sections 9, 12, 13, 14, 15).
 
 Inputs (all committed): the result files ``results/python/<host-run>/*.jsonl`` (RM 12.1: the newest batch wins per
 configuration and size, so a partial rerun never mixes batches), ``results/python/hash-check-final.json`` (the
-cross-host hash check before this report), ``results/shared/datasets.json`` (the Phase 140 hash check of FEAT
+cross-host hash check before this report), ``results/python/hash-check-final-dgx2.json`` (the four-host check before
+the report with the host run ``dgx2``, FEAT feat-5-spike-dgx2; read only when ``dgx2`` records exist), the C# records
+``results/csharp/<host-run>/*.jsonl`` for two cross-references (the M3 tail and the M6 tail), ``results/shared/datasets.json`` (the Phase 140 hash check of FEAT
 feat-3-spike-base) and ``results/env/<host>.json``. Every number in the report comes from these files, except the
 runtime projections of the quick summaries (a) and (b) and the wall-clock spans of the plan (constants below, quoted
 from the plan's Updates). The report states measured facts and the threshold verdicts of RM 14; it gives no
@@ -12,7 +14,8 @@ recommendations (FEAT feat-4-spike-cmp).
 The host runs are those with Python records (in the order of ``common.HOST_OF_RUN``), the hosts are the hosts of those
 host runs, and ``results/env/<host>.json`` is read for these hosts only; so a new host run (``dgx2``, FEAT
 feat-5-spike-dgx2) changes the report only once its records exist. Constants quoted from a plan (projections, wall
-clock) that a host run does not have yet are shown as ``n/a``.
+clock) that a host run does not have yet are shown as ``n/a``, and so is a ratio without data (a host run with
+partial data, FEAT feat-5-spike-dgx2 Task 190.120).
 
     python3 spike/perf/python/make_results.py            # write results/python/RESULTS.md
     python3 spike/perf/python/make_results.py --check    # exit 1 if RESULTS.md is not up to date
@@ -76,6 +79,9 @@ WORDS = ["pass", "fail", "stopped", "skipped", "not measured (failed)", "not mea
 
 # Quoted from the plan (Updates of 2026-12-14 09:15, 2026-12-16 22:00 and 2026-12-18 08:30), not from records:
 # RM 15 estimate per host run, quick summary (a) projection (M1b, rest, total) and summary (b) projection (total).
+# `dgx2` (plan of FEAT feat-5-spike-dgx2): summary (a) is the linear projection of Task 180.130 (Updates of 2026-12-18
+# 10:48), made as feat-2's summary (a); the column (b) holds its per-batch scaled projection (the role of feat-2's
+# summary (b)); the wall clock is the elapsed time of Task 180.140 (Updates of 2026-12-19 18:30).
 RM15_TOTAL_H = "about 75 to 80"
 RM15_M1B_H = "about 25"
 RM15_WORST_H = "about 130"
@@ -84,14 +90,25 @@ PROJ_A = {
     "nxt-w8": (12.5, 14.1, 26.7),
     "jsys0": (14.2, 17.4, 31.6),
     "jsys1": (15.0, 24.0, 39.0),
+    "dgx2": (11.1, 14.1, 25.2),
 }
 PROJ_B = {
     "nxt": "about 33",
     "nxt-w8": "about 33",
     "jsys0": "39.6 (measured; the base of summary (b))",
     "jsys1": "about 50",
+    "dgx2": "31.2 (28.7 to 33.5; FEAT feat-5-spike-dgx2, summary (a) scaled per batch)",
 }
-WALL_H = {"nxt": 32.9, "nxt-w8": 31.7, "jsys0": 39.6, "jsys1": 48.6}
+WALL_H = {"nxt": 32.9, "nxt-w8": 31.7, "jsys0": 39.6, "jsys1": 48.6, "dgx2": 31.0}
+# Accepted deviation of the memory watchdog test on dgx2 (FEAT feat-5-spike-dgx2, ACC-004, owner decision of
+# 2026-12-16 19:51); quoted from the plan, not in the records.
+WATCHDOG_DGX2 = (
+    "On `dgx2` it is the other way round (accepted deviation, plan of FEAT feat-5-spike-dgx2, ACC-004): a full PSS "
+    "sample costs about 1.8 ms per GiB there (nxt about 16 ms, jsys0 about 6 ms), so the budget spaces the full "
+    "samples only from about 5.5 GiB per process tree and takes one at every poll below that; the cost-control test "
+    "`large` of `scripts/test_memwatch.py` fails on dgx2 for this reason, while the other four tests pass and the "
+    "forced stop works."
+)
 
 Row = tuple[str, str, int, int]  # host_run, size, ratio, shard_chars
 Value = tuple[str, float | None]  # state ('ok' or a verdict word), value in the threshold unit
@@ -152,6 +169,16 @@ def counts_text(counts: dict[str, int]) -> str:
 def code(names: Iterable[str]) -> str:
     """Comma-separated code spans."""
     return ", ".join(f"`{n}`" for n in names)
+
+
+def div(a: float | None, b: float | None) -> float | None:
+    """a / b, or None when a value is missing or b is 0 (a host run with partial data)."""
+    return a / b if a is not None and b else None
+
+
+def num_or_na(v: float | None) -> str:
+    """``num`` or ``n/a`` for a missing value."""
+    return num(v) if v is not None else "n/a"
 
 
 def med(xs: list[float]) -> float | None:
@@ -1072,12 +1099,18 @@ def runtime_totals(d: Data) -> dict[str, dict[str, float]]:
 
 def section_runs(d: Data) -> list[str]:
     """Section 2: batches, spans, machine load; measured against projected runtime."""
+    commits: dict[str, list[str]] = defaultdict(list)
+    for hr in HOST_RUNS:
+        for c in sorted({r["params"]["bench_commit"][:7] for r in d.records if r["host_run"] == hr}):
+            commits[c].append(hr)
+    first, *later = commits
     out = [
         "## 2. Runs",
         "",
         (
-            "One batch per label (plan, decision 8), run batch by batch through `remote_run.py run --commit 080a05d` "
-            "per TSK f4c94fce-f68e-46e3-b7c6-896239a76ef0. Span = batch start (from the file name) to the last record "
+            f"One batch per label (plan, decision 8), run batch by batch through `remote_run.py run --commit {first}`"
+            + "".join(f" (host run{'s' if len(commits[c]) > 1 else ''} {code(commits[c])}: `{c}`)" for c in later)
+            + " per TSK f4c94fce-f68e-46e3-b7c6-896239a76ef0. Span = batch start (from the file name) to the last record "
             "of the batch, so it includes the launcher's preparation, eviction and pre-reads but not the copy back. "
             "`load1` = `params.machine_load.load1` before the jobs (RM 9.1), minimum to maximum over the jobs."
         ),
@@ -1115,6 +1148,13 @@ def section_runs(d: Data) -> list[str]:
             "to s12m; a margin of about 1.5 times stated separately); summary (b) scaled (a) with the group factors of "
             "the first complete host run `jsys0`. Wall clock = first submission to the last fetch of the host run, "
             "from the plan (it includes the copy back and the gaps between batches)."
+            + (
+                " For `dgx2` (plan of FEAT feat-5-spike-dgx2, Task 180.130) summary (a) is the same linear "
+                "projection, and the column (b) shows its projection scaled per batch with the measured / projected "
+                "factors of `nxt`, `jsys0` and `jsys1` (mean, range in brackets)."
+                if "dgx2" in HOST_RUNS
+                else ""
+            )
         ),
         "",
     ]
@@ -1211,6 +1251,143 @@ def cs_write_tail(d: Data) -> str:
         + "; ".join(f"`{hr}` {rng(v)} against {rng(py[hr])}" for hr, v in per_hr.items())
         + f" (source: {src})"
     )
+
+
+def cs_m6_p99(hr: str, row: Row, query: str) -> list[float]:
+    """C# M6 `query_p99` of one cell over both SQLite variants and all runs (``results/csharp``, newest batch)."""
+    found: dict[str, list[float]] = {}
+    for path in sorted((RESULTS / "csharp" / hr).glob("*.jsonl")) if (RESULTS / "csharp" / hr).is_dir() else []:
+        per: dict[str, list[float]] = defaultdict(list)
+        for line in path.read_text(encoding="utf-8").splitlines():
+            if '"M6"' not in line or f'"{query}"' not in line:
+                continue
+            r = json.loads(line)
+            if (
+                (r["measurement"], r["size"], r["ratio"], r["shard_chars"], r["metric"])
+                == ("M6", row[1], row[2], row[3], "query_p99")
+                and r["params"]["query"] == query
+                and r["status"] == "ok"
+            ):
+                per[r["variant"]].append(float(r["value"]))
+        found.update(per)  # a newer batch replaces the configuration (RM 12.1)
+    return [x for xs in found.values() for x in xs]
+
+
+def dgx2_findings(d: Data, refs: dict[str, str]) -> list[str]:
+    """Findings of the host run `dgx2` (aarch64, FEAT feat-5-spike-dgx2), computed from the records."""
+    hr0 = "dgx2"
+    others = [hr for hr in HOST_RUNS if hr != hr0]
+    ref = "nxt" if "nxt" in HOST_RUNS else others[0]
+    s = 1000.0
+
+    def cm(hr: str, row: tuple[str, int, int], meas: str, var: str, lib: str, metric: str, **kw: Any) -> float | None:
+        return d.cell_median((hr, *row), meas, var, lib, metric, **kw)
+
+    cell = ("s12m", 5, 3)
+    items = [
+        ("M1 `cpython-st` warm `t1` (s)", "M1", "cpython-st", "none", "t1", s, {"cache": "warm"}),
+        ("M1 `cpython-st-json` warm `t1` (s)", "M1", "cpython-st-json", "none", "t1", s, {"cache": "warm"}),
+        ("M1 `cpython-ft-st` warm `t1` (s)", "M1", "cpython-ft-st", "none", "t1", s, {"cache": "warm"}),
+        ("M1b `cpython-st` `jsonschema` `t1` (s)", "M1b", "cpython-st", "jsonschema", "t1", s, {"cache": "warm"}),
+        ("M1b `cpython-ft-st` `jsonschema` `t1` (s)", "M1b", "cpython-ft-st", "jsonschema", "t1", s, {"cache": "warm"}),
+        ("M1b `cpython-ft-tp` `jsonschema` `t1` (s)", "M1b", "cpython-ft-tp", "jsonschema", "t1", s, {"cache": "warm"}),
+        ("M1b `cpython-pp` `jsonschema` `t1` (s)", "M1b", "cpython-pp", "jsonschema", "t1", s, {"cache": "warm"}),
+        ("M1b `cpython-st` `jsonschema-rs` `t1` (s)", "M1b", "cpython-st", "jsonschema-rs", "t1", s, {"cache": "warm"}),
+        ("M2 `cpython-ft-tp` `rss` (GiB)", "M2", "cpython-ft-tp", "none", "rss", GIB, {"cache": "warm"}),
+        ("M4 `cpython-st` `stat_sweep_p50` (ms)", "M4", "cpython-st", "none", "stat_sweep_p50", 1.0, {}),
+        ("M6d `sqlite-file` cold `t1` (s)", "M6d", "sqlite-file", "none", "t1", s, {"cache": "cold"}),
+        (
+            "M6c `sqlite-file` cold, 1 change, `t1` (s)",
+            "M6c",
+            "sqlite-file",
+            "none",
+            "t1",
+            s,
+            {"cache": "cold", "changes": 1},
+        ),
+    ]
+    rows_out = []
+    val: dict[str, dict[str, float | None]] = {}
+    for label, meas, var, lib, metric, scale, kw in items:
+        val[label] = {hr: div(cm(hr, cell, meas, var, lib, metric, **kw), scale) for hr in HOST_RUNS}
+        f = div(val[label][hr0], val[label][ref])
+        rows_out.append(
+            [label] + [num_or_na(val[label][hr]) for hr in HOST_RUNS] + [f"{f:.2f}" if f is not None else "n/a"]
+        )
+    out = [
+        (
+            "dgx2 is the only aarch64 host (`results/env/dgx2.json`); the host run `dgx2` uses all logical CPUs "
+            "without pinning (FEAT feat-5-spike-dgx2, REQ-001), and its measured modules equal those of "
+            "FEAT feat-2-spike-py (REQ-012). Medians at s12m-r5-c3 per host run, and `dgx2` / "
+            f"`{ref}`:"
+        ),
+        "",
+    ]
+    out += table(
+        ["Cell"] + [f"`{hr}`" for hr in HOST_RUNS] + [f"`dgx2` / `{ref}`"],
+        rows_out,
+        ["l"] + ["r"] * (len(HOST_RUNS) + 1),
+    )
+    st, ft, js = (val[k] for k in [items[0][0], items[2][0], items[1][0]])
+    ft_st = {hr: div(ft[hr], st[hr]) for hr in HOST_RUNS}
+    ft_js = {hr: div(ft[hr], js[hr]) for hr in HOST_RUNS}
+    known = [hr for hr in HOST_RUNS if ft_st[hr] is not None]
+    top = max(known, key=lambda hr: ft_st[hr] or 0.0) if known else None
+    tp, fst = val[items[5][0]], val[items[4][0]]
+    sp = {hr: div(fst[hr], tp[hr]) for hr in HOST_RUNS}
+    m2_all = [
+        div(cm(hr0, cell, "M2", v, "none", "rss", cache="warm"), cm(hr, cell, "M2", v, "none", "rss", cache="warm"))
+        for v in M1_VARIANTS
+        for hr in others
+    ]
+    m2 = [abs(x - 1) for x in m2_all if x is not None]
+    py_tail = {
+        hr: cm(hr, ("s1m", 5, 3), "M6", "sqlite-mem", "none", "query_p99", query="neighbours") for hr in HOST_RUNS
+    }
+    py_tail_f = {
+        hr: cm(hr, ("s1m", 5, 3), "M6", "sqlite-file", "none", "query_p99", query="neighbours") for hr in HOST_RUNS
+    }
+    cs_tail = {hr: cs_m6_p99(hr, (hr, "s1m", 5, 3), "neighbours") for hr in HOST_RUNS}
+    cs_hi = [hr for hr in HOST_RUNS if cs_tail[hr] and statistics.median(cs_tail[hr]) > 1.0]
+    r10 = {
+        q: {hr: cm(hr, ("s12m", 10, 3), "M6", q, "none", "query_p99", query="neighbours") for hr in HOST_RUNS}
+        for q in SQL
+    }
+    out += [
+        "",
+        (
+            "Free-threaded build: M1 `cpython-ft-st` / `cpython-st` warm `t1` is "
+            + ", ".join(f"`{hr}` {ft_st[hr]:.2f}" for hr in known)
+            + (f", highest on `{top}`" if top else "")
+            + "; `cpython-ft-st` / `cpython-st-json` (the same stdlib parser) is "
+            + ", ".join(f"`{hr}` {ft_js[hr]:.2f}" for hr in HOST_RUNS if ft_js[hr] is not None)
+            + ". M1b `jsonschema`: the thread pool `cpython-ft-tp` gains "
+            + ", ".join(f"`{hr}` {sp[hr]:.2f}" for hr in HOST_RUNS if sp[hr] is not None)
+            + f" times over `cpython-ft-st` (section {refs['m1b']}). Memory: M2 `rss` of every variant on `dgx2` differs "
+            + (f"from the other host runs by at most {100 * max(m2):.1f} %" if m2 else "n/a")
+            + ", so the memory per entity is the same on aarch64."
+        ),
+        "",
+        (
+            "M6 neighbours `query_p99` at s1m-r5-c3 (ms, `sqlite-mem` / `sqlite-file`): "
+            + ", ".join(f"`{hr}` {num_or_na(py_tail[hr])} / {num_or_na(py_tail_f[hr])}" for hr in HOST_RUNS)
+            + (
+                f". C# has a tail of {rng(x for hr in cs_hi for x in cs_tail[hr])} ms in this cell on "
+                f"{code(cs_hi)} (`results/csharp/<host-run>/`, FEAT feat-1-spike-cs and FEAT feat-5-spike-dgx2); "
+                "Python does not, so that tail is specific to the C# build"
+                if cs_hi
+                else ""
+            )
+            + ". Python's own neighbours tail at s12m-r10-c3 (`sqlite-mem` "
+            + rng(r10["sqlite-mem"].values())
+            + " ms, `sqlite-file` "
+            + rng(r10["sqlite-file"].values())
+            + f" ms over the host runs; `dgx2` {num_or_na(r10['sqlite-mem'][hr0])} / {num_or_na(r10['sqlite-file'][hr0])}) "
+            "occurs on every host run."
+        ),
+        "",
+    ]
+    return out
 
 
 def section_findings(d: Data, envs: dict[str, dict[str, Any]], refs: dict[str, str]) -> list[str]:
@@ -1385,7 +1562,7 @@ def section_findings(d: Data, envs: dict[str, dict[str, Any]], refs: dict[str, s
         for size in JUDGED:
             rr = ratio_of("M2", "rss", a, b, size, cache="warm")
             tt = ratio_of("M1", "t1", a, b, size, cache="warm")
-            cells += [f"{statistics.median(rr):.2f} ({rng(rr)})", f"{statistics.median(tt):.2f} ({rng(tt)})"]
+            cells += [f"{statistics.median(x):.2f} ({rng(x)})" if x else "n/a" for x in (rr, tt)]
         rows_out.append(cells)
     out += [
         (
@@ -1404,7 +1581,7 @@ def section_findings(d: Data, envs: dict[str, dict[str, Any]], refs: dict[str, s
     out.append("")
 
     # -- M1b scaling
-    head("`jsonschema` does not scale on the free-threaded thread pool")
+    head("`jsonschema` does not scale on the free-threaded thread pool", "m1b")
     rows_out = []
     par = {hr: max(r["params"]["threads"] for r in d.records if r["host_run"] == hr) for hr in HOST_RUNS}
     speed: dict[str, list[float]] = defaultdict(list)
@@ -1414,19 +1591,29 @@ def section_findings(d: Data, envs: dict[str, dict[str, Any]], refs: dict[str, s
     fastest: dict[str, set[str]] = defaultdict(set)
     for hr in HOST_RUNS:
         for lib in LIBS:
-            t = {v: (over(hr, "s12m", "M1b", v, lib, "t1", cache="warm") or 0.0) / s for v in M1B_VARIANTS}
-            v_fst = (over(hr, "s12m", "M1b", "cpython-ft-st", lib, "validate_sum", cache="warm") or 0.0) / s
-            v_ftp = (over(hr, "s12m", "M1b", "cpython-ft-tp", lib, "validate_sum", cache="warm") or 0.0) / s
-            speed[lib].append(t["cpython-ft-st"] / t["cpython-ft-tp"])
-            growth[lib].append(v_ftp / v_fst)
-            growth_hr[hr].append(v_ftp / v_fst)
-            if t["cpython-ft-tp"] > t["cpython-ft-st"]:
-                slower.append(f"`{hr}` `{lib}`")
-            fastest[lib].add(min(t, key=lambda v: t[v]))
+            t = {v: div(over(hr, "s12m", "M1b", v, lib, "t1", cache="warm"), s) for v in M1B_VARIANTS}
+            v_fst = div(over(hr, "s12m", "M1b", "cpython-ft-st", lib, "validate_sum", cache="warm"), s)
+            v_ftp = div(over(hr, "s12m", "M1b", "cpython-ft-tp", lib, "validate_sum", cache="warm"), s)
+            sp, gr = div(t["cpython-ft-st"], t["cpython-ft-tp"]), div(v_ftp, v_fst)
+            if sp is not None:
+                speed[lib].append(sp)
+                if sp < 1:
+                    slower.append(f"`{hr}` `{lib}`")
+            if gr is not None:
+                growth[lib].append(gr)
+                growth_hr[hr].append(gr)
+            present = {v: x for v, x in t.items() if x is not None}
+            if present:
+                fastest[lib].add(min(present, key=lambda v: present[v]))
             rows_out.append(
                 [hr, f"`{lib}`"]
-                + [num(t[v]) for v in M1B_VARIANTS]
-                + [f"{t['cpython-ft-st'] / t['cpython-ft-tp']:.2f}", num(v_fst), num(v_ftp), f"{v_ftp / v_fst:.1f}"]
+                + [num_or_na(t[v]) for v in M1B_VARIANTS]
+                + [
+                    f"{sp:.2f}" if sp is not None else "n/a",
+                    num_or_na(v_fst),
+                    num_or_na(v_ftp),
+                    f"{gr:.1f}" if gr is not None else "n/a",
+                ]
             )
     out += [
         (
@@ -1435,7 +1622,7 @@ def section_findings(d: Data, envs: dict[str, dict[str, Any]], refs: dict[str, s
             "thread pool / single-threaded. "
             + "; ".join(
                 f"`{lib}`: speed-up {rng(speed[lib])}, growth {rng(growth[lib])}, "
-                f"fastest variant {code(sorted(fastest[lib]))}"
+                f"fastest variant {code(sorted(fastest[lib])) or 'n/a'}"
                 for lib in LIBS
             )
             + ". The threads spend several to many times the single-threaded validation time, most with `jsonschema`, "
@@ -1474,12 +1661,16 @@ def section_findings(d: Data, envs: dict[str, dict[str, Any]], refs: dict[str, s
         cells = [hr]
         for size in JUDGED:
             for cache in ["cold", "warm"]:
-                a = over(hr, size, "M4", "cpython-pp", "none", "hash_sweep", cache=cache) or 0.0
-                b = over(hr, size, "M4", "cpython-ft-tp", "none", "hash_sweep", cache=cache) or 0.0
+                a = over(hr, size, "M4", "cpython-pp", "none", "hash_sweep", cache=cache)
+                b = over(hr, size, "M4", "cpython-ft-tp", "none", "hash_sweep", cache=cache)
+                if a is None or b is None:
+                    cells.append(f"{num_or_na(a)} / {num_or_na(b)} / n/a")
+                    continue
                 cells.append(f"{num(a)} / {num(b)} / {num(a - b)}")
                 if size == "s1m" and cache == "warm":
                     start_up.append(a - b)
-                    share.append((a - b) / a)
+                    if a:
+                        share.append((a - b) / a)
         rows_out.append(cells)
     out += [
         (
@@ -1602,13 +1793,13 @@ def section_findings(d: Data, envs: dict[str, dict[str, Any]], refs: dict[str, s
                 for hr in HOST_RUNS:
                     xs = d.vals((hr, size, ratio, 3), "M6", q, "none", "rss_delta")
                     deltas_all += xs
-                    per_hr.append(f"{statistics.median(xs) / MIB:.0f}")
+                    per_hr.append(f"{statistics.median(xs) / MIB:.0f}" if xs else "n/a")
                 fsz = d.cell_median((HOST_RUNS[0], size, ratio, 3), "M6", "sqlite-file", "none", "file_size")
                 d6 = [d.cell_median((hr, size, ratio, 3), "M6d", q, "none", "rss", cache="warm") for hr in HOST_RUNS]
-                sp = (max(deltas_all) - min(deltas_all)) / MIB
+                sp = (max(deltas_all) - min(deltas_all)) / MIB if deltas_all else 0.0
                 if sp >= 2:
                     uneven.append(f"`{q}` {size} r{ratio} ({sp:.0f} MiB)")
-                if q == "sqlite-file" and fsz:
+                if q == "sqlite-file" and fsz and deltas_all:
                     file_share[size].append(statistics.median(deltas_all) / fsz)
                 rows_out.append(
                     [
@@ -1616,7 +1807,7 @@ def section_findings(d: Data, envs: dict[str, dict[str, Any]], refs: dict[str, s
                         size,
                         str(ratio),
                         " / ".join(per_hr),
-                        f"{sp:.0f}",
+                        f"{sp:.0f}" if deltas_all else "n/a",
                         f"{fsz / MIB:.0f}" if fsz else "n/a",
                         rng(x / MIB for x in d6 if x is not None),
                     ]
@@ -1658,10 +1849,14 @@ def section_findings(d: Data, envs: dict[str, dict[str, Any]], refs: dict[str, s
             ("sqlite-file", "M6d", "t1"),
             ("cpython-pp", "M4", "hash_sweep"),
         ]:
-            cold = over(hr, "s12m", meas, v, "none", metric, cache="cold") or 0.0
-            warm = over(hr, "s12m", meas, v, "none", metric, cache="warm") or 1.0
-            cw[hr].append(cold / warm)
-            cells.append(f"{num(cold / s)} / {num(warm / s)} ({cold / warm:.2f})")
+            cold = over(hr, "s12m", meas, v, "none", metric, cache="cold")
+            warm = over(hr, "s12m", meas, v, "none", metric, cache="warm")
+            f = div(cold, warm)
+            if cold is None or warm is None or f is None:
+                cells.append(f"{num_or_na(div(cold, s))} / {num_or_na(div(warm, s))} (n/a)")
+                continue
+            cw[hr].append(f)
+            cells.append(f"{num(cold / s)} / {num(warm / s)} ({f:.2f})")
         rows_out.append(cells)
     shares = sorted({r["params"]["cached_share"] for r in d.records if r["params"]["cache"] == "cold"})
     out += [
@@ -1692,6 +1887,9 @@ def section_findings(d: Data, envs: dict[str, dict[str, Any]], refs: dict[str, s
             if r["host_run"] == hr and p["threads"] == 1 and p["workers"] == 0:
                 jobs[p["job_id"]] = p["machine_load"]["load1"]
         xs = sorted(jobs.values())
+        if not xs:
+            rows_out.append([hr, "0", "n/a", "n/a", "n/a", "n/a"])
+            continue
         rows_out.append(
             [
                 hr,
@@ -1737,16 +1935,22 @@ def section_findings(d: Data, envs: dict[str, dict[str, Any]], refs: dict[str, s
         ),
         "",
     ]
+    if "dgx2" in HOST_RUNS:
+        head("Host run `dgx2` (aarch64)", "dgx2")
+        out += dgx2_findings(d, refs)
     return out
 
 
-def section_hash(final: dict[str, Any], ds: dict[str, Any]) -> list[str]:
+def section_hash(final: dict[str, Any], final4: dict[str, Any] | None, ds: dict[str, Any]) -> list[str]:
     """Section 7: cross-host hash checks."""
     rows_out = []
-    for label, h in [
+    checks = [
         ("FEAT feat-3-spike-base Phase 140, before the first full runs", ds["hash_check"]),
         ("This report (Task 160.100), after the Python host runs", final),
-    ]:
+    ]
+    if final4:
+        checks.append(("This report, host run `dgx2` (FEAT feat-5-spike-dgx2, Task 190.100)", final4))
+    for label, h in checks:
         rows_out.append(
             [
                 label,
@@ -1767,9 +1971,25 @@ def section_hash(final: dict[str, Any], ds: dict[str, Any]) -> list[str]:
             "`remote_run.py hashes --record spike/perf/results/python/hash-check-final.json` recomputed the XXH3-64 of "
             "every dataset file on each host under its per-host lock and compared the three hash files "
             "(`hash_check.py compare`). It proves that no job wrote into a dataset (RM 9.5). The check covers the "
-            "three hosts of `versions.json` on this branch (nxt, jsys0, jsys1). Sources: "
-            "`results/shared/datasets.json` (`hash_check`) and `results/python/hash-check-final.json` (its `comment` "
-            "is the tool's default text)."
+            + (
+                "three hosts of `versions.json` on the branch of FEAT feat-2-spike-py (nxt, jsys0, jsys1)."
+                if final4
+                else "three hosts of `versions.json` on this branch (nxt, jsys0, jsys1)."
+            )
+            + (
+                " Before this report was regenerated with the host run `dgx2`, `remote_run.py hashes --record "
+                "spike/perf/results/python/hash-check-final-dgx2.json` repeated the check over the "
+                f"{word(len(final4['hosts']))} hosts of `versions.json` ({', '.join(final4['hosts'])}; FEAT "
+                "feat-5-spike-dgx2, Task 190.100); the three-host record stays unchanged."
+                if final4
+                else ""
+            )
+            + " Sources: "
+            "`results/shared/datasets.json` (`hash_check`)"
+            + (", " if final4 else " and ")
+            + "`results/python/hash-check-final.json` (its `comment` is the tool's default text)"
+            + (" and `results/python/hash-check-final-dgx2.json`" if final4 else "")
+            + "."
         ),
         "",
     ]
@@ -1787,6 +2007,20 @@ def section_hash(final: dict[str, Any], ds: dict[str, Any]) -> list[str]:
         ),
         "",
     ]
+    if final4:
+        same = final4["hash_files_sha256"] == final["hash_files_sha256"]
+        out += [
+            (
+                f"Compute times of the check over {word(len(final4['hosts']))} hosts: "
+                + ", ".join(f"{h} {v} s" for h, v in final4["compute_s"].items())
+                + ". Its hash files are "
+                + ("byte-identical to" if same else "DIFFERENT from")
+                + f" those of the three-host check (SHA-256 `{str(final4['hash_files_sha256'])[:16]}...` for all "
+                f"{word(len(final4['hosts']))}), so the datasets did not change during the runs of `dgx2`, and the "
+                "datasets on dgx2 (generated there) are byte-identical to those of the x86 hosts."
+            ),
+            "",
+        ]
     return out
 
 
@@ -1884,7 +2118,7 @@ def section_limits(d: Data, envs: dict[str, dict[str, Any]], refs: dict[str, str
             "- **PSS sampling of large process trees** may underestimate `peak_pss_bytes` (RM 9.7): the watchdog takes "
             "a full PSS sample only within a budget of 10 % of one core, so the PSS peak of large trees (`cpython-pp` "
             "with up to 120 workers) is sampled less often than every 100 ms poll. This affects T2 of `cpython-pp` and "
-            "its hybrids, which are judged on that peak."
+            "its hybrids, which are judged on that peak." + (f" {WATCHDOG_DGX2}" if "dgx2" in HOST_RUNS else "")
         ),
         (
             "- **The per-job memory limit on nxt varies with the owner's work**: `params.limit_bytes` ranged from "
@@ -1929,7 +2163,7 @@ def section_limits(d: Data, envs: dict[str, dict[str, Any]], refs: dict[str, str
     ]
 
 
-def section_sources_list(d: Data) -> list[str]:
+def section_sources_list(d: Data, final4: dict[str, Any] | None) -> list[str]:
     """Section 10: sources."""
     commits = sorted({r["params"]["bench_commit"] for r in d.records})
     out = ["## 10. Sources", ""]
@@ -1941,12 +2175,20 @@ def section_sources_list(d: Data) -> list[str]:
         f"- `bench_commit`: {code(commits)} (all records).",
         (
             "- Cross-host hash check: `results/python/hash-check-final.json`, "
-            f"`results/shared/hashes/{{{','.join(HOSTS)}}}.json`, `results/shared/datasets.json`."
+            + ("`results/python/hash-check-final-dgx2.json`, " if final4 else "")
+            + f"`results/shared/hashes/{{{','.join(HOSTS)}}}.json`, `results/shared/datasets.json`."
         ),
         f"- Environments: `results/env/{{{','.join(HOSTS)}}}.json`.",
         (
             "- Plan: `.specmgr/feat/feat-2-spike-py/README.md` (Decisions Made, Updates; the quick summaries (a) and "
-            "(b) and the wall-clock spans quoted in section 2). Job logs stay local (`*.log` is not committed)."
+            "(b) and the wall-clock spans quoted in section 2)"
+            + (
+                "; for `dgx2` `.specmgr/feat/feat-5-spike-dgx2/README.md` (the projections and the wall-clock span of "
+                "section 2, the watchdog deviation of section 9)"
+                if "dgx2" in HOST_RUNS
+                else ""
+            )
+            + ". Job logs stay local (`*.log` is not committed)."
         ),
         "- Generated by `spike/perf/python/make_results.py`.",
         "",
@@ -1958,6 +2200,8 @@ def render() -> str:
     """The whole report."""
     envs = {h: load_json(RESULTS / "env" / f"{h}.json") for h in HOSTS}
     final = load_json(PYRES / "hash-check-final.json")
+    final4_path = PYRES / "hash-check-final-dgx2.json"
+    final4 = load_json(final4_path) if final4_path.exists() and "dgx2" in HOST_RUNS else None  # FEAT feat-5-spike-dgx2
     ds = load_json(RESULTS / "shared" / "datasets.json")
     d = Data()
     all_specs = specs(d)
@@ -1972,7 +2216,13 @@ def render() -> str:
         "# Perf Spike: Python 3.14 Results",
         "",
         (
-            "FEAT feat-2-spike-py (REQ-010, Task 160.100). Generated by `spike/perf/python/make_results.py` from the "
+            "FEAT feat-2-spike-py (REQ-010, Task 160.100)"
+            + (
+                "; the host run `dgx2` was added by FEAT feat-5-spike-dgx2 (REQ-016, Task 190.120)"
+                if "dgx2" in HOST_RUNS
+                else ""
+            )
+            + ". Generated by `spike/perf/python/make_results.py` from the "
             "committed result files; do not edit by hand. This report states measured facts and the threshold verdicts "
             "of RM 14 (RM = `spike/perf/README.md`); recommendations belong to FEAT feat-4-spike-cmp."
         ),
@@ -1991,7 +2241,14 @@ def render() -> str:
         ),
         (
             f"- Cross-host hash check before the report: **{final['verdict']}** ({final['time']}, "
-            f"{final['problems']} problems) (section 7)."
+            f"{final['problems']} problems)"
+            + (
+                f"; over the {word(len(final4['hosts']))} hosts with dgx2 **{final4['verdict']}** ({final4['time']}, "
+                f"{final4['problems']} problems)"
+                if final4
+                else ""
+            )
+            + " (section 7)."
         ),
         (
             f"- Judged verdicts T1 to T6 (s1m and s12m; every host run, ratio, width, variant, library and D2 model; "
@@ -2007,10 +2264,10 @@ def render() -> str:
     lines += section_verdicts(all_specs)
     lines += section_summary(all_specs, tal)
     lines += findings
-    lines += section_hash(final, ds)
+    lines += section_hash(final, final4, ds)
     lines += section_decisions()
     lines += section_limits(d, envs, refs)
-    lines += section_sources_list(d)
+    lines += section_sources_list(d, final4)
     return "\n".join(lines).rstrip("\n") + "\n"
 
 

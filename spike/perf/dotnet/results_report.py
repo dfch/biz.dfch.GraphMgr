@@ -3,9 +3,13 @@ REQ-010, ACC-007; spike/perf/README.md sections 2, 11, 12, 13, 14).
 
 Inputs (all committed): the records ``results/csharp/<host-run>/*.jsonl`` (README 12.1: per host run, configuration
 and size only the newest batch counts, so a partial rerun never mixes batches), ``results/csharp/hash-check-final.json``
-(the cross-host hash check before this report), ``results/shared/hash-check-final.json`` (the check of FEAT
-feat-3-spike-base, for comparison) and ``results/env/<host>.json``. A few facts come from the plan or from the local job
-logs, which are not committed; they are constants below (``LOG_FACTS``) and the report names their source. The report
+(the cross-host hash check before this report), ``results/csharp/hash-check-final-dgx2.json`` (the four-host check
+before the report with the host run ``dgx2``, FEAT feat-5-spike-dgx2; read only when ``dgx2`` records exist),
+``results/shared/hash-check-final.json`` (the check of FEAT feat-3-spike-base, for comparison),
+``results/env/<host>.json`` and, for one cross-reference (the M6 tail of section 6.10), the Python records
+``results/python/<host-run>/*.jsonl``. A few facts come from the plan or from the local job logs, which are not
+committed; they are constants below (``LOG_FACTS``, ``SQLITE_PROJECTION_H``, ``DIAG_X925_A725``, ``WATCHDOG_DGX2``)
+and the report names their source. The report
 gives measured facts and threshold verdicts, no recommendations (FEAT feat-4-spike-cmp).
 
 The host runs are those with C# records (in the order of ``common.HOST_OF_RUN``), the hosts are the hosts of those
@@ -66,18 +70,54 @@ LIMITS = {
 
 # Facts that are not in the records. Source: the job logs under results/csharp/<host-run>/logs/ (not committed, as
 # in FEAT feat-3-spike-base), counted on 2026-12-15 over the `cs-write` batch of every host run, and the plan
-# (Decisions Made, Phases 130 and 145). Per host run: M4c jobs (48 measured runs plus 12 warm-ups), the watcher's
-# InternalBufferSize, matched events (all `Renamed`), ignored events (all on `.tmp` files) and `Error` events.
+# (Decisions Made, Phases 130 and 145); `dgx2` counted the same way on 2026-12-19 over its `cs-write` batch
+# 20261217T115416Z (FEAT feat-5-spike-dgx2, Task 190.120; the same count reproduces the x86 values). Per host run: M4c
+# jobs (48 measured runs plus 12 warm-ups), the watcher's InternalBufferSize, matched events (all `Renamed`), ignored
+# events (all on `.tmp` files) and `Error` events.
 LOG_FACTS: dict[str, dict[str, int]] = {
     "nxt": {"jobs": 60, "buffer": 65536, "matched": 6000, "ignored": 15392, "errors": 0},
     "nxt-w8": {"jobs": 60, "buffer": 65536, "matched": 6000, "ignored": 15519, "errors": 0},
     "jsys0": {"jobs": 60, "buffer": 65536, "matched": 6000, "ignored": 16587, "errors": 0},
     "jsys1": {"jobs": 60, "buffer": 65536, "matched": 6000, "ignored": 16808, "errors": 0},
+    "dgx2": {"jobs": 60, "buffer": 65536, "matched": 6000, "ignored": 14591, "errors": 0},
 }
 
-# Projection of quick summary (a) for the `cs-sqlite` batch in hours (plan, Updates of 2026-12-15, quick summary (b));
-# not in the records. `nxt-w8` had no projection of its own.
-SQLITE_PROJECTION_H = {"nxt": 4.84, "jsys0": 5.56, "jsys1": 10.25}
+# Linear projection of quick summary (a) for the `cs-sqlite` batch in hours; not in the records. x86 hosts: plan,
+# Updates of 2026-12-15, quick summary (b) (`nxt-w8` had no projection of its own). `dgx2`: plan of FEAT
+# feat-5-spike-dgx2, Task 170.120 (linear projection before the per-batch scaling; summary (b) of Task 170.140 gives
+# the measured / linear factor 1.53).
+SQLITE_PROJECTION_H = {"nxt": 4.84, "jsys0": 5.56, "jsys1": 10.25, "dgx2": 4.30}
+SQLITE_PROJECTION_SRC = {
+    "nxt": "plan, Task 150.118",
+    "jsys0": "plan, Task 150.118",
+    "jsys1": "plan, Task 150.118",
+    "dgx2": "plan of FEAT feat-5-spike-dgx2, Task 170.120",
+}
+
+# Untimed diagnostic outside the matrix on dgx2 (FEAT feat-5-spike-dgx2, REQ-018, Task 170.145, Updates of 2026-12-17
+# 23:27; information only, no record under results/): one C# M1 `st` warm job on s1m-r5-c3 started by hand with
+# `taskset -c <core>`, 8 measured runs per core type. Median and range of `t1` in ms.
+DIAG_X925_A725 = {
+    "dataset": "s1m-r5-c3",
+    "cell": ("s1m", 5, 3),
+    "X925": {"cores": "7, 17", "max_ghz": 3.9, "t1": (1786, 1684, 1882)},
+    "A725": {"cores": "2, 12", "max_ghz": 2.81, "t1": (3420, 3283, 3598)},
+    "factor": 1.92,  # A725 / X925 of the median `t1`, as computed in the plan from the unrounded values
+}
+
+# Accepted deviation of the memory watchdog test on dgx2 (FEAT feat-5-spike-dgx2, ACC-004, owner decision of
+# 2026-12-16 19:51); quoted from the plan, not in the records.
+WATCHDOG_DGX2 = (
+    "the cost-control test `large` of `scripts/test_memwatch.py` fails on dgx2 (accepted deviation, plan of FEAT "
+    "feat-5-spike-dgx2, ACC-004): a full PSS sample costs about 1.8 ms per GiB there (nxt about 16 ms, jsys0 about "
+    "6 ms), so the 10 % budget spaces the full samples only from about 5.5 GiB per process tree, and below that every "
+    "100 ms poll takes one. The other four tests pass and the forced stop works; stop decisions are unchanged, and the "
+    "PSS peaks of `dgx2` (section 6.6) are sampled more often than on the x86 hosts."
+)
+# The commit reviewed after FEAT feat-1-spike-cs (review findings of section 9); the `dgx2` commit differs from it in
+# `Posix.cs` only (FEAT feat-5-spike-dgx2, REQ-010, REQ-012, ACC-010).
+REVIEW_COMMIT = "d84fe46"
+STAT_BYTES = {"x86_64": 144, "aarch64": 128}  # sizeof(struct stat) of glibc (plan of FEAT feat-5-spike-dgx2, REQ-010)
 CET = datetime.timezone(datetime.timedelta(hours=1), "CET")  # local time of the hosts; all runs were in December
 
 Series = tuple[str | None, int | None, bool | None, str | None, str | None]  # cache, changes, fsync, kind, query
@@ -1319,11 +1359,15 @@ def section_findings(res: Results, vd: Verdicts, envs: dict[str, dict[str, Any]]
     m6co = vals("M6c-o cold 10 `t1`")
     hop2 = vals("M6 `sqlite-file` hop2 `query_p99`")
     proj = {hr: sqlite_h[hr] / p for hr, p in SQLITE_PROJECTION_H.items() if sqlite_h.get(hr)}
+    by_src: dict[str, list[str]] = defaultdict(list)
+    for hr, p in SQLITE_PROJECTION_H.items():
+        if hr in HOST_RUNS:
+            by_src[SQLITE_PROJECTION_SRC[hr]].append(f"`{hr}` {p:.2f} h")
     out += [
         "",
         (
-            "Against the projection of quick summary (a) (plan, Task 150.118: "
-            + ", ".join(f"`{hr}` {p:.2f} h" for hr, p in SQLITE_PROJECTION_H.items())
+            "Against the projection of quick summary (a) ("
+            + "; ".join(f"{src}: {', '.join(parts)}" for src, parts in by_src.items())
             + "; not in the records), `cs-sqlite` took "
             + ", ".join(f"`{hr}` {f:.2f}" for hr, f in proj.items())
             + " times the projected time on the hosts that had a projection, and s12m holds "
@@ -1502,70 +1546,7 @@ def section_findings(res: Results, vd: Verdicts, envs: dict[str, dict[str, Any]]
         "",
     ]
 
-    # 6.5 nxt-w8 against nxt
-    out += [
-        "### 6.5 `nxt-w8` against `nxt`",
-        "",
-        (
-            "Factor `nxt-w8` / `nxt` of the medians (same machine, `P` 8 against 24; `DOTNET_PROCESSOR_COUNT=8`, "
-            "`DOTNET_GCNoAffinitize=1`), ratio 5, width 3:"
-        ),
-        "",
-    ]
-    w8 = [
-        ("M1 `st` warm `t1`", "M1", "st", "none", "t1", cache("warm")),
-        ("M1 `par` warm `t1`", "M1", "par", "none", "t1", cache("warm")),
-        ("M1 `par-sgc` warm `t1`", "M1", "par-sgc", "none", "t1", cache("warm")),
-        ("M2 `par` `rss`", "M2", "par", "none", "rss", cache("warm")),
-        ("M2 `par-sgc` `rss`", "M2", "par-sgc", "none", "rss", cache("warm")),
-        ("M1b `par` `jsonschema-net` `t1`", "M1b", "par", "jsonschema-net", "t1", cache("warm")),
-        ("M1b `par` `njsonschema` `t1`", "M1b", "par", "njsonschema", "t1", cache("warm")),
-        ("M1b `par-sgc` `njsonschema` `t1`", "M1b", "par-sgc", "njsonschema", "t1", cache("warm")),
-        ("M4 (h) `par` warm `hash_sweep`", "M4", "par", "none", "hash_sweep", cache("warm")),
-        ("M5 `st` hop2 `query_p99`", "M5", "st", "none", "query_p99", query_s("hop2")),
-        ("M6 `sqlite-file` `build`", "M6", "sqlite-file", "none", "build", NO_SERIES),
-        ("M6d `sqlite-file` cold `t1`", "M6d", "sqlite-file", "none", "t1", cache("cold")),
-    ]
-    rows = []
-    w8f: dict[str, dict[str, float]] = defaultdict(dict)
-    for label, m, v, lib, metric, ser in w8:
-        row = [label]
-        for s in SIZES:
-            a = res.med("nxt-w8", m, v, lib, s, 5, 3, metric, ser)
-            b = res.med("nxt", m, v, lib, s, 5, 3, metric, ser)
-            row.append(factor(a, b))
-            if a is not None and b:
-                w8f[label][s] = a / b
-        rows.append(row)
-    out += table(["Measurement"] + SIZES, rows)
-
-    def w8_vals(labels: list[str], sizes: list[str] = SIZES) -> list[float]:
-        return [w8f[lb][s] for lb in labels for s in sizes if s in w8f[lb]]
-
-    single = w8_vals(["M1 `st` warm `t1`", "M5 `st` hop2 `query_p99`"])
-    sql_big = w8_vals(["M6 `sqlite-file` `build`", "M6d `sqlite-file` cold `t1`"], BIG)
-    sql_all = w8_vals(["M6 `sqlite-file` `build`", "M6d `sqlite-file` cold `t1`"])
-    sgc = w8_vals(["M1 `par-sgc` warm `t1`", "M2 `par-sgc` `rss`", "M1b `par-sgc` `njsonschema` `t1`"])
-    alloc = w8_vals(["M1 `par` warm `t1`", "M1b `par` `njsonschema` `t1`"], BIG)
-    mem = w8_vals(["M2 `par` `rss`", "M2 `par-sgc` `rss`"])
-    hsweep = w8_vals(["M4 (h) `par` warm `hash_sweep`"])
-    loads = {hr: [j["load1"] for j in res.jobs.values() if j["hr"] == hr] for hr in ["nxt", "nxt-w8"]}
-    out += [
-        "",
-        (
-            f"Factors of the single-threaded paths (M1 `st`, M5): {rng(single)}; of the SQLite models (M6 `build`, "
-            f"M6d): {rng(sql_big)} at s1m and s12m, {rng(sql_all)} over all sizes; of `par-sgc` (M1, M2, M1b): "
-            f"{rng(sgc)}. Fewer workers do not make the allocation-heavy parallel loads slower: M1 "
-            f"`par` and M1b `par` with `njsonschema` have factors of {rng(alloc)} at s1m and s12m (inferred: less "
-            f"contention on the workstation-GC heap), and the memory factors (M2) are {rng(mem)}. The M4 (h) "
-            f"hash sweep, which allocates almost nothing, has factors of {rng(hsweep)}. By owner decision 4, `nxt` ran "
-            f"from {run_span(res, 'nxt')} and `nxt-w8` from {run_span(res, 'nxt-w8')} local time (CET; batch start "
-            "to last record), partly during the owner's working day: mean `load1` before the jobs "
-            + ", ".join(f"`{hr}` {statistics.mean(v):.1f}" for hr, v in loads.items())
-            + " (this includes the benchmark's own parallel load of the previous job)."
-        ),
-        "",
-    ]
+    out += section_w8(res)
 
     # 6.6 memory peaks
     out += [
@@ -1675,6 +1656,78 @@ def section_findings(res: Results, vd: Verdicts, envs: dict[str, dict[str, Any]]
         "",
     ]
     out += section_cache_anomaly(res, vm_runs, vms)
+    out += section_dgx2(res, vd, envs, 10)
+    return out
+
+
+def section_w8(res: Results) -> list[str]:
+    """6.5: `nxt-w8` against `nxt` (same machine, fewer workers); only when both host runs are in the report."""
+    if not {"nxt", "nxt-w8"} <= set(HOST_RUNS):
+        return []
+    p_nxt, p_w8 = ("/".join(sorted(res.params[f"{hr} threads par"])) for hr in ["nxt", "nxt-w8"])
+    out = [
+        "### 6.5 `nxt-w8` against `nxt`",
+        "",
+        (
+            f"Factor `nxt-w8` / `nxt` of the medians (same machine, `P` {p_w8} against {p_nxt}; "
+            "`DOTNET_PROCESSOR_COUNT=8`, `DOTNET_GCNoAffinitize=1`), ratio 5, width 3:"
+        ),
+        "",
+    ]
+    w8 = [
+        ("M1 `st` warm `t1`", "M1", "st", "none", "t1", cache("warm")),
+        ("M1 `par` warm `t1`", "M1", "par", "none", "t1", cache("warm")),
+        ("M1 `par-sgc` warm `t1`", "M1", "par-sgc", "none", "t1", cache("warm")),
+        ("M2 `par` `rss`", "M2", "par", "none", "rss", cache("warm")),
+        ("M2 `par-sgc` `rss`", "M2", "par-sgc", "none", "rss", cache("warm")),
+        ("M1b `par` `jsonschema-net` `t1`", "M1b", "par", "jsonschema-net", "t1", cache("warm")),
+        ("M1b `par` `njsonschema` `t1`", "M1b", "par", "njsonschema", "t1", cache("warm")),
+        ("M1b `par-sgc` `njsonschema` `t1`", "M1b", "par-sgc", "njsonschema", "t1", cache("warm")),
+        ("M4 (h) `par` warm `hash_sweep`", "M4", "par", "none", "hash_sweep", cache("warm")),
+        ("M5 `st` hop2 `query_p99`", "M5", "st", "none", "query_p99", query_s("hop2")),
+        ("M6 `sqlite-file` `build`", "M6", "sqlite-file", "none", "build", NO_SERIES),
+        ("M6d `sqlite-file` cold `t1`", "M6d", "sqlite-file", "none", "t1", cache("cold")),
+    ]
+    rows = []
+    w8f: dict[str, dict[str, float]] = defaultdict(dict)
+    for label, m, v, lib, metric, ser in w8:
+        row = [label]
+        for s in SIZES:
+            a = res.med("nxt-w8", m, v, lib, s, 5, 3, metric, ser)
+            b = res.med("nxt", m, v, lib, s, 5, 3, metric, ser)
+            row.append(factor(a, b))
+            if a is not None and b:
+                w8f[label][s] = a / b
+        rows.append(row)
+    out += table(["Measurement"] + SIZES, rows)
+
+    def w8_vals(labels: list[str], sizes: list[str] = SIZES) -> list[float]:
+        return [w8f[lb][s] for lb in labels for s in sizes if s in w8f[lb]]
+
+    single = w8_vals(["M1 `st` warm `t1`", "M5 `st` hop2 `query_p99`"])
+    sql_big = w8_vals(["M6 `sqlite-file` `build`", "M6d `sqlite-file` cold `t1`"], BIG)
+    sql_all = w8_vals(["M6 `sqlite-file` `build`", "M6d `sqlite-file` cold `t1`"])
+    sgc = w8_vals(["M1 `par-sgc` warm `t1`", "M2 `par-sgc` `rss`", "M1b `par-sgc` `njsonschema` `t1`"])
+    alloc = w8_vals(["M1 `par` warm `t1`", "M1b `par` `njsonschema` `t1`"], BIG)
+    mem = w8_vals(["M2 `par` `rss`", "M2 `par-sgc` `rss`"])
+    hsweep = w8_vals(["M4 (h) `par` warm `hash_sweep`"])
+    loads = {hr: [j["load1"] for j in res.jobs.values() if j["hr"] == hr] for hr in ["nxt", "nxt-w8"]}
+    out += [
+        "",
+        (
+            f"Factors of the single-threaded paths (M1 `st`, M5): {rng(single)}; of the SQLite models (M6 `build`, "
+            f"M6d): {rng(sql_big)} at s1m and s12m, {rng(sql_all)} over all sizes; of `par-sgc` (M1, M2, M1b): "
+            f"{rng(sgc)}. Fewer workers do not make the allocation-heavy parallel loads slower: M1 "
+            f"`par` and M1b `par` with `njsonschema` have factors of {rng(alloc)} at s1m and s12m (inferred: less "
+            f"contention on the workstation-GC heap), and the memory factors (M2) are {rng(mem)}. The M4 (h) "
+            f"hash sweep, which allocates almost nothing, has factors of {rng(hsweep)}. By owner decision 4, `nxt` ran "
+            f"from {run_span(res, 'nxt')} and `nxt-w8` from {run_span(res, 'nxt-w8')} local time (CET; batch start "
+            "to last record), partly during the owner's working day: mean `load1` before the jobs "
+            + ", ".join(f"`{hr}` {statistics.mean(v):.1f}" for hr, v in loads.items())
+            + " (this includes the benchmark's own parallel load of the previous job)."
+        ),
+        "",
+    ]
     return out
 
 
@@ -1901,6 +1954,270 @@ def section_cache_anomaly(res: Results, vm_runs: list[str], vms: list[str]) -> l
     return out
 
 
+def python_m6_p99(hr: str, size: str, ratio: int, chars: int, query: str) -> dict[str, list[float]]:
+    """M6 `query_p99` of the Python records of one cell per SQLite variant (FEAT feat-2-spike-py; newest batch)."""
+    found: dict[str, list[float]] = {}
+    for path in sorted((RESULTS / "python" / hr).glob("*.jsonl")):
+        per: dict[str, list[float]] = defaultdict(list)
+        for line in path.read_text(encoding="utf-8").splitlines():
+            if '"measurement":"M6"' not in line or f'"{query}"' not in line:
+                continue
+            r = json.loads(line)
+            if (
+                (r["size"], r["ratio"], r["shard_chars"], r["metric"]) == (size, ratio, chars, "query_p99")
+                and r["params"]["query"] == query
+                and r["status"] == "ok"
+            ):
+                per[r["variant"]].append(float(r["value"]))
+        found.update(per)  # a newer batch replaces the configuration (README 12.1)
+    return found
+
+
+def section_dgx2(res: Results, vd: Verdicts, envs: dict[str, dict[str, Any]], n: int) -> list[str]:
+    """Findings of the host run `dgx2` (aarch64, FEAT feat-5-spike-dgx2), computed from the records where possible."""
+    if "dgx2" not in HOST_RUNS:
+        return []
+    hr0 = "dgx2"
+    cores = envs[HOST_OF_RUN[hr0]]["machine"]["cpu"].get("core_types", [])
+    core_text = " and ".join(f"{c['count']} {c['model']} (up to {c['max_khz'] / 1e6:.2f} GHz)" for c in cores)
+    others = [hr for hr in HOST_RUNS if hr != hr0]
+    out = [
+        f"### 6.{n} Host run `dgx2` (aarch64)",
+        "",
+        (
+            f"dgx2 is the only aarch64 host, with {core_text} cores (`results/env/dgx2.json`); the "
+            "host run `dgx2` uses all logical CPUs without pinning, as `nxt` (also heterogeneous) does (FEAT "
+            f"feat-5-spike-dgx2, REQ-001). Its `bench_commit` differs from `{REVIEW_COMMIT}` in `Posix.cs` only "
+            "(REQ-010). Where `dgx2` stands out, the sections above already show it; this section collects it."
+        ),
+        "",
+    ]
+
+    # (1) M6 neighbours p99 tail at s1m-r5-c3
+    q = query_s("neighbours")
+    rows = []
+    tail: list[str] = []
+    py_p99: list[float] = []
+    for hr in HOST_RUNS:
+        row = [hr]
+        for sv in SQLITE:
+            pcts = {m: res.v(hr, "M6", sv, "none", "s1m", 5, 3, m, q) for m in ["query_p50", "query_p95", "query_p99"]}
+            row += [med_spread(pcts[m], lat) for m in ["query_p50", "query_p95", "query_p99"]]
+            p95, p99 = res.med(hr, "M6", sv, "none", "s1m", 5, 3, "query_p95", q), pcts["query_p99"]
+            if p95 and p99 and statistics.median(p99) > 20 * p95 and hr not in tail:
+                tail.append(hr)
+        py = python_m6_p99(hr, "s1m", 5, 3, "neighbours")
+        row.append(" / ".join(lat(statistics.median(py[sv])) if py.get(sv) else "-" for sv in SQLITE))
+        py_p99 += [statistics.median(py[sv]) for sv in SQLITE if py.get(sv)]
+        rows.append(row)
+    calm = [hr for hr in HOST_RUNS if hr not in tail]
+    tail_p99 = [v for hr in tail for sv in SQLITE for v in res.v(hr, "M6", sv, "none", "s1m", 5, 3, "query_p99", q)]
+
+    def p99_at(hrs: list[str], size: str, ratios: list[int]) -> list[float]:
+        return [
+            v
+            for hr in hrs
+            for sv in SQLITE
+            for r in ratios
+            if (v := res.med(hr, "M6", sv, "none", size, r, 3, "query_p99", q)) is not None
+        ]
+
+    out += [
+        (
+            "**M6 neighbours tail at s1m-r5-c3.** C# M6 `query_p50` / `query_p95` / `query_p99` (ms) of the "
+            "neighbours query at s1m, ratio 5, width 3, per SQLite variant, and the median `query_p99` of the "
+            "Python records of the same cell (`results/python/<host-run>/`, FEAT feat-2-spike-py and FEAT "
+            "feat-5-spike-dgx2; `sqlite-mem` / `sqlite-file`):"
+        ),
+        "",
+    ]
+    out += table(
+        ["Host run"]
+        + [f"`{sv}` {m}" for sv in SQLITE for m in ["p50", "p95", "p99"]]
+        + ["Python p99 `sqlite-mem` / `sqlite-file`"],
+        rows,
+        ["l"] + ["r"] * (3 * len(SQLITE) + 1),
+    )
+    out += [
+        "",
+        (
+            f"On {code_list(tail)} the p99 of every run is {rng(tail_p99, lat)} ms, more than 20 times the p95, "
+            f"while p50 and p95 are as on {code_list(calm)}. In the same host runs the s1m p99 at ratios 3 and 10 is "
+            f"{rng(p99_at(tail, 's1m', [3, 10]), lat)} ms (other host runs {rng(p99_at(calm, 's1m', [3, 10]), lat)} "
+            "ms), so the tail is limited to this cell; it makes T4 (c) fail at s1m on these host runs only (section "
+            "6.8)."
+            + (" jsys1 is an x86_64 host, so the tail is not an aarch64 effect." if "jsys1" in tail else "")
+            + (
+                f" The Python records of the same cell have a median p99 of {rng(py_p99, lat)} ms on every host run, so the "
+                "tail is specific to the C# build."
+                if py_p99
+                else ""
+            )
+            + " Its cause is not measured."
+        ),
+        "",
+    ]
+
+    # (2) par against par-sgc
+    w = cache("warm")
+    pairs = []
+    for hr in HOST_RUNS:
+        vals = {
+            (lib, v): res.med(hr, "M1b", v, lib, "s12m", 5, 3, "t1", w)
+            for lib in LIBS
+            for v in ["st", "par", "par-sgc"]
+        }
+        if all(x is not None for x in vals.values()):
+            pairs.append((hr, vals))
+    workers = {hr: "/".join(sorted(res.params[f"{hr} threads par"])) for hr in HOST_RUNS}
+    d_vals = dict(pairs).get(hr0)
+    if d_vals:
+        njs = [vals[("njsonschema", "par")] / vals[("njsonschema", "par-sgc")] for hr, vals in pairs]
+        d_njs = d_vals[("njsonschema", "par")] / d_vals[("njsonschema", "par-sgc")]
+        lower = [hr for hr, vals in pairs if vals[("njsonschema", "par")] / vals[("njsonschema", "par-sgc")] < d_njs]
+        higher = [hr for hr, vals in pairs if vals[("njsonschema", "par")] / vals[("njsonschema", "par-sgc")] > d_njs]
+        out += [
+            (
+                "**`par` against `par-sgc`.** M1b warm `t1` at s12m-r5-c3 (s, median), `par` / `par-sgc`: "
+                + "; ".join(
+                    f"`{hr}` ({workers[hr]} workers) "
+                    + ", ".join(f"`{lib}` {sec(vals[(lib, 'par')])} / {sec(vals[(lib, 'par-sgc')])}" for lib in LIBS)
+                    for hr, vals in pairs
+                )
+                + f". With `njsonschema` the factor on `dgx2` is {d_njs:.2f} (all host runs {rng(njs)}): above "
+                + code_list(lower)
+                + " and below "
+                + code_list(higher)
+                + ", so the workstation-GC penalty of section 6.3 is present on `dgx2` at a level between the "
+                "hosts with few and with many logical CPUs. `par` with `njsonschema` is "
+                + ("faster" if d_vals[("njsonschema", "par")] < d_vals[("njsonschema", "st")] else "slower")
+                + f" than `st` ({sec(d_vals[('njsonschema', 'st')])} s) on `dgx2`."
+            ),
+            "",
+        ]
+
+    # (3) spread of the warm t1 over the runs
+    rows = []
+    spread: dict[tuple[str, str], list[float]] = {}
+    for hr in HOST_RUNS:
+        row = [hr]
+        for size in BIG:
+            fs = [
+                (max(vs) / min(vs), k)
+                for k, vs in res.vals.items()
+                if k[0] == hr and k[1] in ("M1", "M1b") and k[4] == size and k[7] == "t1" and k[8] == "warm"
+                if len(vs) > 1 and min(vs) > 0
+            ]
+            spread[(hr, size)] = [f for f, _ in fs]
+            top, tk = max(fs)
+            row += [
+                f"{statistics.median(spread[(hr, size)]):.2f}",
+                f"{top:.2f} ({tk[1]} `{tk[2]}` `{tk[3]}` r{tk[5]}-c{tk[6]})",
+            ]
+        rows.append(row)
+    info = "st njsonschema"
+    d_fail = [c for c in fails(vd, "T1", "information (M1b)", info, "s1m") if c[0] == hr0]
+    fastest = {c: min(res.v(hr0, "M1b", "st", "njsonschema", "s1m", c[1], int(c[2]), "t1", w)) for c in d_fail}
+    x86_njs = [
+        v
+        for hr in others
+        for r in RATIOS
+        for c in WIDTHS
+        if (v := res.med(hr, "M1b", "st", "njsonschema", "s1m", r, c, "t1", w)) is not None
+    ]
+    cells_njs = [res.v(hr0, "M1b", "st", "njsonschema", "s1m", r, c, "t1", w) for r in RATIOS for c in WIDTHS]
+    m1st = res.v(hr0, "M1", "st", "none", *DIAG_X925_A725["cell"], "t1", w)
+    m1st_all = [v for r in RATIOS for c in WIDTHS for v in res.v(hr0, "M1", "st", "none", "s1m", r, c, "t1", w)]
+    x, a = DIAG_X925_A725["X925"], DIAG_X925_A725["A725"]
+    out += [
+        (
+            "**Spread over the runs.** Per host run and size: the median over the M1 and M1b cells (cache warm) of "
+            "max / min of `t1` over the runs, and the highest such factor with its cell:"
+        ),
+        "",
+    ]
+    out += table(
+        ["Host run", "s1m median", "s1m highest", "s12m median", "s12m highest"], rows, ["l", "r", "l", "r", "l"]
+    )
+    out += [
+        "",
+        (
+            f"`dgx2` has the widest spread at s1m ({statistics.median(spread[(hr0, 's1m')]):.2f}; other host runs "
+            f"{rng([statistics.median(spread[(hr, 's1m')]) for hr in others])}), but not at s12m "
+            f"({statistics.median(spread[(hr0, 's12m')]):.2f}; other host runs "
+            f"{rng([statistics.median(spread[(hr, 's12m')]) for hr in others])}). Its outlier is M1b `st` `njsonschema` at s1m: the "
+            f"runs of its six cells range from {sec(min(min(v) for v in cells_njs))} to "
+            f"{sec(max(max(v) for v in cells_njs))} s. "
+            + (
+                f"T1 including validation (section 6.3) fails for it on `dgx2` in {len(d_fail)} s1m cells ("
+                + ", ".join(f"{cell_label(c, sec, ' s')}" for c in d_fail)
+                + "); the fastest run of these cells is "
+                + rng(list(fastest.values()), sec)
+                + f" s, below the 10 s limit in {sum(v < LIMITS['T1']['s1m'] for v in fastest.values())} of "
+                + f"{len(fastest)}, and the median of this variant and library on the other host runs at s1m is "
+                + rng(x86_njs, sec)
+                + " s. "
+                if d_fail
+                else ""
+            )
+            + "Information outside the records (untimed diagnostic, plan of FEAT feat-5-spike-dgx2, Task 170.145): "
+            f"one C# M1 `st` warm job on {DIAG_X925_A725['dataset']}, pinned with `taskset`, took a median `t1` of "
+            f"{group(x['t1'][0])} ms ({group(x['t1'][1])} to {group(x['t1'][2])}) on a Cortex-X925 core (cores "
+            f"{x['cores']}, up to {x['max_ghz']} GHz) and {group(a['t1'][0])} ms ({group(a['t1'][1])} to "
+            f"{group(a['t1'][2])}) on a Cortex-A725 core (cores {a['cores']}, up to {a['max_ghz']} GHz), "
+            f"{DIAG_X925_A725['factor']:.2f} times. Unpinned in the records, M1 `st` warm `t1` at "
+            f"{DIAG_X925_A725['dataset']} is {med_spread(m1st, ms)} ms, and over all s1m cells "
+            f"{rng(m1st_all, ms)} ms, at or below the pinned X925 median. Hypothesis (not measured): the slow M1b "
+            "`st` runs had phases on Cortex-A725 cores."
+        ),
+        "",
+    ]
+
+    # (4) the M6c anomaly of section 6.9
+    def warm_over_cold(hr: str) -> list[tuple[float, float, str]]:
+        found = []
+        for r in RATIOS:
+            for c in WIDTHS:
+                for k in CHANGES:
+                    cold = res.med(hr, "M6c", "sqlite-file", "none", "s12m", r, c, "t1", cache_changes("cold", k))
+                    warm = res.med(hr, "M6c", "sqlite-file", "none", "s12m", r, c, "t1", cache_changes("warm", k))
+                    if cold is not None and warm is not None and warm > cold:
+                        found.append((warm, cold, f"r{r}-c{c} {k}"))
+        return found
+
+    wc = {hr: warm_over_cold(hr) for hr in HOST_RUNS}
+    d_wc = wc[hr0]
+    top_other = [max(f[0] for f in wc[hr]) for hr in others if wc[hr]]
+    c10 = {
+        c: res.med(hr0, "M6c", "sqlite-file", "none", "s12m", 5, 3, "t1", cache_changes(c, 10))
+        for c in ["cold", "warm"]
+    }
+    out += [
+        (
+            "**The M6c anomaly of section 6.9 on `dgx2`.** "
+            + (
+                f"At s12m warm M6c is slower than cold in {len(d_wc)} of {len(RATIOS) * len(WIDTHS) * len(CHANGES)} cells ("
+                + ", ".join(f"{cell} changed: {sec(wm)} s warm against {sec(cd)} s cold" for wm, cd, cell in d_wc)
+                + f"); the highest warm `t1` of such a cell is {sec(max(f[0] for f in d_wc))} s on `dgx2`, against "
+                f"{rng(top_other, sec)} s on the other host runs. "
+                if d_wc
+                else "At s12m no M6c cell is slower warm than cold. "
+            )
+            + (
+                f"In the cell of section 6.4 (r5-c3, 10 changed shards) warm is {sec(c10['warm'])} s against "
+                f"{sec(c10['cold'])} s cold. "
+                if c10["warm"] is not None and c10["cold"] is not None
+                else ""
+            )
+            + "So the anomaly "
+            + ("is present on `dgx2` but much weaker" if d_wc else "does not occur on `dgx2`")
+            + "; issue #11 and the caveat of section 6.9 still apply to the warm M6c values of `dgx2`."
+        ),
+        "",
+    ]
+    return out
+
+
 def med_text(v: float | None) -> str:
     return lat(v) if v is not None else "-"
 
@@ -1908,7 +2225,7 @@ def med_text(v: float | None) -> str:
 # -- section: hash check, APIs, limitations ----------------------------------------------------------------------
 
 
-def section_hash(final: dict[str, Any] | None, base: dict[str, Any]) -> list[str]:
+def section_hash(final: dict[str, Any] | None, final4: dict[str, Any] | None, base: dict[str, Any]) -> list[str]:
     out = [
         "## 7. Cross-host hash check (README 2, REQ-017)",
         "",
@@ -1917,13 +2234,26 @@ def section_hash(final: dict[str, Any] | None, base: dict[str, Any]) -> list[str
             "dataset file on each host under its per-host lock and compared the "
             + (f"{count_word(len(final['hosts']))} " if final else "")
             + "hash files "
-            "(`hash_check.py compare`). The check of FEAT feat-3-spike-base (`results/shared/hash-check-final.json`) "
-            "is shown for comparison."
+            "(`hash_check.py compare`)."
+            + (
+                f" Before this report was regenerated with the host run `dgx2`, `remote_run.py hashes --record "
+                f"results/csharp/hash-check-final-dgx2.json` repeated the check over the {count_word(len(final4['hosts']))} "
+                "hosts of `versions.json` (FEAT feat-5-spike-dgx2, Task 190.100); the three-host record stays unchanged."
+                if final4
+                else ""
+            )
+            + " The check of FEAT feat-3-spike-base (`results/shared/hash-check-final.json`) is shown for comparison."
         ),
         "",
     ]
     rows = []
-    for label, h in [("FEAT feat-3-spike-base, Task 160.100", base), ("this report (FEAT feat-1-spike-cs)", final)]:
+    checks: list[tuple[str, dict[str, Any] | None]] = [
+        ("FEAT feat-3-spike-base, Task 160.100", base),
+        ("this report (FEAT feat-1-spike-cs)", final),
+    ]
+    if final4:
+        checks.append(("this report, host run `dgx2` (FEAT feat-5-spike-dgx2, Task 190.100)", final4))
+    for label, h in checks:
         if h is None:
             rows.append([label, "not recorded yet", "", "", "", "", "", "", ""])
             continue
@@ -1963,6 +2293,27 @@ def section_hash(final: dict[str, Any] | None, base: dict[str, Any]) -> list[str
                 + "), so the datasets did not change between the two checks or during the C# runs."
             ),
         ]
+    if final4 is not None:
+        same4 = final4["hash_files_sha256"] == base["hash_files_sha256"]
+        out += [
+            "",
+            (
+                "Compute times of the check over "
+                + count_word(len(final4["hosts"]))
+                + " hosts: "
+                + ", ".join(f"{h} {s} s" for h, s in final4["compute_s"].items())
+                + ". Its hash files are "
+                + ("byte-identical to" if same4 else "DIFFERENT from")
+                + " those of FEAT feat-3-spike-base (SHA-256 "
+                + (
+                    f"`{final4['hash_files_sha256'][:16]}...` for all {count_word(len(final4['hosts']))}"
+                    if isinstance(final4["hash_files_sha256"], str)
+                    else json.dumps(final4["hash_files_sha256"])
+                )
+                + "), so the datasets did not change during the runs of `dgx2` either, and the datasets on dgx2 "
+                "(generated there) are byte-identical to those of the x86 hosts."
+            ),
+        ]
     out.append("")
     return out
 
@@ -1975,7 +2326,13 @@ def glibc_text(envs: dict[str, dict[str, Any]]) -> str:
     return words([f"{v} ({', '.join(hs)})" for v, hs in per.items()])
 
 
+def host_arch(env: dict[str, Any]) -> str:
+    """``machine.arch`` of an env file; the captures before FEAT feat-5-spike-dgx2 (all x86 hosts) lack the key."""
+    return env["machine"].get("arch", "x86_64")
+
+
 def section_apis(res: Results, envs: dict[str, dict[str, Any]]) -> list[str]:
+    archs = list(dict.fromkeys(host_arch(envs[h]) for h in HOSTS))
     jobs = {hr: sum(1 for j in res.jobs.values() if j["hr"] == hr and j["measurement"] == "M4c") for hr in HOST_RUNS}
     rows = [
         [hr, str(jobs[hr])]
@@ -1997,11 +2354,27 @@ def section_apis(res: Results, envs: dict[str, dict[str, Any]]) -> list[str]:
         "",
         (
             "**`stat`:** M4 part (s), `prep-cache`, M6c and M6c-o read `st_size` and the exact `st_mtime_ns` through "
-            "P/Invoke (`DllImport`, no unsafe code) of the glibc symbol `stat` on x86_64 Linux (`Posix.cs`). It fills "
-            "the x86_64 `struct stat` (144 bytes; `st_size` at offset 48, `st_mtim` at offset 88) and gives "
+            f"P/Invoke (`DllImport`, no unsafe code) of the glibc symbol `stat` on {' and '.join(archs)} Linux "
+            "(`Posix.cs`). It fills the "
+            + (
+                "x86_64 `struct stat` (144 bytes; `st_size` at offset 48, `st_mtim` at offset 88)"
+                if archs == ["x86_64"]
+                else "`struct stat` of the running architecture ("
+                + ", ".join(f"{a} {STAT_BYTES[a]} bytes" for a in archs)
+                + "; on both `st_size` at offset 48 and `st_mtim` at offset 88; `O_DIRECTORY` per architecture)"
+            )
+            + " and gives "
             "`st_mtime_ns = tv_sec * 1e9 + tv_nsec`. The symbol exists since glibc 2.33; the hosts have glibc "
             f"{glibc_text(envs)}. The syscall is `newfstatat`, the same as Python's `os.stat` (strace, plan "
-            "Phase 130). `File.GetLastWriteTimeUtc` (100 ns resolution) is not used for the measured sweeps; the M4 "
+            "Phase 130)"
+            + (
+                ". On aarch64 (dgx2) the offsets and `O_DIRECTORY` were verified at runtime, and `stat` gave the same "
+                "`st_size` and `st_mtime_ns` as Python's `os.stat` for all 4 938 files of s10k-r5-c3 (plan of FEAT "
+                "feat-5-spike-dgx2, Task 160.100)"
+                if "aarch64" in archs
+                else ""
+            )
+            + ". `File.GetLastWriteTimeUtc` (100 ns resolution) is not used for the measured sweeps; the M4 "
             "job checks untimed that `stat` agrees with `FileInfo`."
         ),
         "",
@@ -2037,7 +2410,8 @@ def section_apis(res: Results, envs: dict[str, dict[str, Any]]) -> list[str]:
     return out
 
 
-def section_limits(res: Results, envs: dict[str, dict[str, Any]]) -> list[str]:
+def section_limits(res: Results, envs: dict[str, dict[str, Any]], final4: dict[str, Any] | None) -> list[str]:
+    later = sorted(c for c in res.params["bench_commit"] if not c.startswith(REVIEW_COMMIT))
     py = sorted({envs[h]["sqlite_versions"]["python_sqlite3_cpython"] for h in HOSTS})
     cs = sorted(res.params["sqlite_version"])
     return [
@@ -2082,6 +2456,7 @@ def section_limits(res: Results, envs: dict[str, dict[str, Any]]) -> list[str]:
             "cache cannot be evicted from inside the VM (section 6.4)."
             for h in vm_hosts(envs)
         ),
+        *([f"- Memory watchdog on dgx2: {WATCHDOG_DGX2}"] if "dgx2" in HOST_RUNS else []),
         (
             "- The hybrid values (b) of T1 to T5 are sums (T4, T5: minimum) of separately measured parts, not a "
             "measured hybrid system; M6 values come from width 3 and stand for both widths."
@@ -2103,8 +2478,16 @@ def section_limits(res: Results, envs: dict[str, dict[str, Any]]) -> list[str]:
         ),
         (
             "- Review findings not fixed (post-implementation review of 2026-12-15): fixing them would change the "
-            f"measured code after `bench_commit` {', '.join(f'`{c[:7]}`' for c in sorted(res.params['bench_commit']))}"
-            ", so they are recorded here and in the plan instead. (G2) The `jsonschema-net` fixture check validates "
+            f"measured code after `bench_commit` `{REVIEW_COMMIT}`"
+            + (
+                " (the `bench_commit` "
+                + ", ".join(f"`{c[:7]}`" for c in later)
+                + " of the host run `dgx2` differs from it in `Posix.cs` only, FEAT feat-5-spike-dgx2 REQ-010, so the "
+                "findings apply to it as well)"
+                if later
+                else ""
+            )
+            + ", so they are recorded here and in the plan instead. (G2) The `jsonschema-net` fixture check validates "
             "the raw JSON of the fixture line, while the timed M1b path validates JSON re-serialized from the parsed "
             "entity (ids written in lowercase `D` format), so an id in uppercase is treated differently in the two "
             "paths. (G3) M6c and M6c-o do not check after ready that the applied changes carry their `new` values. "
@@ -2122,7 +2505,9 @@ def section_limits(res: Results, envs: dict[str, dict[str, Any]]) -> list[str]:
             f"`{hr}/`: " + ", ".join(f"`{n.removesuffix('.jsonl')}`" for n in res.files[hr]) for hr in HOST_RUNS
         )
         + " (under `spike/perf/results/csharp/`).",
-        "- Hash checks: `results/csharp/hash-check-final.json`, `results/shared/hash-check-final.json`.",
+        "- Hash checks: `results/csharp/hash-check-final.json`, "
+        + ("`results/csharp/hash-check-final-dgx2.json`, " if final4 else "")
+        + "`results/shared/hash-check-final.json`.",
         f"- Environments: `spike/perf/results/env/{{{','.join(HOSTS)}}}.json`.",
         "- Generated by `spike/perf/dotnet/results_report.py`.",
         "",
@@ -2137,6 +2522,8 @@ def render() -> str:
     envs = {h: load_json(RESULTS / "env" / f"{h}.json") for h in HOSTS}
     final_path = CSHARP / "hash-check-final.json"
     final = load_json(final_path) if final_path.exists() else None
+    final4_path = CSHARP / "hash-check-final-dgx2.json"
+    final4 = load_json(final4_path) if final4_path.exists() and "dgx2" in HOST_RUNS else None  # FEAT feat-5-spike-dgx2
     base = load_json(RESULTS / "shared" / "hash-check-final.json")
     verdicts, vd = section_verdicts(res)
     total: Counter[str] = Counter()
@@ -2148,7 +2535,13 @@ def render() -> str:
         "# Perf Spike: C# / .NET 10 Results",
         "",
         (
-            "FEAT feat-1-spike-cs (REQ-010, Task 160.100). Generated by `spike/perf/dotnet/results_report.py` from the "
+            "FEAT feat-1-spike-cs (REQ-010, Task 160.100)"
+            + (
+                "; the host run `dgx2` was added by FEAT feat-5-spike-dgx2 (REQ-016, Task 190.120)"
+                if "dgx2" in HOST_RUNS
+                else ""
+            )
+            + ". Generated by `spike/perf/dotnet/results_report.py` from the "
             "committed result files; do not edit by hand. This report states measured facts and the threshold "
             "verdicts of README 14; recommendations belong to FEAT feat-4-spike-cmp."
         ),
@@ -2162,6 +2555,12 @@ def render() -> str:
         ),
         "- Cross-host hash check before the report: "
         + (f"**{final['verdict']}** ({final['time']}, {final['problems']} problems)" if final else "not recorded yet")
+        + (
+            f"; over the {count_word(len(final4['hosts']))} hosts with dgx2 **{final4['verdict']}** "
+            f"({final4['time']}, {final4['problems']} problems)"
+            if final4
+            else ""
+        )
         + " (section 7).",
         "- Judged verdicts T1 to T6 (s1m and s12m; every host run, ratio, width, variant, library and D2 model): "
         + counts_text(total)
@@ -2176,9 +2575,9 @@ def render() -> str:
     lines += verdicts
     lines += section_verdict_summary(vd)
     lines += section_findings(res, vd, envs)
-    lines += section_hash(final, base)
+    lines += section_hash(final, final4, base)
     lines += section_apis(res, envs)
-    lines += section_limits(res, envs)
+    lines += section_limits(res, envs, final4)
     return "\n".join(lines).rstrip("\n") + "\n"
 
 
