@@ -2,9 +2,9 @@
 classification: null
 created: '2026-12-16T07:19:55.833+01:00'
 id: feat-5-spike-dgx2
-status: planning
+status: review
 type: feat
-updated: '2026-12-19T19:26:16.070+01:00'
+updated: '2026-12-19T19:27:11.947+01:00'
 version: 1.0.0
 ---
 
