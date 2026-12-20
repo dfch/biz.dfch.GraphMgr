@@ -1,0 +1,254 @@
+bench.lock held from 2026-12-13T23:22:25+01:00
+== 1 build
+baa220bcc400aebe4a175b670312d6e3631641ab358af59d545dde2a42b8d52b  spike/perf/dotnet/packages.lock.json
+    0 Warning(s)
+    0 Error(s)
+baa220bcc400aebe4a175b670312d6e3631641ab358af59d545dde2a42b8d52b  spike/perf/dotnet/packages.lock.json
+== 2 env, check-sql, check-identity
+{"runtime_version":"10.0.16","framework_description":".NET 10.0.16","runtime_identifier":"linux-x64","processor_count":24,"server_gc":false,"gc_latency_mode":"Interactive","gc_concurrent":null,"tiered_compilation":null,"tiered_pgo":null,"sqlite_version":"3.54.0","xxh3_64_selftest":"5295d346e3dfd1f7","assemblies":{"System.IO.Hashing":"10.0.16\u002B70751fcf866e05a69b085a8d9e233b5da81aef80","Microsoft.Data.Sqlite":"10.0.16","SQLitePCLRaw.core":"2.1.14","JsonSchema.Net":"9.7.2\u002B9eb24816d575e2af45d28185eafa836d91667eb2","NJsonSchema":"11.6.2\u002Ba2e3af5f9c9a6bf9a03719b23a6c820d6dcc229f"}}
+s10k-r5-c3: sqlite 3.54.0
+  built :memory: and file database
+  queries: 1360 visited counts checked in both databases
+  m6w: 500 updates read back byte-identical
+  m6c: 10 changed shards detected and reconciled
+  ok (2.4 s)
+1 of 1 datasets pass
+PASS s10k-r5-c3: 4891 shards, 10000 entities, 2841263 bytes byte-identical (0.2 s)
+PASS s10k-r10-c2: 506 shards, 10000 entities, 2788446 bytes byte-identical (0.1 s)
+2 of 2 datasets pass
+== 3 smoke batch cs-smoke-s10k (2026-12-13T23:22:32+01:00)
+smoke batch wall time: 993 s (2026-12-13T23:39:05+01:00)
+batch 20261213T222232Z-cs-smoke-s10k: host nxt, host_run nxt, limit per job, cap 1800 s, commit a4e2a5936709fb5289704e3effc04e843140f78d, results /home/user/graphmgr-spike-data/tmp/feat1-gate-145/results/csharp/nxt/20261213T222232Z-cs-smoke-s10k.jsonl
+batch 20261213T222232Z-cs-smoke-s10k done: {'ok': 8220}; results /home/user/graphmgr-spike-data/tmp/feat1-gate-145/results/csharp/nxt/20261213T222232Z-cs-smoke-s10k.jsonl
+no failed, stopped or skipped job (warm-ups included)
+ok   /home/user/graphmgr-spike-data/tmp/feat1-gate-145/results/csharp/nxt/20261213T222232Z-cs-smoke-s10k.jsonl (8220 records)
+check_results: 1 files, 8220 records (ok 8220), 0 problems
+s10k shard and write-list files unchanged (16238 files)
+-- prepared caches (launcher prep-cache accepted: exit 0, cache.db exists, no non-empty cache.db-wal)
+csharp/s10k-r10-c2/cache.db 4825088 bytes
+csharp/s10k-r10-c3/cache.db 5091328 bytes
+csharp/s10k-r3-c2/cache.db 4718592 bytes
+csharp/s10k-r3-c3/cache.db 5021696 bytes
+csharp/s10k-r5-c2/cache.db 4771840 bytes
+csharp/s10k-r5-c3/cache.db 5054464 bytes
+0
+-- records by measurement, variant, status
+M1 par none ok 300
+M1 par-sgc none ok 300
+M1 st none ok 300
+M1b par jsonschema-net ok 180
+M1b par njsonschema ok 180
+M1b par-sgc jsonschema-net ok 180
+M1b par-sgc njsonschema ok 180
+M1b st jsonschema-net ok 180
+M1b st njsonschema ok 180
+M2 par none ok 60
+M2 par-sgc none ok 60
+M2 st none ok 60
+M3 st none ok 480
+M4 par none ok 120
+M4 st none ok 270
+M4b st none ok 120
+M4c st fsw ok 240
+M5 st none ok 225
+M6 sqlite-file none ok 270
+M6 sqlite-mem none ok 255
+M6c sqlite-file none ok 900
+M6c-o sqlite-file none ok 900
+M6d sqlite-file none ok 210
+M6d sqlite-mem none ok 150
+M6w sqlite-file none ok 960
+M6w sqlite-mem none ok 960
+-- check lines of the job logs (count, text with ids masked)
+     36 M4b: 100 old checks passed, 100 shards reloaded with the new updated value; counts equal expected/counts.json after the last reload
+     36 M4c watcher: InternalBufferSize 65536; matched events n (Renamed n); ignored events n (on .tmp files n, on shard files n); Error events 0
+     36 M4c write check m4c: first N shards written, W writes equal the expected bytes; 100 old checks passed; every write reloaded
+     72 M6c check after ready: changed_shards 1 = changes 1 (the shards of writes/m6c-1.jsonl); first 10 ids of start/neighbours.txt equal expected/visited.jsonl
+     72 M6c check after ready: changed_shards 10 = changes 10 (the shards of writes/m6c-10.jsonl); first 10 ids of start/neighbours.txt equal expected/visited.jsonl
+     72 M6c check after ready: changed_shards 100 = changes 100 (the shards of writes/m6c-100.jsonl); first 10 ids of start/neighbours.txt equal expected/visited.jsonl
+     72 M6c-o check after ready: changed_shards 1 = changes 1 (the shards of writes/m6c-1.jsonl); first 10 ids of start/neighbours.txt equal expected/visited.jsonl
+     72 M6c-o check after ready: changed_shards 10 = changes 10 (the shards of writes/m6c-10.jsonl); first 10 ids of start/neighbours.txt equal expected/visited.jsonl
+     72 M6c-o check after ready: changed_shards 100 = changes 100 (the shards of writes/m6c-100.jsonl); first 10 ids of start/neighbours.txt equal expected/visited.jsonl
+     72 M6w write check m6w: first N shards written, W writes equal the expected bytes; 500 old checks passed
+-- M4c watcher lines (raw, distinct)
+      5 M4c watcher: InternalBufferSize 65536; matched events 100 (Renamed 100); ignored events 202 (on .tmp files 202, on shard files 0); Error events 0
+      4 M4c watcher: InternalBufferSize 65536; matched events 100 (Renamed 100); ignored events 203 (on .tmp files 203, on shard files 0); Error events 0
+      3 M4c watcher: InternalBufferSize 65536; matched events 100 (Renamed 100); ignored events 231 (on .tmp files 231, on shard files 0); Error events 0
+      3 M4c watcher: InternalBufferSize 65536; matched events 100 (Renamed 100); ignored events 205 (on .tmp files 205, on shard files 0); Error events 0
+      2 M4c watcher: InternalBufferSize 65536; matched events 100 (Renamed 100); ignored events 230 (on .tmp files 230, on shard files 0); Error events 0
+  M4c watcher: InternalBufferSize 65536; matched events 100 (Renamed 100); ignored events 211 (on .tmp files 211, on shard files 0); Error events 0
+  M4c watcher: InternalBufferSize 65536; matched events 100 (Renamed 100); ignored events 206 (on .tmp files 206, on shard files 0); Error events 0
+  M4c watcher: InternalBufferSize 65536; matched events 100 (Renamed 100); ignored events 210 (on .tmp files 210, on shard files 0); Error events 0
+-- one set of metrics (s10k-r5-c3 run 1) of M4b, M4c, M6d, M6w, M6c, M6c-o
+M4b st cache=None changes=None kind=None reload_p50 0.028 ms sqlite=None
+M4b st cache=None changes=None kind=None reload_p99 0.419 ms sqlite=None
+M4c st cache=None changes=None kind=None notify_p50 0.157 ms sqlite=None
+M4c st cache=None changes=None kind=None notify_p99 0.791 ms sqlite=None
+M4c st cache=None changes=None kind=None notify_reload_p50 0.278 ms sqlite=None
+M4c st cache=None changes=None kind=None notify_reload_p99 2.151 ms sqlite=None
+M6d sqlite-mem cache=cold changes=None kind=None t1 718.321 ms sqlite=3.54.0
+M6d sqlite-mem cache=cold changes=None kind=None load_phase 622.388 ms sqlite=3.54.0
+M6d sqlite-mem cache=warm changes=None kind=None t1 389.807 ms sqlite=3.54.0
+M6d sqlite-mem cache=warm changes=None kind=None load_phase 278.936 ms sqlite=3.54.0
+M6d sqlite-mem cache=warm changes=None kind=None rss 70766592 bytes sqlite=3.54.0
+M6d sqlite-file cache=cold changes=None kind=None t1 1128.059 ms sqlite=3.54.0
+M6d sqlite-file cache=cold changes=None kind=None load_phase 959.666 ms sqlite=3.54.0
+M6d sqlite-file cache=cold changes=None kind=None file_size 10167416 bytes sqlite=3.54.0
+M6d sqlite-file cache=warm changes=None kind=None t1 429.543 ms sqlite=3.54.0
+M6d sqlite-file cache=warm changes=None kind=None load_phase 271.804 ms sqlite=3.54.0
+M6d sqlite-file cache=warm changes=None kind=None rss 70905856 bytes sqlite=3.54.0
+M6d sqlite-file cache=warm changes=None kind=None file_size 10167416 bytes sqlite=3.54.0
+M6w sqlite-mem cache=None changes=None kind=node row_update_p50 0.005 ms sqlite=3.54.0
+M6w sqlite-mem cache=None changes=None kind=node row_update_p99 0.015 ms sqlite=3.54.0
+M6w sqlite-mem cache=None changes=None kind=node shard_read_p50 0.021 ms sqlite=3.54.0
+M6w sqlite-mem cache=None changes=None kind=node shard_read_p99 0.034 ms sqlite=3.54.0
+M6w sqlite-mem cache=None changes=None kind=node shard_write_p50 0.045 ms sqlite=3.54.0
+M6w sqlite-mem cache=None changes=None kind=node shard_write_p99 0.245 ms sqlite=3.54.0
+M6w sqlite-mem cache=None changes=None kind=node total_p50 0.071 ms sqlite=3.54.0
+M6w sqlite-mem cache=None changes=None kind=node total_p99 0.273 ms sqlite=3.54.0
+M6w sqlite-mem cache=None changes=None kind=edge row_update_p50 0.005 ms sqlite=3.54.0
+M6w sqlite-mem cache=None changes=None kind=edge row_update_p99 0.009 ms sqlite=3.54.0
+M6w sqlite-mem cache=None changes=None kind=edge shard_read_p50 0.027 ms sqlite=3.54.0
+M6w sqlite-mem cache=None changes=None kind=edge shard_read_p99 0.046 ms sqlite=3.54.0
+M6w sqlite-mem cache=None changes=None kind=edge shard_write_p50 0.05 ms sqlite=3.54.0
+M6w sqlite-mem cache=None changes=None kind=edge shard_write_p99 0.082 ms sqlite=3.54.0
+M6w sqlite-mem cache=None changes=None kind=edge total_p50 0.083 ms sqlite=3.54.0
+M6w sqlite-mem cache=None changes=None kind=edge total_p99 0.133 ms sqlite=3.54.0
+M6w sqlite-file cache=None changes=None kind=node row_update_p50 0.01 ms sqlite=3.54.0
+M6w sqlite-file cache=None changes=None kind=node row_update_p99 0.018 ms sqlite=3.54.0
+M6w sqlite-file cache=None changes=None kind=node shard_read_p50 0.024 ms sqlite=3.54.0
+M6w sqlite-file cache=None changes=None kind=node shard_read_p99 0.038 ms sqlite=3.54.0
+M6w sqlite-file cache=None changes=None kind=node shard_write_p50 0.047 ms sqlite=3.54.0
+M6w sqlite-file cache=None changes=None kind=node shard_write_p99 0.241 ms sqlite=3.54.0
+M6w sqlite-file cache=None changes=None kind=node total_p50 0.081 ms sqlite=3.54.0
+M6w sqlite-file cache=None changes=None kind=node total_p99 0.279 ms sqlite=3.54.0
+M6w sqlite-file cache=None changes=None kind=edge row_update_p50 0.01 ms sqlite=3.54.0
+M6w sqlite-file cache=None changes=None kind=edge row_update_p99 0.025 ms sqlite=3.54.0
+M6w sqlite-file cache=None changes=None kind=edge shard_read_p50 0.03 ms sqlite=3.54.0
+M6w sqlite-file cache=None changes=None kind=edge shard_read_p99 0.051 ms sqlite=3.54.0
+M6w sqlite-file cache=None changes=None kind=edge shard_write_p50 0.052 ms sqlite=3.54.0
+M6w sqlite-file cache=None changes=None kind=edge shard_write_p99 0.084 ms sqlite=3.54.0
+M6w sqlite-file cache=None changes=None kind=edge total_p50 0.093 ms sqlite=3.54.0
+M6w sqlite-file cache=None changes=None kind=edge total_p99 0.145 ms sqlite=3.54.0
+M6c sqlite-file cache=cold changes=10 kind=None t1 193.777 ms sqlite=3.54.0
+M6c sqlite-file cache=cold changes=10 kind=None open 50.753 ms sqlite=3.54.0
+M6c sqlite-file cache=cold changes=10 kind=None stat_sweep 49.219 ms sqlite=3.54.0
+M6c sqlite-file cache=cold changes=10 kind=None apply 25.48 ms sqlite=3.54.0
+M6c sqlite-file cache=cold changes=10 kind=None changed_shards 10 count sqlite=3.54.0
+M6c sqlite-file cache=warm changes=10 kind=None t1 181.349 ms sqlite=3.54.0
+M6c sqlite-file cache=warm changes=10 kind=None open 51.998 ms sqlite=3.54.0
+M6c sqlite-file cache=warm changes=10 kind=None stat_sweep 39.859 ms sqlite=3.54.0
+M6c sqlite-file cache=warm changes=10 kind=None apply 18.835 ms sqlite=3.54.0
+M6c sqlite-file cache=warm changes=10 kind=None changed_shards 10 count sqlite=3.54.0
+M6c-o sqlite-file cache=cold changes=10 kind=None t1 302.089 ms sqlite=3.54.0
+M6c-o sqlite-file cache=cold changes=10 kind=None read_rows 168.595 ms sqlite=3.54.0
+M6c-o sqlite-file cache=cold changes=10 kind=None stat_sweep 43.078 ms sqlite=3.54.0
+M6c-o sqlite-file cache=cold changes=10 kind=None apply 13.3 ms sqlite=3.54.0
+M6c-o sqlite-file cache=cold changes=10 kind=None changed_shards 10 count sqlite=3.54.0
+M6c-o sqlite-file cache=warm changes=10 kind=None t1 286.381 ms sqlite=3.54.0
+M6c-o sqlite-file cache=warm changes=10 kind=None read_rows 161.052 ms sqlite=3.54.0
+M6c-o sqlite-file cache=warm changes=10 kind=None stat_sweep 39.12 ms sqlite=3.54.0
+M6c-o sqlite-file cache=warm changes=10 kind=None apply 10.131 ms sqlite=3.54.0
+M6c-o sqlite-file cache=warm changes=10 kind=None changed_shards 10 count sqlite=3.54.0
+== 4 batch check (mode 1) and completeness (mode 2)
+  cs-m1                             792 jobs
+  cs-m1b-par-jsonschema-net         132 jobs
+  cs-m1b-par-njsonschema            132 jobs
+  cs-m1b-par-sgc-jsonschema-net     132 jobs
+  cs-m1b-par-sgc-njsonschema        132 jobs
+  cs-m1b-st-jsonschema-net          132 jobs
+  cs-m1b-st-njsonschema             132 jobs
+  cs-query                          198 jobs
+  cs-smoke-s10k                    1350 jobs
+  cs-sqlite                        2376 jobs
+  cs-write                          432 jobs
+check_matrix batches: 11 files, 129 of 129 README 13 configurations, 4590 matrix jobs per host run, 0 differences
+make_batches --check: 11 batch files, 0 differences
+removed from the copy: {"measurement": "M6d", "variant": "sqlite-file", "lib": "none", "ratio": 3, "shard_chars": 3, "sizes": ["s10k", "s100k", "s1m", "s12m"], "series": [{"cache": "cold"}, {"cache": "warm"}]}
+missing configuration M6d/sqlite-file/none/3/3 (group cs-sqlite)
+  cs-m1                             792 jobs
+  cs-m1b-par-jsonschema-net         132 jobs
+  cs-m1b-par-njsonschema            132 jobs
+  cs-m1b-par-sgc-jsonschema-net     132 jobs
+  cs-m1b-par-sgc-njsonschema        132 jobs
+  cs-m1b-st-jsonschema-net          132 jobs
+  cs-m1b-st-njsonschema             132 jobs
+  cs-query                          198 jobs
+  cs-smoke-s10k                    1350 jobs
+  cs-sqlite                        2332 jobs
+  cs-write                          432 jobs
+check_matrix batches: 11 files, 128 of 129 README 13 configurations, 4546 matrix jobs per host run, 1 differences
+mode 1 exit code 1 (expected 1)
+-- mode 2 over the smoke results, unfiltered (expected gaps: every non-smoke cell)
+check_matrix results: 1 files, 8220 csharp records (0 superseded by newer batches); 16296 expected cells, 1065 complete, 15231 incomplete; covered metrics {'ok': 6900}; 0 params problems
+362
+-- mode 2 restricted to the smoke cells (host run nxt, size s10k)
+info: 60 ok records outside the selected README 13 cells: nxt/M1b/par/s10k
+info: 60 ok records outside the selected README 13 cells: nxt/M1b/par-sgc/s10k
+info: 60 ok records outside the selected README 13 cells: nxt/M1b/st/s10k
+info: 480 ok records outside the selected README 13 cells: nxt/M3/st/s10k
+info: 120 ok records outside the selected README 13 cells: nxt/M4/par/s10k
+info: 270 ok records outside the selected README 13 cells: nxt/M4/st/s10k
+info: 240 ok records outside the selected README 13 cells: nxt/M4c/st/s10k
+info: 30 ok records outside the selected README 13 cells: nxt/M6d/sqlite-file/s10k
+check_matrix results: 1 files, 8220 csharp records (0 superseded by newer batches); 1065 expected cells, 1065 complete, 0 incomplete; covered metrics {'ok': 6900}; 0 params problems
+mode 2 (s10k, nxt): exit 0
+== 5 negative tests (temporary dataset root)
+c3: m4b seq 0 old 2023-02-25T13:49:57.663Z -> 2000-01-01T00:00:00.000Z
+c3: m4c seq 0 old 2024-04-02T11:50:17.873Z -> 2000-01-01T00:00:00.000Z
+c3: m6w seq 0 old 2017-03-13T09:08:33.110Z -> 2000-01-01T00:00:00.000Z
+c3: m6c-10 seq 9 (edges/9ad.jsonl) -> second entity of edges/69b.jsonl: 9 distinct shards
+c2: neighbours 00011eff-be05-43b7-a76a-293bd26f0483: visited 3 -> 4
+      1 failed   M4b/st/none/r5c3/s10k/{"cache":null,"changes":null}/run 0
+      1 failed   M4b/st/none/r5c3/s10k/{"cache":null,"changes":null}/run 1
+      1 failed   M4b/st/none/r5c3/s10k/{"cache":null,"changes":null}/run 2
+      1 failed   M4b/st/none/r5c3/s10k/{"cache":null,"changes":null}/run 3
+      1 failed   M4b/st/none/r5c3/s10k/{"cache":null,"changes":null}/run 4
+      1 failed   M4b/st/none/r5c3/s10k/{"cache":null,"changes":null}/run 5
+      1 failed   M4c/st/fsw/r5c3/s10k/{"cache":null,"changes":null}/run 0
+      1 failed   M4c/st/fsw/r5c3/s10k/{"cache":null,"changes":null}/run 1
+      1 failed   M4c/st/fsw/r5c3/s10k/{"cache":null,"changes":null}/run 2
+      1 failed   M4c/st/fsw/r5c3/s10k/{"cache":null,"changes":null}/run 3
+      1 failed   M4c/st/fsw/r5c3/s10k/{"cache":null,"changes":null}/run 4
+      1 failed   M4c/st/fsw/r5c3/s10k/{"cache":null,"changes":null}/run 5
+      1 failed   M6c-o/sqlite-file/none/r5c2/s10k/{"cache":"cold","changes":10}/run 0
+      1 failed   M6c-o/sqlite-file/none/r5c2/s10k/{"cache":"cold","changes":10}/run 1
+      1 failed   M6c-o/sqlite-file/none/r5c2/s10k/{"cache":"cold","changes":10}/run 2
+      1 failed   M6c-o/sqlite-file/none/r5c2/s10k/{"cache":"cold","changes":10}/run 3
+      1 failed   M6c-o/sqlite-file/none/r5c2/s10k/{"cache":"cold","changes":10}/run 4
+      1 failed   M6c-o/sqlite-file/none/r5c2/s10k/{"cache":"cold","changes":10}/run 5
+      1 failed   M6c-o/sqlite-file/none/r5c3/s10k/{"cache":"cold","changes":10}/run 0
+      1 failed   M6c-o/sqlite-file/none/r5c3/s10k/{"cache":"cold","changes":10}/run 1
+      1 failed   M6c-o/sqlite-file/none/r5c3/s10k/{"cache":"cold","changes":10}/run 2
+      1 failed   M6c-o/sqlite-file/none/r5c3/s10k/{"cache":"cold","changes":10}/run 3
+      1 failed   M6c-o/sqlite-file/none/r5c3/s10k/{"cache":"cold","changes":10}/run 4
+      1 failed   M6c-o/sqlite-file/none/r5c3/s10k/{"cache":"cold","changes":10}/run 5
+      1 failed   M6c/sqlite-file/none/r5c2/s10k/{"cache":"warm","changes":10}/run 0
+      1 failed   M6c/sqlite-file/none/r5c2/s10k/{"cache":"warm","changes":10}/run 1
+      1 failed   M6c/sqlite-file/none/r5c2/s10k/{"cache":"warm","changes":10}/run 2
+      1 failed   M6c/sqlite-file/none/r5c2/s10k/{"cache":"warm","changes":10}/run 3
+      1 failed   M6c/sqlite-file/none/r5c2/s10k/{"cache":"warm","changes":10}/run 4
+      1 failed   M6c/sqlite-file/none/r5c2/s10k/{"cache":"warm","changes":10}/run 5
+      1 failed   M6c/sqlite-file/none/r5c3/s10k/{"cache":"warm","changes":10}/run 0
+      1 failed   M6c/sqlite-file/none/r5c3/s10k/{"cache":"warm","changes":10}/run 1
+      1 failed   M6c/sqlite-file/none/r5c3/s10k/{"cache":"warm","changes":10}/run 2
+      1 failed   M6c/sqlite-file/none/r5c3/s10k/{"cache":"warm","changes":10}/run 3
+      1 failed   M6c/sqlite-file/none/r5c3/s10k/{"cache":"warm","changes":10}/run 4
+      1 failed   M6c/sqlite-file/none/r5c3/s10k/{"cache":"warm","changes":10}/run 5
+      1 failed   M6w/sqlite-mem/none/r5c3/s10k/{"cache":null,"changes":null}/run 0
+      1 failed   M6w/sqlite-mem/none/r5c3/s10k/{"cache":null,"changes":null}/run 1
+      1 failed   M6w/sqlite-mem/none/r5c3/s10k/{"cache":null,"changes":null}/run 2
+      1 failed   M6w/sqlite-mem/none/r5c3/s10k/{"cache":null,"changes":null}/run 3
+      1 failed   M6w/sqlite-mem/none/r5c3/s10k/{"cache":null,"changes":null}/run 4
+      1 failed   M6w/sqlite-mem/none/r5c3/s10k/{"cache":null,"changes":null}/run 5
+check_results: 1 files, 35 records (failed 35), 0 problems
+5 M4b c3 failed run old check: m4b seq 0: node cc24e8df-baef-4018-a1e0-ac386b8000e0: updated 2023-02-25T13:49:57.663Z != old 2000-01-01T00:00:00.000Z
+5 M4c c3 failed run old check: m4c seq 0: node e98d1b20-9643-4b64-bd3c-b0c623875b2b: updated 2024-04-02T11:50:17.873Z != old 2000-01-01T00:00:00.000Z
+5 M6c c2 failed run neighbours check: M6c 00011eff-be05-43b7-a76a-293bd26f0483: visited 3 != expected 4
+5 M6c c3 failed run changed check: M6c changed_shards 9 != changes 10
+5 M6c-o c2 failed run neighbours check: M6c-o 00011eff-be05-43b7-a76a-293bd26f0483: visited 3 != expected 4
+5 M6c-o c3 failed run changed check: M6c-o changed_shards 9 != changes 10
+5 M6w c3 failed run old check: m6w seq 0: node 6c75e607-caa4-467e-8552-e0bdd260c25e: updated 2017-03-13T09:08:33.110Z != old 2000-01-01T00:00:00.000Z
+     42 exit: 3 (code)
+real s10k shard and write-list files unchanged
+gate done 2026-12-13T23:39:34+01:00

@@ -1,0 +1,149 @@
+== 1 build
+baa220bcc400aebe4a175b670312d6e3631641ab358af59d545dde2a42b8d52b  spike/perf/dotnet/packages.lock.json
+    0 Warning(s)
+    0 Error(s)
+baa220bcc400aebe4a175b670312d6e3631641ab358af59d545dde2a42b8d52b  spike/perf/dotnet/packages.lock.json
+== 2 env, check-sql, check-identity
+{"runtime_version":"10.0.16","framework_description":".NET 10.0.16","runtime_identifier":"linux-x64","processor_count":24,"server_gc":false,"gc_latency_mode":"Interactive","gc_concurrent":null,"tiered_compilation":null,"tiered_pgo":null,"sqlite_version":"3.54.0","xxh3_64_selftest":"5295d346e3dfd1f7","assemblies":{"System.IO.Hashing":"10.0.16\u002B70751fcf866e05a69b085a8d9e233b5da81aef80","Microsoft.Data.Sqlite":"10.0.16","SQLitePCLRaw.core":"2.1.14","JsonSchema.Net":"9.7.2\u002B9eb24816d575e2af45d28185eafa836d91667eb2","NJsonSchema":"11.6.2\u002Ba2e3af5f9c9a6bf9a03719b23a6c820d6dcc229f"}}
+s10k-r5-c3: sqlite 3.54.0
+  built :memory: and file database
+  queries: 1360 visited counts checked in both databases
+  m6w: 500 updates read back byte-identical
+  m6c: 10 changed shards detected and reconciled
+  ok (2.4 s)
+1 of 1 datasets pass
+PASS s10k-r5-c3: 4891 shards, 10000 entities, 2841263 bytes byte-identical (0.2 s)
+PASS s10k-r10-c2: 506 shards, 10000 entities, 2788446 bytes byte-identical (0.2 s)
+2 of 2 datasets pass
+== 3 gate batch (M5 st, M6 sqlite-mem and sqlite-file; s10k ratios 3, 5, 10 and s100k-r10; width 3)
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  Bench -> /home/user/src/biz.dfch.GraphMgr.tree/feat-1-spike-cs/spike/perf/dotnet/bin/Release/net10.0/spike-bench.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:00.62
+batch 20261213T220203Z-feat1-gate-140: host nxt, host_run nxt, limit per job, cap 1800 s, commit d253efc6b6d2e35d2107deaef0f8043a13ae5fb0, results /home/user/graphmgr-spike-data/tmp/feat1-gate-140/results/csharp/nxt/20261213T220203Z-feat1-gate-140.jsonl
+batch 20261213T220203Z-feat1-gate-140 done: {'ok': 1000}; results /home/user/graphmgr-spike-data/tmp/feat1-gate-140/results/csharp/nxt/20261213T220203Z-feat1-gate-140.jsonl
+ok   /home/user/graphmgr-spike-data/tmp/feat1-gate-140/results/csharp/nxt/20261213T220203Z-feat1-gate-140.jsonl (1000 records)
+check_results: 1 files, 1000 records (ok 1000), 0 problems
+-- visited check log lines (count, text)
+      6 M5 visited check: neighbours 1004, hop2 249, hop3 107 start ids; untimed and timed pass equal expected/visited.jsonl (2720 counts)
+      6 M5 visited check: neighbours 1008, hop2 375, hop3 108 start ids; untimed and timed pass equal expected/visited.jsonl (2982 counts)
+      6 M5 visited check: neighbours 1008, hop2 502, hop3 109 start ids; untimed and timed pass equal expected/visited.jsonl (3238 counts)
+      6 M5 visited check: neighbours 909, hop2 136, hop3 105 start ids; untimed and timed pass equal expected/visited.jsonl (2300 counts)
+     12 M6 visited check: neighbours 1004, hop2 249, hop3 107 start ids; untimed and timed pass equal expected/visited.jsonl (2720 counts)
+     12 M6 visited check: neighbours 1008, hop2 375, hop3 108 start ids; untimed and timed pass equal expected/visited.jsonl (2982 counts)
+     12 M6 visited check: neighbours 1008, hop2 502, hop3 109 start ids; untimed and timed pass equal expected/visited.jsonl (3238 counts)
+     12 M6 visited check: neighbours 909, hop2 136, hop3 105 start ids; untimed and timed pass equal expected/visited.jsonl (2300 counts)
+-- records by measurement, variant, size, status
+M5 st s100k-r10-c3 ok 75
+M5 st s10k-r10-c3 ok 75
+M5 st s10k-r3-c3 ok 75
+M5 st s10k-r5-c3 ok 75
+M6 sqlite-file s100k-r10-c3 ok 90
+M6 sqlite-file s10k-r10-c3 ok 90
+M6 sqlite-file s10k-r3-c3 ok 90
+M6 sqlite-file s10k-r5-c3 ok 90
+M6 sqlite-mem s100k-r10-c3 ok 85
+M6 sqlite-mem s10k-r10-c3 ok 85
+M6 sqlite-mem s10k-r3-c3 ok 85
+M6 sqlite-mem s10k-r5-c3 ok 85
+-- M5 and M6 metrics of s100k-r10-c3 run 1
+M5 st query=neighbours query_p50 0.002 ms sqlite_version=None
+M5 st query=neighbours query_p95 0.008 ms sqlite_version=None
+M5 st query=neighbours query_p99 0.065 ms sqlite_version=None
+M5 st query=neighbours query_count 1008 count sqlite_version=None
+M5 st query=neighbours visited_sum 35685 count sqlite_version=None
+M5 st query=hop2 query_p50 0.043 ms sqlite_version=None
+M5 st query=hop2 query_p95 0.362 ms sqlite_version=None
+M5 st query=hop2 query_p99 2.844 ms sqlite_version=None
+M5 st query=hop2 query_count 502 count sqlite_version=None
+M5 st query=hop2 visited_sum 125557 count sqlite_version=None
+M5 st query=hop3 query_p50 1.339 ms sqlite_version=None
+M5 st query=hop3 query_p95 5.21 ms sqlite_version=None
+M5 st query=hop3 query_p99 8.965 ms sqlite_version=None
+M5 st query=hop3 query_count 109 count sqlite_version=None
+M5 st query=hop3 visited_sum 574092 count sqlite_version=None
+M6 sqlite-mem query=None build 1183.792 ms sqlite_version=3.54.0
+M6 sqlite-mem query=None rss_delta 79323136 bytes sqlite_version=3.54.0
+M6 sqlite-mem query=neighbours query_p50 0.027 ms sqlite_version=3.54.0
+M6 sqlite-mem query=neighbours query_p95 0.041 ms sqlite_version=3.54.0
+M6 sqlite-mem query=neighbours query_p99 0.593 ms sqlite_version=3.54.0
+M6 sqlite-mem query=neighbours query_count 1008 count sqlite_version=3.54.0
+M6 sqlite-mem query=neighbours visited_sum 35685 count sqlite_version=3.54.0
+M6 sqlite-mem query=hop2 query_p50 0.251 ms sqlite_version=3.54.0
+M6 sqlite-mem query=hop2 query_p95 3.612 ms sqlite_version=3.54.0
+M6 sqlite-mem query=hop2 query_p99 18.778 ms sqlite_version=3.54.0
+M6 sqlite-mem query=hop2 query_count 502 count sqlite_version=3.54.0
+M6 sqlite-mem query=hop2 visited_sum 125557 count sqlite_version=3.54.0
+M6 sqlite-mem query=hop3 query_p50 18.207 ms sqlite_version=3.54.0
+M6 sqlite-mem query=hop3 query_p95 46.424 ms sqlite_version=3.54.0
+M6 sqlite-mem query=hop3 query_p99 64.284 ms sqlite_version=3.54.0
+M6 sqlite-mem query=hop3 query_count 109 count sqlite_version=3.54.0
+M6 sqlite-mem query=hop3 visited_sum 574092 count sqlite_version=3.54.0
+M6 sqlite-file query=None build 1285.489 ms sqlite_version=3.54.0
+M6 sqlite-file query=None rss_delta 77676544 bytes sqlite_version=3.54.0
+M6 sqlite-file query=None file_size 75458216 bytes sqlite_version=3.54.0
+M6 sqlite-file query=neighbours query_p50 0.027 ms sqlite_version=3.54.0
+M6 sqlite-file query=neighbours query_p95 0.041 ms sqlite_version=3.54.0
+M6 sqlite-file query=neighbours query_p99 0.567 ms sqlite_version=3.54.0
+M6 sqlite-file query=neighbours query_count 1008 count sqlite_version=3.54.0
+M6 sqlite-file query=neighbours visited_sum 35685 count sqlite_version=3.54.0
+M6 sqlite-file query=hop2 query_p50 0.36 ms sqlite_version=3.54.0
+M6 sqlite-file query=hop2 query_p95 3.868 ms sqlite_version=3.54.0
+M6 sqlite-file query=hop2 query_p99 27.501 ms sqlite_version=3.54.0
+M6 sqlite-file query=hop2 query_count 502 count sqlite_version=3.54.0
+M6 sqlite-file query=hop2 visited_sum 125557 count sqlite_version=3.54.0
+M6 sqlite-file query=hop3 query_p50 21.943 ms sqlite_version=3.54.0
+M6 sqlite-file query=hop3 query_p95 46.976 ms sqlite_version=3.54.0
+M6 sqlite-file query=hop3 query_p99 74.041 ms sqlite_version=3.54.0
+M6 sqlite-file query=hop3 query_count 109 count sqlite_version=3.54.0
+M6 sqlite-file query=hop3 visited_sum 574092 count sqlite_version=3.54.0
+== 4 negative test (temporary dataset root, visited count changed)
+hop2 00fc67b6-fb70-4b8c-a20c-fddf6b31ffd4: visited 129 -> 130
+
+Build succeeded.
+
+Time Elapsed 00:00:00.69
+batch 20261213T220511Z-feat1-gate-140-neg: host nxt, host_run nxt, limit per job, cap 1800 s, commit d253efc6b6d2e35d2107deaef0f8043a13ae5fb0, results /home/user/graphmgr-spike-data/tmp/feat1-gate-140/results-neg/csharp/nxt/20261213T220511Z-feat1-gate-140-neg.jsonl
+failed   M5/st/none/r5c3/s10k/{"cache":null,"changes":null}/run 0
+failed   M5/st/none/r5c3/s10k/{"cache":null,"changes":null}/run 1
+failed   M5/st/none/r5c3/s10k/{"cache":null,"changes":null}/run 2
+failed   M5/st/none/r5c3/s10k/{"cache":null,"changes":null}/run 3
+failed   M5/st/none/r5c3/s10k/{"cache":null,"changes":null}/run 4
+failed   M5/st/none/r5c3/s10k/{"cache":null,"changes":null}/run 5
+failed   M6/sqlite-mem/none/r5c3/s10k/{"cache":null,"changes":null}/run 0
+failed   M6/sqlite-mem/none/r5c3/s10k/{"cache":null,"changes":null}/run 1
+failed   M6/sqlite-mem/none/r5c3/s10k/{"cache":null,"changes":null}/run 2
+failed   M6/sqlite-mem/none/r5c3/s10k/{"cache":null,"changes":null}/run 3
+failed   M6/sqlite-mem/none/r5c3/s10k/{"cache":null,"changes":null}/run 4
+failed   M6/sqlite-mem/none/r5c3/s10k/{"cache":null,"changes":null}/run 5
+failed   M6/sqlite-file/none/r5c3/s10k/{"cache":null,"changes":null}/run 0
+failed   M6/sqlite-file/none/r5c3/s10k/{"cache":null,"changes":null}/run 1
+failed   M6/sqlite-file/none/r5c3/s10k/{"cache":null,"changes":null}/run 2
+failed   M6/sqlite-file/none/r5c3/s10k/{"cache":null,"changes":null}/run 3
+failed   M6/sqlite-file/none/r5c3/s10k/{"cache":null,"changes":null}/run 4
+failed   M6/sqlite-file/none/r5c3/s10k/{"cache":null,"changes":null}/run 5
+batch 20261213T220511Z-feat1-gate-140-neg done: {'failed': 15}; results /home/user/graphmgr-spike-data/tmp/feat1-gate-140/results-neg/csharp/nxt/20261213T220511Z-feat1-gate-140-neg.jsonl
+ok   /home/user/graphmgr-spike-data/tmp/feat1-gate-140/results-neg/csharp/nxt/20261213T220511Z-feat1-gate-140-neg.jsonl (15 records)
+check_results: 1 files, 15 records (failed 15), 0 problems
+M5 st 1 failed run visited check: M5 hop2 00fc67b6-fb70-4b8c-a20c-fddf6b31ffd4: visited 129 != expected 130 (untimed pass)
+M5 st 2 failed run visited check: M5 hop2 00fc67b6-fb70-4b8c-a20c-fddf6b31ffd4: visited 129 != expected 130 (untimed pass)
+M5 st 3 failed run visited check: M5 hop2 00fc67b6-fb70-4b8c-a20c-fddf6b31ffd4: visited 129 != expected 130 (untimed pass)
+M5 st 4 failed run visited check: M5 hop2 00fc67b6-fb70-4b8c-a20c-fddf6b31ffd4: visited 129 != expected 130 (untimed pass)
+M5 st 5 failed run visited check: M5 hop2 00fc67b6-fb70-4b8c-a20c-fddf6b31ffd4: visited 129 != expected 130 (untimed pass)
+M6 sqlite-mem 1 failed run visited check: M6 hop2 00fc67b6-fb70-4b8c-a20c-fddf6b31ffd4: visited 129 != expected 130 (untimed pass)
+M6 sqlite-mem 2 failed run visited check: M6 hop2 00fc67b6-fb70-4b8c-a20c-fddf6b31ffd4: visited 129 != expected 130 (untimed pass)
+M6 sqlite-mem 3 failed run visited check: M6 hop2 00fc67b6-fb70-4b8c-a20c-fddf6b31ffd4: visited 129 != expected 130 (untimed pass)
+M6 sqlite-mem 4 failed run visited check: M6 hop2 00fc67b6-fb70-4b8c-a20c-fddf6b31ffd4: visited 129 != expected 130 (untimed pass)
+M6 sqlite-mem 5 failed run visited check: M6 hop2 00fc67b6-fb70-4b8c-a20c-fddf6b31ffd4: visited 129 != expected 130 (untimed pass)
+M6 sqlite-file 1 failed run visited check: M6 hop2 00fc67b6-fb70-4b8c-a20c-fddf6b31ffd4: visited 129 != expected 130 (untimed pass)
+M6 sqlite-file 2 failed run visited check: M6 hop2 00fc67b6-fb70-4b8c-a20c-fddf6b31ffd4: visited 129 != expected 130 (untimed pass)
+M6 sqlite-file 3 failed run visited check: M6 hop2 00fc67b6-fb70-4b8c-a20c-fddf6b31ffd4: visited 129 != expected 130 (untimed pass)
+M6 sqlite-file 4 failed run visited check: M6 hop2 00fc67b6-fb70-4b8c-a20c-fddf6b31ffd4: visited 129 != expected 130 (untimed pass)
+M6 sqlite-file 5 failed run visited check: M6 hop2 00fc67b6-fb70-4b8c-a20c-fddf6b31ffd4: visited 129 != expected 130 (untimed pass)
+     18 exit: 3 (code)
+real expected/visited.jsonl files unchanged

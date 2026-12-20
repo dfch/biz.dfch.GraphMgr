@@ -1,0 +1,18 @@
+cell: {"size": "s100k", "series": {"cache": "warm", "changes": null}, "run": 1} config: {"lib": "fastjsonschema", "measurement": "M1b", "variant": "cpython-pp", "ratio": 5, "shard_chars": 3, "sizes": ["s100k", "s1m"], "series": [{"cache": "warm"}]}
+job_id: 80a4b470-1eb6-49b4-b675-55b87409da55; batch: 20261214T060411Z-py-probe-m1b; started: 2026-12-14T06:14:52.149Z
+machine_load: {'load1': 31.84, 'load5': 12.15, 'load15': 8.14}
+cached_share: 1.0
+command: /home/user/graphmgr-spike-data/venv/cpython-3.14.11/bin/python /home/user/graphmgr-spike-data/checkout/f7f0b06e0b8caaff115741ec483493519188006d/spike/perf/python/bench.py run /home/user/graphmgr-spike-data/tmp/run-80a4b470-1eb6-49b4-b675-55b87409da55/job.json
+extra env: {}
+t0_ns: 1101562066291649; limit_bytes: 460127041946 (job start)
+killed 2 leftover processes
+exit: 0 (code)
+ready_ns: 1101562636393827; received_ns: 1101562636463717; end_ns: 1101562770370970
+t1_ms (ready - t0): 570.102; receive delay ms: 0.070
+wall ms (t0 to exit seen): 704.079
+watchdog: {"limit_bytes": 460127041946, "peak_pss_bytes": 1580123136, "peak_rss_bytes": 3049721856, "peak_hwm_bytes": 3067772928, "reason": null, "polls": 7, "pss_polls": 5, "last_pss_ms": 6.123, "max_procs": 123}
+stderr (last 50 lines):
+  bench: fixture check: fastjsonschema (draft-07): 32 of 32 cases as expected (14 valid, 18 invalid)
+  bench: M1b cpython-pp fastjsonschema: validated 100000, schema preparations 121 (max 95.748 ms), validate_sum 2099.844 ms
+t1 record 570.102 ms, ready line gives 570.102 ms
+outcome: ok; reason: None

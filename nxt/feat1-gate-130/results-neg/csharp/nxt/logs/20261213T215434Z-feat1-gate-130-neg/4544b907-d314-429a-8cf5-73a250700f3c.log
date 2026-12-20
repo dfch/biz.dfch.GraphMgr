@@ -1,0 +1,15 @@
+cell: {"size": "s10k", "series": {"cache": null, "changes": null}, "run": 5} config: {"lib": "none", "measurement": "M3", "variant": "st", "ratio": 5, "shard_chars": 2, "sizes": ["s10k"]}
+job_id: 4544b907-d314-429a-8cf5-73a250700f3c; batch: 20261213T215434Z-feat1-gate-130-neg; started: 2026-12-13T21:54:42.438Z
+machine_load: {'load1': 2.08, 'load5': 2.39, 'load15': 5.53}
+cached_share: None
+command: /home/user/src/biz.dfch.GraphMgr.tree/feat-1-spike-cs/spike/perf/dotnet/bin/Release/net10.0/spike-bench run /home/user/graphmgr-spike-data/tmp/run-4544b907-d314-429a-8cf5-73a250700f3c/job.json
+extra env: {}
+t0_ns: 388801997774319; limit_bytes: 58132085556 (job start)
+exit: 3 (code)
+ready_ns: 388802203774998; received_ns: 388802204151322; end_ns: 388802234586238
+t1_ms (ready - t0): 206.001; receive delay ms: 0.376
+wall ms (t0 to exit seen): 236.812
+watchdog: {"limit_bytes": 58132085556, "peak_pss_bytes": 41197568, "peak_rss_bytes": 46645248, "peak_hwm_bytes": 46616576, "reason": null, "polls": 3, "pss_polls": 3, "last_pss_ms": 1.317, "max_procs": 1}
+stderr (last 50 lines):
+  spike-bench run: failed M3/run: write check: m3-nofsync seq 0: nodes/30.jsonl: differs at byte 162 (line 1, 1649 bytes written, 1654 expected): written '15:31.474Z","name":"schedule demo beta w', expected '15:31.474Z","name":"\u0073chedule demo b'
+outcome: failed-by-benchmark; reason: None

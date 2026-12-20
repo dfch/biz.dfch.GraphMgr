@@ -1,0 +1,151 @@
+bench.lock busy, retry in 20 s
+bench.lock busy, retry in 20 s
+bench.lock busy, retry in 20 s
+bench.lock busy, retry in 20 s
+bench.lock busy, retry in 20 s
+bench.lock busy, retry in 20 s
+bench.lock busy, retry in 20 s
+bench.lock busy, retry in 20 s
+bench.lock busy, retry in 20 s
+bench.lock busy, retry in 20 s
+bench.lock busy, retry in 20 s
+bench.lock busy, retry in 20 s
+== 1 build
+baa220bcc400aebe4a175b670312d6e3631641ab358af59d545dde2a42b8d52b  spike/perf/dotnet/packages.lock.json
+    0 Warning(s)
+    0 Error(s)
+baa220bcc400aebe4a175b670312d6e3631641ab358af59d545dde2a42b8d52b  spike/perf/dotnet/packages.lock.json
+== 2 env, check-sql
+{"runtime_version":"10.0.16","framework_description":".NET 10.0.16","runtime_identifier":"linux-x64","processor_count":24,"server_gc":false,"gc_latency_mode":"Interactive","gc_concurrent":null,"tiered_compilation":null,"tiered_pgo":null,"sqlite_version":"3.54.0","xxh3_64_selftest":"5295d346e3dfd1f7","assemblies":{"System.IO.Hashing":"10.0.16\u002B70751fcf866e05a69b085a8d9e233b5da81aef80","Microsoft.Data.Sqlite":"10.0.16","SQLitePCLRaw.core":"2.1.14","JsonSchema.Net":"9.7.2\u002B9eb24816d575e2af45d28185eafa836d91667eb2","NJsonSchema":"11.6.2\u002Ba2e3af5f9c9a6bf9a03719b23a6c820d6dcc229f"}}
+s10k-r5-c3: sqlite 3.54.0
+  built :memory: and file database
+  queries: 1360 visited counts checked in both databases
+  m6w: 500 updates read back byte-identical
+  m6c: 10 changed shards detected and reconciled
+  ok (1.8 s)
+1 of 1 datasets pass
+== 3 check-identity (all s10k and s100k datasets)
+PASS s10k-r10-c2: 506 shards, 10000 entities, 2788446 bytes byte-identical (0.2 s)
+PASS s10k-r10-c3: 4484 shards, 10000 entities, 2788446 bytes byte-identical (0.2 s)
+PASS s10k-r3-c2: 512 shards, 10000 entities, 2905915 bytes byte-identical (0.1 s)
+PASS s10k-r3-c3: 5267 shards, 10000 entities, 2905915 bytes byte-identical (0.2 s)
+PASS s10k-r5-c2: 512 shards, 10000 entities, 2841263 bytes byte-identical (0.1 s)
+PASS s10k-r5-c3: 4891 shards, 10000 entities, 2841263 bytes byte-identical (0.2 s)
+PASS s100k-r10-c2: 512 shards, 100000 entities, 27882851 bytes byte-identical (0.4 s)
+PASS s100k-r10-c3: 7776 shards, 100000 entities, 27882851 bytes byte-identical (0.5 s)
+PASS s100k-r3-c2: 512 shards, 100000 entities, 29031686 bytes byte-identical (0.3 s)
+PASS s100k-r3-c3: 8187 shards, 100000 entities, 29031686 bytes byte-identical (0.3 s)
+PASS s100k-r5-c2: 512 shards, 100000 entities, 28431520 bytes byte-identical (0.2 s)
+PASS s100k-r5-c3: 8123 shards, 100000 entities, 28431520 bytes byte-identical (0.3 s)
+12 of 12 datasets pass
+== 4 gate batch (M3, M4 (s), M4 (h) cold+warm at s10k all ratios and widths; s1m-r5-c3)
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  Bench -> /home/user/src/biz.dfch.GraphMgr.tree/feat-1-spike-cs/spike/perf/dotnet/bin/Release/net10.0/spike-bench.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:00.58
+batch 20261213T214956Z-feat1-gate-130: host nxt, host_run nxt, limit per job, cap 1800 s, commit 71249d1021fbca8f15c0e882731bd473f3b170ec, results /home/user/graphmgr-spike-data/tmp/feat1-gate-130/results/csharp/nxt/20261213T214956Z-feat1-gate-130.jsonl
+batch 20261213T214956Z-feat1-gate-130 done: {'ok': 1015}; results /home/user/graphmgr-spike-data/tmp/feat1-gate-130/results/csharp/nxt/20261213T214956Z-feat1-gate-130.jsonl
+ok   /home/user/graphmgr-spike-data/tmp/feat1-gate-130/results/csharp/nxt/20261213T214956Z-feat1-gate-130.jsonl (1015 records)
+check_results: 1 files, 1015 records (ok 1015), 0 problems
+datasets unchanged: 24441 files (sha256 before = after)
+dataset shard files with more than one link: 4891
+-- check log lines (count, text)
+      1 M3 byte identity: 4484 sample shards, 2788446 bytes byte-identical
+      1 M3 byte identity: 4891 sample shards, 2841263 bytes byte-identical
+      1 M3 byte identity: 506 sample shards, 2788446 bytes byte-identical
+      1 M3 byte identity: 512 sample shards, 2841263 bytes byte-identical
+      1 M3 byte identity: 512 sample shards, 2905915 bytes byte-identical
+      1 M3 byte identity: 5267 sample shards, 2905915 bytes byte-identical
+      1 M3 byte identity: 64 sample shards, 2197577 bytes byte-identical
+     18 M3 write check m3-fsync: first 10 shards written, 10 writes equal the expected bytes; 500 old checks passed
+      6 M3 write check m3-fsync: first 10 shards written, 11 writes equal the expected bytes; 500 old checks passed
+      6 M3 write check m3-fsync: first 10 shards written, 17 writes equal the expected bytes; 500 old checks passed
+      6 M3 write check m3-fsync: first 10 shards written, 20 writes equal the expected bytes; 500 old checks passed
+      6 M3 write check m3-fsync: first 10 shards written, 21 writes equal the expected bytes; 500 old checks passed
+     18 M3 write check m3-nofsync: first 10 shards written, 10 writes equal the expected bytes; 500 old checks passed
+      6 M3 write check m3-nofsync: first 10 shards written, 11 writes equal the expected bytes; 500 old checks passed
+      6 M3 write check m3-nofsync: first 10 shards written, 16 writes equal the expected bytes; 500 old checks passed
+      6 M3 write check m3-nofsync: first 10 shards written, 18 writes equal the expected bytes; 500 old checks passed
+      6 M3 write check m3-nofsync: first 10 shards written, 19 writes equal the expected bytes; 500 old checks passed
+     12 M4 (h): 4484 shard files, 2788446 bytes hashed with 24 workers
+     12 M4 (h): 4891 shard files, 2841263 bytes hashed with 24 workers
+     12 M4 (h): 506 shard files, 2788446 bytes hashed with 24 workers
+     12 M4 (h): 512 shard files, 2841263 bytes hashed with 24 workers
+     12 M4 (h): 512 shard files, 2905915 bytes hashed with 24 workers
+     12 M4 (h): 5267 shard files, 2905915 bytes hashed with 24 workers
+     12 M4 (h): 8192 shard files, 284298324 bytes hashed with 24 workers
+      6 M4 (s): 4484 shard files, median shard ...
+      6 M4 (s): 4891 shard files, median shard ...
+      6 M4 (s): 506 shard files, median shard ...
+     12 M4 (s): 512 shard files, median shard ...
+      6 M4 (s): 5267 shard files, median shard ...
+      6 M4 (s): 8192 shard files, median shard ...
+-- metrics of s1m-r5-c3 run 1
+M3 st cache=None fsync=False kind=node write_p50 0.129 ms threads=1
+M3 st cache=None fsync=False kind=node write_p95 0.159 ms threads=1
+M3 st cache=None fsync=False kind=node write_p99 0.209 ms threads=1
+M3 st cache=None fsync=False kind=node write_count 250 count threads=1
+M3 st cache=None fsync=False kind=edge write_p50 0.487 ms threads=1
+M3 st cache=None fsync=False kind=edge write_p95 0.542 ms threads=1
+M3 st cache=None fsync=False kind=edge write_p99 0.618 ms threads=1
+M3 st cache=None fsync=False kind=edge write_count 250 count threads=1
+M3 st cache=None fsync=True kind=node write_p50 4.82 ms threads=1
+M3 st cache=None fsync=True kind=node write_p95 5.752 ms threads=1
+M3 st cache=None fsync=True kind=node write_p99 6.856 ms threads=1
+M3 st cache=None fsync=True kind=node write_count 250 count threads=1
+M3 st cache=None fsync=True kind=edge write_p50 4.972 ms threads=1
+M3 st cache=None fsync=True kind=edge write_p95 5.988 ms threads=1
+M3 st cache=None fsync=True kind=edge write_p99 7.586 ms threads=1
+M3 st cache=None fsync=True kind=edge write_count 250 count threads=1
+M4 st cache=None fsync=None kind=None stat_sweep_p50 4.723 ms threads=1
+M4 st cache=None fsync=None kind=None stat_sweep_p95 4.996 ms threads=1
+M4 st cache=None fsync=None kind=None stat_sweep_p99 5.651 ms threads=1
+M4 st cache=None fsync=None kind=None stat_sweep_count 1000 count threads=1
+M4 st cache=None fsync=None kind=None hash_one_p50 0.398 ms threads=1
+M4 st cache=None fsync=None kind=None hash_one_p95 0.458 ms threads=1
+M4 st cache=None fsync=None kind=None hash_one_p99 0.466 ms threads=1
+M4 st cache=None fsync=None kind=None hash_one_count 100 count threads=1
+M4 st cache=None fsync=None kind=None shard_files 8192 count threads=1
+M4 par cache=cold fsync=None kind=None hash_sweep 171.859 ms threads=24
+M4 par cache=cold fsync=None kind=None hash_bytes 284298324 bytes threads=24
+M4 par cache=warm fsync=None kind=None hash_sweep 77.513 ms threads=24
+M4 par cache=warm fsync=None kind=None hash_bytes 284298324 bytes threads=24
+== 5 negative test (temporary dataset root)
+c3: m3-fsync seq 0 old 2024-06-13T06:09:26.854Z -> 2000-01-01T00:00:00.000Z
+c2: nodes/30.jsonl line 1: name starts with a \u escape
+
+Build succeeded.
+
+Time Elapsed 00:00:00.53
+batch 20261213T215434Z-feat1-gate-130-neg: host nxt, host_run nxt, limit per job, cap 1800 s, commit 71249d1021fbca8f15c0e882731bd473f3b170ec, results /home/user/graphmgr-spike-data/tmp/feat1-gate-130/results-neg/csharp/nxt/20261213T215434Z-feat1-gate-130-neg.jsonl
+failed   M3/st/none/r5c3/s10k/{"cache":null,"changes":null}/run 0
+failed   M3/st/none/r5c3/s10k/{"cache":null,"changes":null}/run 1
+failed   M3/st/none/r5c3/s10k/{"cache":null,"changes":null}/run 2
+failed   M3/st/none/r5c3/s10k/{"cache":null,"changes":null}/run 3
+failed   M3/st/none/r5c3/s10k/{"cache":null,"changes":null}/run 4
+failed   M3/st/none/r5c3/s10k/{"cache":null,"changes":null}/run 5
+failed   M3/st/none/r5c2/s10k/{"cache":null,"changes":null}/run 0
+failed   M3/st/none/r5c2/s10k/{"cache":null,"changes":null}/run 1
+failed   M3/st/none/r5c2/s10k/{"cache":null,"changes":null}/run 2
+failed   M3/st/none/r5c2/s10k/{"cache":null,"changes":null}/run 3
+failed   M3/st/none/r5c2/s10k/{"cache":null,"changes":null}/run 4
+failed   M3/st/none/r5c2/s10k/{"cache":null,"changes":null}/run 5
+batch 20261213T215434Z-feat1-gate-130-neg done: {'failed': 10}; results /home/user/graphmgr-spike-data/tmp/feat1-gate-130/results-neg/csharp/nxt/20261213T215434Z-feat1-gate-130-neg.jsonl
+ok   /home/user/graphmgr-spike-data/tmp/feat1-gate-130/results-neg/csharp/nxt/20261213T215434Z-feat1-gate-130-neg.jsonl (10 records)
+check_results: 1 files, 10 records (failed 10), 0 problems
+3 1 failed run old check: m3-fsync seq 0: node 9c8ddb0f-bffb-4523-8336-39e1768f45cf: updated 2024-06-13T06:09:26.854Z != old 2000-01-01T00:00:00.000Z
+3 2 failed run old check: m3-fsync seq 0: node 9c8ddb0f-bffb-4523-8336-39e1768f45cf: updated 2024-06-13T06:09:26.854Z != old 2000-01-01T00:00:00.000Z
+3 3 failed run old check: m3-fsync seq 0: node 9c8ddb0f-bffb-4523-8336-39e1768f45cf: updated 2024-06-13T06:09:26.854Z != old 2000-01-01T00:00:00.000Z
+3 4 failed run old check: m3-fsync seq 0: node 9c8ddb0f-bffb-4523-8336-39e1768f45cf: updated 2024-06-13T06:09:26.854Z != old 2000-01-01T00:00:00.000Z
+3 5 failed run old check: m3-fsync seq 0: node 9c8ddb0f-bffb-4523-8336-39e1768f45cf: updated 2024-06-13T06:09:26.854Z != old 2000-01-01T00:00:00.000Z
+2 1 failed run byte identity: nodes/30.jsonl: differs at byte 162 (line 1, 1649 bytes written, 1654 expected): written '30:25.925Z","name":"schedule demo beta w', ex
+2 2 failed run write check: m3-nofsync seq 0: nodes/30.jsonl: differs at byte 162 (line 1, 1649 bytes written, 1654 expected): written '15:31.474Z","name":"schedule 
+2 3 failed run write check: m3-nofsync seq 0: nodes/30.jsonl: differs at byte 162 (line 1, 1649 bytes written, 1654 expected): written '15:31.474Z","name":"schedule 
+2 4 failed run write check: m3-nofsync seq 0: nodes/30.jsonl: differs at byte 162 (line 1, 1649 bytes written, 1654 expected): written '15:31.474Z","name":"schedule 
+2 5 failed run write check: m3-nofsync seq 0: nodes/30.jsonl: differs at byte 162 (line 1, 1649 bytes written, 1654 expected): written '15:31.474Z","name":"schedule 
+     12 exit: 3 (code)
