@@ -4,7 +4,7 @@ created: '2026-12-13T11:59:45.189+01:00'
 id: feat-4-spike-cmp
 status: planning
 type: feat
-updated: '2026-12-17T06:23:39.354+01:00'
+updated: '2026-12-20T13:41:20.322+01:00'
 version: 1.0.0
 ---
 
@@ -14,7 +14,7 @@ version: 1.0.0
 
 ### Overview
 
-The GraphMgr storage redesign (sharded JSONL, graph held in memory, shard rewrite per write, git commits at stable states made by the user, attachments in separate storage providers) leaves six questions open. The performance spike measures them: FEAT feat-3-spike-base (issue #3) provides the shared base and the git benchmark, FEAT feat-1-spike-cs (issue #1) the C# measurements, FEAT feat-2-spike-py (issue #2) the Python measurements. This feature consolidates all results, gives one recommendation per decision and host run, lets the owner choose the target host run, and records the decisions as specmgr DECs.
+The GraphMgr storage redesign (sharded JSONL, graph held in memory, shard rewrite per write, git commits at stable states made by the user, attachments in separate storage providers) leaves six questions open. The performance spike measures them: FEAT feat-3-spike-base (issue #3) provides the shared base and the git benchmark, FEAT feat-1-spike-cs (issue #1) the C# measurements, FEAT feat-2-spike-py (issue #2) the Python measurements, and FEAT feat-5-spike-dgx2 the fifth host run `dgx2` (C#, Python and M7). This feature consolidates all results, gives one recommendation per decision and host run, lets the owner choose the target host run, and records the decisions as specmgr DECs.
 
 The questions and the measurements that answer them:
 
@@ -27,26 +27,32 @@ The questions and the measurements that answer them:
 
 ### Requirements
 
-- REQ-001: All result records of FEAT feat-1-spike-cs, FEAT feat-2-spike-py and FEAT feat-3-spike-base are consolidated, validated with the result checker of FEAT feat-3-spike-base, and checked for completeness against the expected-record matrix in `spike/perf/README.md`; every missing, stopped, skipped or failed value is listed with its reason.
-- REQ-002: A specmgr TXT document "Perf Spike: Comparison" presents, per host run (`nxt`, `nxt-w8`, `jsys0`, `jsys1`, `dgx2`; `dgx2` is delivered by FEAT feat-5-spike-dgx2), all variants and libraries of both languages side by side, including the extra and conditional runs (`par-sgc`, `cpython-st-slots`, `cpython-st-json`) as information, with no representative chosen per language: M1, M1b, M2, M3, M4, M4b, M4c, M5, M6, M6d, M6w, M6c and M6c-o per language, variant and library; M7 per host run, ratio and shard width; across the dimensions size, ratio and shard width; with the threshold verdicts T1 to T7 and their margins for the three D2 models (hybrid values labelled as an approximation), the scaling over the sizes, and the effect of the worker count (`nxt` vs `nxt-w8`). For D4 it reports the combined latency of a read and the check that guards it, and the staleness of the watcher option; for D6 it states the change volume per stable state that the assessment assumes and extrapolates M7 to it. Differences between the SQLite versions of the two languages are named as a known limitation.
-- REQ-003: For each question D1 to D5 and each host run, the comparison states the evidence (measurements, verdicts, margins), the non-performance criteria that apply, the options with pros and cons, what the spike did not cover, and one recommendation per host run; for D6 it states, per host run, whether the agreed workflow is feasible, feasible with limits (naming them) or not feasible, and names possible follow-ups for a negative result without deciding them. Each host run is its own deployment class; there is no overall verdict across host runs. The non-performance criteria for D1 are at least: library ecosystem (MCP SDK, REST framework, embeddings, JSON Schema, SQLite), availability of 3.14t wheels, libraries that failed the fixture check, fit with SpecMgr and the current toolchain (Python, uv), maintainability, deployment, and the owner's preference. For D5, validation cost is weighed without a threshold, and a validation policy (for example only on write and for changed shards) may be proposed. "Not covered" lists at least: for D3, git cost at 2-character shards for s12m; for D4, network filesystems and polling (a driver of DEC 3cccd4cb; the spike runs on local ext4 only); for D5, a binary object snapshot; for all, embeddings, storage providers and attachments.
+- REQ-001: All result records of FEAT feat-1-spike-cs, FEAT feat-2-spike-py, FEAT feat-3-spike-base and FEAT feat-5-spike-dgx2 are consolidated, validated with the result checker of FEAT feat-3-spike-base, and checked for completeness against the expected-record matrix (RM 13) in `spike/perf/README.md`. The completeness check uses `spike/perf/dotnet/batches/check_matrix.py` and `spike/perf/python/batches/check_matrix.py` for the language rows and `.specmgr/feat/feat-5-spike-dgx2/check_m7_shared.py` for the shared M7 rows, or a feat-4 tool that covers all three if these do not suffice; the tools used are named in the comparison. Every missing, stopped, skipped or failed value is listed with its reason. Records outside the matrix (for example M6d `sqlite-file` cold `file_size`) are not counted for completeness and are listed for information. Before any rerun, the different grouping of M2 for the newest-batch rule of RM 12.1 (`make_results.py` treats M2 as its own configuration, `check_matrix.py` folds it into M1; FEAT feat-2-spike-py unapplied review finding D4) is resolved or its effect on the rerun is stated.
+- REQ-002: A specmgr TXT document "Perf Spike: Comparison" presents, per host run (`nxt`, `nxt-w8`, `jsys0`, `jsys1`, `dgx2`; `dgx2` is delivered by FEAT feat-5-spike-dgx2), all variants and libraries of both languages side by side, including the extra and conditional runs (`par-sgc`, `cpython-st-slots`, `cpython-st-json`) with their verdicts, with no representative chosen per language: M1, M1b, M2, M3, M4, M4b, M4c, M5, M6, M6d, M6w, M6c and M6c-o per language, variant and library; M7 per host run, ratio and shard width; across the dimensions size, ratio and shard width as far as RM 13 measures them; with the threshold verdicts T1 to T7 and their margins for the three D2 models, the scaling over the sizes, and the effect of the worker count (`nxt` vs `nxt-w8`). For M3 it shows p50 next to p99 at both shard widths, computed from the records for every host run including `dgx2`; p50 is context only, and T3 stays judged on p99 (RM 14). For D4 it reports the combined latency of a read and the check that guards it, and the staleness of the watcher option; for D6 it states the change volume per stable state that the assessment assumes and extrapolates M7 to it, and states the margin of the T7 verdicts. A section "Comparability and measurement caveats" consolidates at least:
+  - the differences between the SQLite versions of the two languages, or that there are none;
+  - the Python timing caveats of `results/python/RESULTS.md` section 8 and TXT e552cecc-c71f-431c-b577-4a76514a48a0 section 2 (M1b `t1` includes schema preparation and the fixture check; `cpython-pp` worker imports fall inside `load_phase` and `t1`; M6 behind T1 (b) runs with GC on, M6d behind T1 (c) with GC off; `executemany()` per shard slice in Python vs one insert per row in C# and `check_sql.py`; the GC policy; pool start-up inside the timings; the different M6w `old` check);
+  - the unfixed C# review findings of `results/csharp/RESULTS.md` section 9 (among them M6c and M6c-o not checking the `new` values after ready, and no row-count check after reconcile) and whether each one affects a verdict;
+  - memory: the T2 (b) hybrid values are upper bounds, not exact sums (`sqlite-file` `rss_delta` far above `cache_size`); T2 of `cpython-pp` rests on a sampled PSS peak, sampled differently on `dgx2` (accepted deviation ACC-004 of FEAT feat-5-spike-dgx2); the per-entity M2 figures and the highest s12m PSS peak against the T2 limit are part of the D1 and D2 evidence;
+  - warm M6c and M6c-o values affected by issue #11 (launcher cache copy), marked as suspect;
+  - background load per host run from `params.machine_load` and the run conditions (`nxt` and `nxt-w8` ran at different times under owner load, TSK f4c94fce-f68e-46e3-b7c6-896239a76ef0 R6 overridden; `jsys0` has other users; `jsys1` is a VM; `dgx2` has unpinned cores of two kinds), and the limit this sets on the worker-count analysis.
+- REQ-003: For each question D1 to D5 and each host run, the comparison states the evidence (measurements, verdicts, margins), the non-performance criteria that apply, the options with pros and cons, what the spike did not cover, and one recommendation per host run; for D6 it states, per host run, whether the agreed workflow is feasible, feasible with limits (naming them) or not feasible, and names possible follow-ups for a negative result without deciding them. Each host run is its own deployment class; there is no overall verdict across host runs. Extra and conditional variants (for example server GC `par-sgc`) may be recommended as a deployment setting of their language, labelled as such. The non-performance criteria for D1 are at least: library ecosystem (MCP SDK, REST framework, embeddings, JSON Schema, SQLite), availability of 3.14t wheels, libraries that failed the fixture check, fit with SpecMgr and the current toolchain (Python, uv), maintainability, deployment, and the owner's preference. For D5, validation cost is weighed without a threshold, and a validation policy (for example only on write and for changed shards) may be proposed. A result whose cause is not established but which decides a verdict (the M3 p99 tail at shard width 2, cause left open by owner decision of 2026-12-18) is reported as an unexplained finding; the recommendation states how far it rests on it, and a diagnostic follow-up may be named but is not run here (new kind of measurement). "Not covered" lists at least: for D3, git cost at 2-character shards for s12m, and that the stat sweep over all shards (T6) splits by shard width in both languages; for D4, network filesystems and polling (a driver of DEC 3cccd4cb; the spike runs on local ext4 only); for D5, a binary object snapshot; for D6, M7 `gc` measured at s1m only (RM 15); for all, embeddings, storage providers, attachments, and the background load limits of REQ-002.
 - REQ-004: After owner review, the owner chooses the target host run (deployment class); the choice is recorded in Decisions Made. Each decision is then recorded as a specmgr DEC based on the recommendation for that host run, naming the host run as context, with options, pros and cons, references in tag form to the TXT documents of REQ-008, and links to issues #1 to #4. Each DEC that replaces an old DEC carries forward, verbatim and with its source, the parts of the old DEC that the spike did not decide again, under `## More Information`. A carried-forward item whose premise no longer holds after the decision (for example sqlite-vec when SQLite is not chosen) is recorded there as an open question instead.
 - REQ-005: Only after the owner has accepted the new DECs, the replaced DECs are marked superseded: DEC a6235507-22fa-4aed-a45e-d9707c0f13bd (storage layout) by the D3 DEC; DEC 4a3b078a-852c-4a4e-87b5-816e17dd0a44 (derived state) fully, by the D2/D5 DEC and the D6 DEC together (still-valid parts such as SQLite rather than DuckDB, sqlite-vec for embeddings, type-level write locks and one shared core library are carried forward); DEC 3cccd4cb-f488-4a6f-8005-f38d2b5e92ef (change detection) by the D4 DEC (git-independent detection and stat before hash are carried forward; failure isolation becomes per line, with a shard that contains invalid lines read-only for the API until fixed, as decided by the owner in S7). The links go both ways in `## Related Artifacts` (`### Decisions`, `DEC <uuid>: <title>`) plus an `## Updates` entry in old and new DEC. DEC 2c4a32c5-c9a7-4ad7-8740-53288b3ff15b stays accepted with its body unchanged; an `## Updates` entry states that its driver "every node and edge its own file" is replaced by "one line per entity in sharded plain-text files", referencing the D3 DEC.
-- REQ-006: The owner decides whether `spike/` is kept, archived or deleted after the DECs are accepted; the decision is recorded in Decisions Made and carried out. The raw data stays available through the git tag of REQ-008 in every case.
-- REQ-007: The documents affected by the new DECs are listed (id or path, title, kind of change needed) in a follow-up GitHub issue and in this plan's `### More Information`: at least REQ d851888c-2f99-4f84-b0b9-f9de01b55c9b (one commit per write), REQ 06f32855-c050-4fcd-8538-a3550ccff070 (full rebuild on start), REQ 41498f3b-3061-43d1-b910-44cc5d859409 (node folder layout), REQ d20e1a61-7dad-4978-812b-53f35287acf4 (failure isolation: adapt to per line with read-only shard), REQ 6d237d5a-0bab-4bce-b331-51d4a2c008c2 (type-level lock), RSK 380eb6dc-eb38-4046-8884-14b4058d6410 (inode exhaustion), RSK 8401d706-a3dd-4205-9675-f73daec6d144 (cold start), the other affected REQ, UC, VCR, RSK and GOL documents, PRB e1dd6083-cbd6-42da-a285-bf9e80c21d5a, QA 797b22c3-dd5d-4a66-ac74-64a1f1ce36ee, the `diagrams/` sources and renders, and AGENTS.md ("Accepted decisions" and "Planned architecture"). They are not changed here.
-- REQ-008: Before any DEC is created, the comparison of REQ-002 and the three RESULTS.md reports of FEAT feat-1-spike-cs, FEAT feat-2-spike-py and FEAT feat-3-spike-base (updated after any rerun) are stored as specmgr TXT documents, and the commit holding all raw results is tagged `spike-perf-results` and pushed; the TXT documents name the tag.
-- REQ-009: A gap that matters for a decision is closed by a rerun with the owning feature's merged code, executed in this feature; its results go to the owning feature's results folder, the owning feature's RESULTS.md is updated, and the owning feature gets an `## Updates` entry. A gap caused by a defect in spike code is fixed by a pull request into `dev` against the owning feature's code before the rerun. A question that the measurements cannot answer is decided on non-performance grounds, and the DEC states the gap.
+- REQ-006: Before the tag of REQ-008 is created, the owner decides for the raw data outside git (the launcher job logs of FEAT feat-1-spike-cs, FEAT feat-2-spike-py and FEAT feat-5-spike-dgx2, the smoke and probe tarball removed under TSK f4c94fce R4, and the local logs that hold the C# `FileSystemWatcher` event counts) whether it is kept with the tag (for example as a release asset or a committed archive) or dropped knowingly; the decision is recorded in Decisions Made and carried out. After the DECs are accepted, the owner decides whether `spike/` is kept, archived or deleted, and what happens to the spike data, toolchains, virtual environments and caches on the hosts `nxt`, `jsys0`, `jsys1` and `dgx2`; the decisions are recorded in Decisions Made and carried out. If `spike/` is archived or deleted, the pointers to it in AGENTS.md ("Spike") are changed to the tag in the same pull request; no other AGENTS.md change is made here. The git-tracked raw data stays available through the git tag of REQ-008 in every case.
+- REQ-007: The documents affected by the new DECs are listed (id or path, title, kind of change needed) in a follow-up GitHub issue and in this plan's `### More Information`: at least REQ d851888c-2f99-4f84-b0b9-f9de01b55c9b (one commit per write), REQ 06f32855-c050-4fcd-8538-a3550ccff070 (full rebuild on start), REQ 41498f3b-3061-43d1-b910-44cc5d859409 (node folder layout), REQ d20e1a61-7dad-4978-812b-53f35287acf4 (failure isolation: adapt to per line with read-only shard), REQ 6d237d5a-0bab-4bce-b331-51d4a2c008c2 (type-level lock), REQ fd11706d (hybrid watch and poll triggers), REQ 4d76e656 (multi-hop query via derived SQLite index), REQ 0acf8b18, REQ 2fdb2f37, REQ cbad3818, RSK 380eb6dc-eb38-4046-8884-14b4058d6410 (inode exhaustion), RSK 8401d706-a3dd-4205-9675-f73daec6d144 (cold start), RSK 861a5931 (watch-descriptor exhaustion), RSK 6342b261, the other affected REQ, UC, VCR, RSK and GOL documents, PRB e1dd6083-cbd6-42da-a285-bf9e80c21d5a, QA 797b22c3-dd5d-4a66-ac74-64a1f1ce36ee, the `diagrams/` sources and renders, and AGENTS.md ("Accepted decisions", "Planned architecture" and, unless changed under REQ-006, "Spike"). They are not changed here.
+- REQ-008: Before any DEC is created, the comparison of REQ-002 and the three RESULTS.md reports (`results/shared/RESULTS.md` of FEAT feat-3-spike-base, `results/csharp/RESULTS.md` of FEAT feat-1-spike-cs and `results/python/RESULTS.md` of FEAT feat-2-spike-py, the latter two co-authored by FEAT feat-5-spike-dgx2 for `dgx2`; all updated after any rerun) are stored as specmgr TXT documents, and the commit holding all raw results is tagged `spike-perf-results` and pushed; the TXT documents name the tag.
+- REQ-009: A gap that matters for a decision is closed by a rerun, executed in this feature. A rerun follows the rules R1 to R10 of TSK f4c94fce (C# first, a single orchestrator with `--lock-wait 0`, batch split at configuration boundaries, cache deletion, newest-batch rule, hash checks). Its results go to the owning feature's results folder (`dgx2` cells: `results/<lang>/dgx2/`, owned by FEAT feat-5-spike-dgx2), the RESULTS.md that holds the cell is regenerated, and the owning feature gets an `## Updates` entry (for `dgx2` cells FEAT feat-5-spike-dgx2, plus FEAT feat-1-spike-cs or FEAT feat-2-spike-py as co-owner of the report). A gap caused by a defect in spike code is fixed by a pull request into `dev` against the owning feature's code before the rerun; the new `bench_commit` is then added to the commit descriptions of the report generators (for example `BENCH_DIFF` in `spike/perf/dotnet/results_report.py`) and to the RESULTS.md known-limitations section, so the report does not call it unrecorded. Before the first rerun, the owner decides whether the shared-script fixes of issue #17 (for example `hashes --record` writing PASS and exiting 1) must land first. A question that the measurements cannot answer is decided on non-performance grounds, and the DEC states the gap.
 
 ### Acceptance Criteria
 
-- [ ] ACC-001: The completeness check of REQ-001 is part of the comparison; every gap is closed by a rerun (REQ-009, including the updated RESULTS.md and the owning feature's `## Updates` entry) or explained.
-- [ ] ACC-002: The comparison contains everything REQ-002 requires, for all five host runs (`nxt`, `nxt-w8`, `jsys0`, `jsys1`, `dgx2`), all sizes, all three ratios and both shard widths.
+- [ ] ACC-001: The completeness check of REQ-001 is part of the comparison and names its tools; every gap is closed by a rerun (REQ-009, including the regenerated RESULTS.md and the owning feature's `## Updates` entry) or explained; the decisions on issue #11 and issue #17 are recorded in Decisions Made.
+- [ ] ACC-002: The comparison contains everything REQ-002 requires, for all five host runs (`nxt`, `nxt-w8`, `jsys0`, `jsys1`, `dgx2`), every cell of the RM 13 matrix and every RM 14 verdict, including the caveats section.
 - [ ] ACC-003: The comparison answers D1 to D5 and the feasibility question D6 per host run as required by REQ-003, and the owner has reviewed it.
 - [ ] ACC-004: The owner's choice of the target host run is recorded; the DECs of REQ-004 exist in `docs/dec/`, are accepted by the owner, carry forward the still-valid parts under `## More Information`, state any unanswered gap, and pass `specmgr lint` and the specmgr `validate` tool.
 - [ ] ACC-005: The superseded DECs carry the superseded status and the two-way links of REQ-005, set only after the new DECs were accepted; DEC 2c4a32c5 has its `## Updates` entry.
-- [ ] ACC-006: The decision about `spike/` is recorded and carried out (REQ-006).
+- [ ] ACC-006: The decisions about the raw data outside git, `spike/` and the host data are recorded and carried out (REQ-006); AGENTS.md does not point to missing files.
 - [ ] ACC-007: The list of affected documents (REQ-007) is in a follow-up GitHub issue and in this plan's `### More Information`.
-- [ ] ACC-008: The four TXT documents of REQ-008 exist, parse and name the tag `spike-perf-results`; the tag exists on GitHub before the first DEC is created.
+- [ ] ACC-008: The four TXT documents of REQ-008 (the comparison and the three RESULTS.md reports) exist, parse and name the tag `spike-perf-results`; the tag exists on GitHub before the first DEC is created.
 
 ### Scope
 
@@ -55,13 +61,14 @@ The questions and the measurements that answer them:
 - Consolidation, completeness check and comparison of all spike results; reruns to close gaps.
 - One recommendation per question and host run (feasibility statement for D6); the owner's choice of the target host run.
 - The TXT documents, the git tag, the DECs with carried-forward parts, the superseded status of the old DECs and the update of DEC 2c4a32c5.
-- The decision about `spike/` and its execution.
+- The decisions about the raw data outside git, `spike/` and the host data, and their execution, including the AGENTS.md pointer change of REQ-006.
 - The list of documents that the new design affects.
+- Closing the spike coordination documents (TSK f4c94fce, TXT e552cecc, issue #4).
 
 #### Explicitly Out Of Scope
 
-- New kinds of measurement (reruns of existing measurements are in scope, REQ-009).
-- Updating REQ, UC, VCR, RSK, GOL, PRB, QA, diagrams and AGENTS.md to the new design (follow-up feature).
+- New kinds of measurement, including diagnostic runs for unexplained results (reruns of existing measurements are in scope, REQ-009).
+- Updating REQ, UC, VCR, RSK, GOL, PRB, QA, diagrams and AGENTS.md to the new design (follow-up feature); the only AGENTS.md change here is the pointer change of REQ-006.
 - The implementation of GraphMgr itself.
 
 ### Dependencies
@@ -72,6 +79,7 @@ The questions and the measurements that answer them:
 - FEAT feat-1-spike-cs, Task 160.110: `results/csharp/RESULTS.md` and its result records.
 - FEAT feat-2-spike-py, Task 160.110: `results/python/RESULTS.md` and its result records.
 - FEAT feat-5-spike-dgx2, Task 190.130: the `dgx2` results (C#, Python and M7) and the regenerated `results/csharp/RESULTS.md`, `results/python/RESULTS.md` and `results/shared/RESULTS.md` with the host run `dgx2`.
+- TXT e552cecc-c71f-431c-b577-4a76514a48a0: handoff from FEAT feat-2-spike-py (p50/p99 of M3 at width 2, Python timing and memory caveats, data outside git).
 
 #### Blocks
 
@@ -80,18 +88,24 @@ The questions and the measurements that answer them:
 
 ### Design Notes
 
-**Inputs:** the JSONL result records (format and checker defined in FEAT feat-3-spike-base), the three RESULTS.md reports and the environment files of the four hosts (nxt, jsys0, jsys1, dgx2; dgx2 from FEAT feat-5-spike-dgx2).
+**Inputs:**
 
-**Decision method (fixed before the results):** verdicts and margins are reported per host run, ratio, shard width, variant, library and D2 model. Each host run is its own deployment class (owner decision R6b, recorded in FEAT feat-3-spike-base). For every question and host run the comparison shows all variants and libraries side by side and gives one recommendation (for D6 a feasibility statement), weighing verdicts, margins and the non-performance criteria (REQ-003); no variant is pre-selected as representative of its language (owner decision R6a). D4 has no threshold of its own and is weighed on margins and qualitatively (S3). The owner then chooses the target host run, and the DECs follow the recommendation for that host run. Only the presentation (charts, depth of analysis) is refined after the results.
+- the JSONL result records (format and checker defined in FEAT feat-3-spike-base), the three RESULTS.md reports (shared, csharp, python; the csharp and python reports include `dgx2`) and the environment files of the four hosts (nxt, jsys0, jsys1, dgx2; dgx2 from FEAT feat-5-spike-dgx2);
+- the hash-check records `results/{csharp,python}/hash-check-final.json` and `hash-check-final-dgx2.json`, `results/shared/hash-check-final.json`, `results/shared/hashes/` and `results/shared/datasets.json`, and `results/shared/report-notes.json`;
+- the Decisions Made and review findings (applied and not applied) of FEAT feat-1-spike-cs, FEAT feat-2-spike-py (including quick summaries (a) and (b)), FEAT feat-3-spike-base and FEAT feat-5-spike-dgx2 (including the Phase 195 corrections, which replace figures sent to the owner earlier);
+- TXT e552cecc-c71f-431c-b577-4a76514a48a0 (handoff; its section 6 speaks of four RESULTS.md files, there are three);
+- issue #11 (launcher cache copy; warm M6c slower than cold) and issue #17 (shared-script follow-ups from the FEAT feat-5-spike-dgx2 review).
+
+**Decision method (fixed before the results):** verdicts and margins are reported per host run, ratio, shard width, variant, library and D2 model. Each host run is its own deployment class (owner decision R6b, recorded in FEAT feat-3-spike-base). For every question and host run the comparison shows all variants and libraries side by side and gives one recommendation (for D6 a feasibility statement), weighing verdicts, margins and the non-performance criteria (REQ-003); no variant is pre-selected as representative of its language (owner decision R6a). D4 has no threshold of its own and is weighed on margins and qualitatively (S3). The owner then chooses the target host run, and the DECs follow the recommendation for that host run. Only the presentation (charts, depth of analysis) and the added context (p50 next to p99, the caveats section) are refined after the results; the verdicts and thresholds are not changed.
 
 **Expected DECs:**
 
 | Question | Expected DEC | Supersedes | Carried forward (under `## More Information`) |
 |---|---|---|---|
 | D1 | Implementation language | none | |
-| D2, D5 | In-memory model and cold-start strategy (including the schema-validation library and policy) | DEC 4a3b078a, together with the D6 DEC | SQLite rather than DuckDB if SQLite is used; sqlite-vec for embeddings (open question if SQLite is not chosen); type-level write locks; one shared core library with thin REST and MCP layers |
-| D3 | Storage layout: sharded JSONL, shard width, storage providers for attachments | DEC a6235507 | none |
-| D4 | Change detection, including failure isolation per line with read-only shards (design decision S7, not measured) | DEC 3cccd4cb | git-independent detection; stat before hash |
+| D2, D5 | In-memory model and cold-start strategy (including the schema-validation library and policy) | DEC 4a3b078a, together with the D6 DEC | SQLite rather than DuckDB if SQLite is used; sqlite-vec for embeddings (open question if SQLite is not chosen); networkx layering for hard graph algorithms (open question if objects are not the model); type-level write locks; one shared core library with thin REST and MCP layers; "rebuild everything, persist nothing" for embeddings (open question if an incremental cache is chosen) |
+| D3 | Storage layout: sharded JSONL, shard width, storage providers for attachments | DEC a6235507 | shard by the entity's own id, never by `src`/`dst` |
+| D4 | Change detection, including failure isolation per line with read-only shards (design decision S7, not measured) | DEC 3cccd4cb | git-independent detection; stat before hash; watcher debounce, shard-level watch bound and in-memory manifest (open questions if the watcher option is not chosen) |
 | D6 | Git workflow: commits at stable states by the user, with measured limits | DEC 4a3b078a, together with the D2/D5 DEC (the "one git commit per API write" part) | none |
 
 DEC 2c4a32c5 stays accepted with an `## Updates` entry (REQ-005). The storage-provider model and the "commit at stable states" workflow were agreed in the 2026-12-13 design discussion; they are recorded in these DECs as context, not re-decided.
@@ -99,7 +113,7 @@ DEC 2c4a32c5 stays accepted with an `## Updates` entry (REQ-005). The storage-pr
 ### Related Decisions
 
 - DEC 2c4a32c5-c9a7-4ad7-8740-53288b3ff15b: overall approach; stays accepted with an `## Updates` entry.
-- DEC a6235507-22fa-4aed-a45e-d9707c0f13bd: storage layout; to be superseded.
+- DEC a6235507-22fa-4aed-a45e-d9707c0f13bd: storage layout; to be superseded with carried-forward parts.
 - DEC 4a3b078a-852c-4a4e-87b5-816e17dd0a44: derived state and query layer; to be superseded by the D2/D5 and D6 DECs together, with carried-forward parts.
 - DEC 3cccd4cb-f488-4a6f-8005-f38d2b5e92ef: change detection; to be superseded with carried-forward parts.
 
@@ -107,20 +121,22 @@ DEC 2c4a32c5 stays accepted with an `## Updates` entry (REQ-005). The storage-pr
 
 #### Phase 100: Preparation
 
-- [ ] Task 100.100: Create branch `feat-4-spike-cmp` from `dev` after FEAT feat-1-spike-cs, FEAT feat-2-spike-py and the final pull request of FEAT feat-3-spike-base are merged.
-- [ ] Task 100.110: Refine the presentation parts of this plan (charts, depth of analysis); record the changes as an `## Updates` entry and have the owner review them.
+- [ ] Task 100.100: Create branch `feat-4-spike-cmp` from `origin/dev` at or after merge commit 1249029 (PR #16), after FEAT feat-1-spike-cs, FEAT feat-2-spike-py, FEAT feat-5-spike-dgx2 and the final pull request of FEAT feat-3-spike-base are merged.
+- [ ] Task 100.110: Refine this plan against the current `spike/perf/README.md` and the RESULTS.md reports with `dgx2`: presentation (charts, depth of analysis) and added context only, without changing the verdict method; record the changes as an `## Updates` entry and have the owner review them.
 
 #### Phase 110: Consolidation
 
-- [ ] Task 110.100: Consolidate and validate all result records and run the completeness check (REQ-001).
-- [ ] Task 110.110: Close gaps that matter for a decision by fixes and reruns, and update the owning features' RESULTS.md (REQ-009).
+- [ ] Task 110.100: Consolidate and validate all result records and run the completeness check with the tools named in REQ-001; list records outside the matrix for information (REQ-001).
+- [ ] Task 110.105: Owner decisions before any rerun: issue #11 (fix and rerun warm M6c/M6c-o, or report them as suspect because T1 for the cache options is judged cache-cold), issue #17 (land first or not), and the M2 grouping of REQ-001; record them in Decisions Made.
+- [ ] Task 110.110: Close gaps that matter for a decision by fixes and reruns under TSK f4c94fce R1 to R10, regenerate the affected RESULTS.md, update the generators' commit descriptions and add the owning features' `## Updates` entries (REQ-009).
 
 #### Phase 120: Comparison
 
-- [ ] Task 120.100: Write the comparison tables, the scaling and worker-count analysis, the combined read latency and staleness, and the M7 extrapolation (REQ-002).
-- [ ] Task 120.110: Write the evidence, options, "not covered" items and one recommendation per question and host run, and the D6 feasibility statement (REQ-003).
+- [ ] Task 120.100: Write the comparison tables, M3 p50 next to p99, the scaling and worker-count analysis with background load, the combined read latency and staleness, the M7 extrapolation with the T7 margin, and the caveats section (REQ-002).
+- [ ] Task 120.110: Write the evidence, options, "not covered" items, unexplained findings and one recommendation per question and host run, and the D6 feasibility statement (REQ-003).
 - [ ] Task 120.120: Owner review of the comparison; record the outcome per question in Decisions Made.
 - [ ] Task 120.130: Owner chooses the target host run; record it in Decisions Made (REQ-004).
+- [ ] Task 120.135: Owner decision on the raw data outside git; carry it out (REQ-006).
 - [ ] Task 120.140: Store the comparison and the three RESULTS.md reports as TXT documents; tag and push `spike-perf-results` (REQ-008).
 
 #### Phase 130: Decisions
@@ -131,24 +147,56 @@ DEC 2c4a32c5 stays accepted with an `## Updates` entry (REQ-005). The storage-pr
 
 #### Phase 140: Close-Out
 
-- [ ] Task 140.100: Owner decision about `spike/`; carry it out (REQ-006).
+- [ ] Task 140.100: Owner decisions about `spike/` and the host data; carry them out, including the AGENTS.md pointer change if `spike/` is archived or deleted (REQ-006).
 - [ ] Task 140.110: List the affected documents in this plan and open the follow-up GitHub issue (REQ-007).
+- [ ] Task 140.115: With owner approval, set the final status of TSK f4c94fce and TXT e552cecc, and close issue #4 (via the pull request of Task 140.120).
 - [ ] Task 140.120: Open a pull request into `dev` and merge after approval.
 
 ## Progress
 
 ### Current Status
 
-**As of 2026-12-13**: Plan revised after the second refinement review and the owner decisions S1 to S10; ready for owner review. It starts after the other three spike features are merged.
+**As of 2026-12-20**: FEAT feat-1-spike-cs, FEAT feat-2-spike-py, FEAT feat-3-spike-base and FEAT feat-5-spike-dgx2 are done and merged; all results, including `dgx2`, are on `dev` (merge commit 8766791). The plan was revised after the third refinement review (handoff TXT e552cecc-c71f-431c-b577-4a76514a48a0 and the `dgx2` results); implementation has not started (Task 100.100 is open).
 
 ### Blockers
 
-- [ ] Owner review of this plan.
-- [ ] Results of FEAT feat-1-spike-cs, FEAT feat-2-spike-py and FEAT feat-3-spike-base.
+- [x] Owner review of this plan: approved on 2026-12-13 (Decisions Made of FEAT feat-3-spike-base), the `dgx2` amendment on 2026-12-17, and the third-refinement revision on 2026-12-20.
+- [x] Results of FEAT feat-1-spike-cs, FEAT feat-2-spike-py and FEAT feat-3-spike-base: merged (PR #6, PR #10, PR #14).
+- [x] Results of FEAT feat-5-spike-dgx2: merged (PR #16, merge commit 1249029, 2026-12-20).
 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-20 13:40:00.000+01:00 - Revised after third refinement review
+
+Applied the findings of the third refinement review (against TXT e552cecc-c71f-431c-b577-4a76514a48a0 and the merged `dgx2` results), on the owner's instruction:
+
+- Errors: Blockers ticked with evidence; Current Status rewritten; Task 100.100 waits for FEAT feat-5-spike-dgx2 and branches from `origin/dev` at or after 1249029; REQ-001 and REQ-008 name FEAT feat-5-spike-dgx2 (issue #17 G3).
+- Gaps:
+  - The handoff TXT is in Depends On and Inputs.
+  - REQ-002 adds M3 p50 next to p99 (context only) and a caveats section (Python timings, unfixed C# review findings, memory, issue #11, background load).
+  - REQ-003 adds the rule for unexplained findings.
+  - Task 110.105 adds decisions on issue #11, issue #17 and the M2 grouping.
+  - REQ-009 binds reruns to TSK f4c94fce R1 to R10 and states the `dgx2` ownership.
+  - REQ-001 names the completeness tools.
+  - REQ-006 and Task 120.135 add the raw data outside git, and REQ-006 adds the host data.
+  - The carry-forward lists are extended.
+- Discrepancies:
+  - The Overview names FEAT feat-5-spike-dgx2.
+  - ACC-002 is phrased against the RM 13 matrix and the RM 14 verdicts.
+  - REQ-006 allows the AGENTS.md pointer change.
+  - REQ-008 and Inputs state the three RESULTS.md files.
+  - REQ-009 covers the commit descriptions of the generators.
+  - REQ-001 lists out-of-matrix records for information.
+  - REQ-003 allows extra variants as deployment settings.
+- Improvements:
+  - Inputs list the full evidence set.
+  - REQ-007 names the transitively affected REQ and RSK documents.
+  - REQ-002 states the T7 margin.
+  - Task 140.115 closes the coordination documents.
+  - Task 100.110 is widened without changing the verdict method.
+  - REQ-003 adds the T6 split and M7 `gc` to "not covered".
 
 #### 2026-12-17 06:15:00.000+01:00 - Fifth host run `dgx2` (FEAT feat-5-spike-dgx2, Task 160.105)
 
@@ -170,6 +218,17 @@ Plan drafted from the 2026-12-13 planning session (decision 8: create the compar
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
 
+#### 2026-12-20 13:40:00.000+01:00 - Third refinement review applied (owner instruction)
+
+The owner instructed on 2026-12-20 to update this plan to fix all findings of the third refinement review, which approves the amendments of REQ-001 and REQ-008 asked for in issue #17 G3. Where a finding offered a choice, the plan takes the following defaults:
+
+- An unexplained result that decides a verdict is reported as such, and a diagnostic run stays out of scope (REQ-003).
+- Reruns follow TSK f4c94fce R1 to R10 through REQ-009; the TSK itself is not changed.
+- Extra variants may be recommended as deployment settings (REQ-003).
+- AGENTS.md gets only a pointer change if `spike/` goes (REQ-006).
+
+The decisions on issue #11, issue #17, the M2 grouping, the raw data outside git and the host data stay open for the owner (Tasks 110.105, 120.135 and 140.100).
+
 #### 2026-12-17 06:15:00.000+01:00 - Host run `dgx2` added (owner approval)
 
 The owner approved on 2026-12-17 (relayed by the orchestrator of FEAT feat-5-spike-dgx2) the amendment of this plan for the fifth host run `dgx2`, as decided in G3 of FEAT feat-5-spike-dgx2 (owner decision of 2026-12-16): REQ-002 and ACC-002 name five host runs, and Depends On gains FEAT feat-5-spike-dgx2. `dgx2` is an aarch64 host (NVIDIA GB10); each host run stays its own deployment class (R6b), so `dgx2` gets its own recommendations like the other four host runs.
@@ -190,6 +249,8 @@ The owner decided to create this feature together with the others, so that the s
 
 - [Issue #4](https://github.com/dfch/biz.dfch.GraphMgr/issues/4): tracking issue for this feature.
 - [Issue #1](https://github.com/dfch/biz.dfch.GraphMgr/issues/1), [Issue #2](https://github.com/dfch/biz.dfch.GraphMgr/issues/2), [Issue #3](https://github.com/dfch/biz.dfch.GraphMgr/issues/3): the spike features this one consolidates.
+- [PR #16](https://github.com/dfch/biz.dfch.GraphMgr/pull/16): the `dgx2` results of FEAT feat-5-spike-dgx2 (merge commit 1249029).
+- [Issue #11](https://github.com/dfch/biz.dfch.GraphMgr/issues/11), [Issue #17](https://github.com/dfch/biz.dfch.GraphMgr/issues/17): open shared-file follow-ups that affect reruns (Task 110.105).
 
 ### More Information
 
