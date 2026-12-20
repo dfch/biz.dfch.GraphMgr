@@ -3290,7 +3290,7 @@ Limits: T1 s1m 10.00, s12m 60.00 s; T2 s1m 2.00, s12m 16.00 GiB; T3 s1m 20.00, s
 
 ## 5. Verdict summary
 
-Counts over the cells of section 4 per size and shard width (4 host runs x 3 ratios = 12 cells each; `cpython-st-slots` and its composites: 4 cells per size at width 3, ratio 5; T4 and T5 have one row for both widths, because width 3 stands for both). Worst = the highest value / limit of the column and size, with its value in brackets (T1 s, T2 GiB, T3 to T6 ms).
+Counts over the cells of section 4 per size and shard width (5 host runs x 3 ratios = 15 cells each; `cpython-st-slots` and its composites: 5 cells per size at width 3, ratio 5; T4 and T5 have one row for both widths, because width 3 stands for both). Worst = the highest value / limit of the column and size, with its value in brackets (T1 s, T2 GiB, T3 to T6 ms).
 
 | Threshold | Model | Variant | s1m width 2 | s1m width 3 | s1m worst | s12m width 2 | s12m width 3 | s12m worst |
 |---|---|---|---|---|---:|---|---|---:|

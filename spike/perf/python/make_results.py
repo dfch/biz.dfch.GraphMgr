@@ -852,13 +852,15 @@ def tally(all_specs: list[Spec]) -> dict[Spec, dict[str, Any]]:
 
 def section_summary(all_specs: list[Spec], tal: dict[Spec, dict[str, Any]]) -> list[str]:
     """Section 5: verdict counts per spec, size and width."""
+    n = len(HOST_RUNS)
     out = [
         "## 5. Verdict summary",
         "",
         (
-            "Counts over the cells of section 4 per size and shard width (4 host runs x 3 ratios = 12 cells each; "
-            "`cpython-st-slots` and its composites: 4 cells per size at width 3, ratio 5; T4 and T5 have one row for "
-            "both widths, because width 3 stands for both). Worst = the highest value / limit of the column and size, "
+            f"Counts over the cells of section 4 per size and shard width ({n} host runs x 3 ratios = {3 * n} cells "
+            f"each; `cpython-st-slots` and its composites: {n} cells per size at width 3, ratio 5; "
+            "T4 and T5 have one row for both widths, because width 3 stands for both). "
+            "Worst = the highest value / limit of the column and size, "
             "with its value in brackets (T1 s, T2 GiB, T3 to T6 ms)."
         ),
         "",

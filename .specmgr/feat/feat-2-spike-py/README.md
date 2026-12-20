@@ -4,7 +4,7 @@ created: '2026-12-13T11:27:27.517+01:00'
 id: feat-2-spike-py
 status: done
 type: feat
-updated: '2026-12-18T09:18:44.020+01:00'
+updated: '2026-12-20T14:33:19.592+01:00'
 version: 1.0.0
 ---
 
@@ -229,6 +229,10 @@ spike/perf/results/python/    <host-run>/<yyyyMMddTHHmmssZ>-<label>.jsonl, RESUL
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-20 14:33:00.000+01:00 - Report text fix from FEAT feat-4-spike-cmp (proposal P1)
+
+At the owner's request (FEAT feat-4-spike-cmp, Phase 100 proposal P1), `spike/perf/python/make_results.py` section 5 no longer hard-codes "4 host runs x 3 ratios = 12 cells" and "4 cells per size" for `cpython-st-slots`; both counts are derived from the host runs with records. `results/python/RESULTS.md` is regenerated: with `dgx2` the sentence now reads 5 host runs, 15 cells and 5 cells, matching the table. No data, verdict or other text changed; without `dgx2` records the generator still reproduces the earlier text. `make_results.py --check` and `dotnet/results_report.py --check` pass, and ruff check is clean.
 
 #### 2026-12-18 09:18:00.000+01:00 - Closed after merge of PR #14
 
