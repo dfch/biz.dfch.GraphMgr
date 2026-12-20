@@ -4,7 +4,7 @@ created: '2026-12-13T11:59:45.189+01:00'
 id: feat-4-spike-cmp
 status: planning
 type: feat
-updated: '2026-12-20T13:41:20.322+01:00'
+updated: '2026-12-20T14:24:04.515+01:00'
 version: 1.0.0
 ---
 
@@ -98,6 +98,58 @@ The questions and the measurements that answer them:
 
 **Decision method (fixed before the results):** verdicts and margins are reported per host run, ratio, shard width, variant, library and D2 model. Each host run is its own deployment class (owner decision R6b, recorded in FEAT feat-3-spike-base). For every question and host run the comparison shows all variants and libraries side by side and gives one recommendation (for D6 a feasibility statement), weighing verdicts, margins and the non-performance criteria (REQ-003); no variant is pre-selected as representative of its language (owner decision R6a). D4 has no threshold of its own and is weighed on margins and qualitatively (S3). The owner then chooses the target host run, and the DECs follow the recommendation for that host run. Only the presentation (charts, depth of analysis) and the added context (p50 next to p99, the caveats section) are refined after the results; the verdicts and thresholds are not changed.
 
+**Comparison layout (Task 100.110; presentation and added context only, under the decision method above):**
+
+- Generation: a feat-4 script, `.specmgr/feat/feat-4-spike-cmp/make_comparison.py`, generates every table of the comparison from the records. It uses the standard library only, like the report generators, and follows the newest-batch rule of RM 12.1 after Task 110.110. The prose is written by hand; it takes its numbers from these tables or names the section of a RESULTS TXT that holds them.
+- Table cells: each cell shows the median over the runs (RM 14), formatted as in the RESULTS reports. Minimum and maximum are not repeated; the RESULTS TXTs hold them, and each table names the section. A judged cell is marked as borderline (`~`) when its run minimum or maximum lies on the other side of the limit from its median; the verdict stays that of the median.
+- Charts: none; the comparison uses tables only. A specmgr TXT is markdown and holds no images, and every number must be readable and checkable in the TXT. Scaling and the worker count are shown as factor tables, not as curves. If the owner asks for charts at the review (Task 120.120), the same script makes them as specmgr SVG documents, referenced by tag from the TXT. A chart never carries a number that is not also in a table.
+- Top-level sections, in this order:
+  1. Summary: one table per host run with one row per question D1 to D6. Each row gives the recommendation (D6: the feasibility), the main evidence in one line, and the unexplained findings it rests on.
+  2. Sources and completeness (REQ-001): the tag and the `bench_commit` values, the tools run with their result, and a gap table (host run, language, measurement, cell, status, reason, closed by a rerun or explained). It also lists the records outside the matrix (information) and the decisions of Task 110.105.
+  3. Verdicts (RM 14):
+     - Overview: per threshold and D2 model, one row per variant or composite of both languages (C# first, then Python; extra and conditional runs labelled). The columns are host run × size × width, and each cell holds the pass and fail counts over the ratios and the worst value / limit.
+     - Detail: one table per threshold, model and host run. The rows are size (s1m, s12m) × ratio × width and the columns are all variants of both languages. Each cell holds `verdict value (margin; value/limit)`, as in the RESULTS reports. Hybrid tables are labelled as approximations. T7 uses the same form, with its two parts.
+  4. Measurements (every RM 13 cell): one table per measurement (M1 to M7) and host run.
+     - Rows are size (all four sizes) × ratio × width. Columns are all variants and libraries of both languages side by side, with a language prefix (`cs st`, `py cpython-st`). Extra and conditional runs are labelled columns, and a cell outside the matrix shows `-`.
+     - Series (cache, `fsync`, `kind`, `query`, `changes`) are column groups. A table that would have more than 12 value columns is split by series.
+     - M3 shows p50 next to p99 at both widths for every host run.
+     - Each table holds the main metric of its measurement. The other required metrics (phases, `visited_sum`, counts) follow in a second table for the same measurement.
+  5. Cross-cutting analysis:
+     - Scaling: factor tables (s100k / s10k, s1m / s100k and s12m / s1m, set against the entity factor) per measurement and variant, at ratio 5 and width 3, for every host run.
+     - Worker count: `nxt-w8` / `nxt` factor tables, with `load1` and the run times next to them, labelled with the limit that the background-load caveat sets.
+     - D4: the combined latency, given as sums of p50 and of p99 of M4 `stat_sweep` and M5 `query` neighbours and labelled as an approximation (sums of separately measured parts). It also gives the watcher staleness as M4c `notify` and `notify_reload` p50 / p99.
+     - D6: the assumed change volume per stable state, next to the measured points of 1, 100 and 10 000 changes, and the T7 margins. It states the method used to reach the assumed volume: interpolation between the measured points, and any value beyond 10 000 changes labelled as an extrapolation.
+  6. Questions D1 to D6, each with the same subsections:
+     - question and options;
+     - evidence per host run: the verdicts and margins that matter, with pointers to sections 3 to 5;
+     - non-performance criteria (D1: the list of REQ-003);
+     - options with pros and cons, as a table;
+     - unexplained findings, and how far the recommendation rests on them;
+     - not covered;
+     - recommendation per host run, as a table: host run, recommendation or feasibility, main reason, and whether it rests on an unexplained finding (yes or no). Extra variants are labelled as deployment settings.
+  7. Comparability and measurement caveats (REQ-002).
+  8. Not covered, for all questions.
+  9. Sources: the record files, the generator commits, the hash-check records and the environment files.
+- Depth of analysis:
+  - D1 and D2: full depth (all variants, libraries, D2 models and host runs).
+  - D3: the measurements that depend on the shard width, and M7.
+  - D4: margins and qualitative weighing, without a threshold (S3).
+  - D5: per D2 model, with the validation cost per library weighed without a threshold.
+  - D6: short (T7 verdicts, margins, extrapolation, limits).
+  - Every statement of a cause is labelled as inferred or as a hypothesis, as in section 6 of the RESULTS reports. Nothing is measured anew.
+- Unexplained findings: each question that an unexplained finding affects holds it in a register, with the cells and verdicts that the finding decides. The registers hold at least:
+  - the M3 p99 tail at width 2 (REQ-003; TXT e552cecc section 1, Python RESULTS 6.6, C# RESULTS 6.7);
+  - the C# M6 neighbours p99 tail at s1m, ratio 5, width 3 on `jsys1` and `dgx2`, which decides T4 (c) at s1m there (C# RESULTS 6.10);
+  - the M6 neighbours p99 at s12m, ratio 10, which fails T4 (c) on every host run in both languages (C# RESULTS 6.8, Python RESULTS 6.12);
+  - the warm M6c anomaly (issue #11; C# RESULTS 6.9).
+- Caveats section:
+  - Contents: one subsection for each REQ-002 item. Further items from the RESULTS reports follow: the cold page cache of the VM `jsys1`; the per-job memory limit on `nxt`, which varied with the owner's work; the git builds and zlib versions, which differ per host; the point at which M7 reads `machine_load`; `dgx2` as a dedicated host; five runs per cell (three at s12m) without further statistics; and the synthetic data.
+  - Form: each item states what it is, its source (RESULTS section, TXT or plan), the affected measurements and cells, whether it affects a verdict (and which), and how the recommendation handles it. The unfixed C# review findings are a table: finding, effect, affected verdicts.
+- Not covered: each question lists its own items in its section: the items of REQ-003 and what the results add. The items that apply to all questions (embeddings, storage providers, attachments, the background-load limits) are listed once, in section 8, and each question refers to them. Each item states what is not covered, why (out of scope, RM 15 or design), the consequence for the recommendation, and a possible follow-up, named but not decided.
+- Size and split: the comparison is one TXT.
+  - Size: an estimate from the reports is about 270 KB for the measurement tables with medians only and about 230 KB for the verdict detail. A test TXT of 924 KB (both language reports in one body) passed `specmgr lint` in about 6 s, so size alone does not force a split.
+  - Fallback: if the specmgr tools cannot store the TXT (Task 120.140), it is split at section 4, and the measurement tables go into appendix TXTs that name the main TXT and the tag. This would change the number of TXT documents in REQ-008 and ACC-008, so it needs the owner's approval first.
+
 **Expected DECs:**
 
 | Question | Expected DEC | Supersedes | Carried forward (under `## More Information`) |
@@ -121,7 +173,7 @@ DEC 2c4a32c5 stays accepted with an `## Updates` entry (REQ-005). The storage-pr
 
 #### Phase 100: Preparation
 
-- [ ] Task 100.100: Create branch `feat-4-spike-cmp` from `origin/dev` at or after merge commit 1249029 (PR #16), after FEAT feat-1-spike-cs, FEAT feat-2-spike-py, FEAT feat-5-spike-dgx2 and the final pull request of FEAT feat-3-spike-base are merged.
+- [x] Task 100.100: Create branch `feat-4-spike-cmp` from `origin/dev` at or after merge commit 1249029 (PR #16), after FEAT feat-1-spike-cs, FEAT feat-2-spike-py, FEAT feat-5-spike-dgx2 and the final pull request of FEAT feat-3-spike-base are merged. Done on 2026-12-20, from `dev` at b8c69d4.
 - [ ] Task 100.110: Refine this plan against the current `spike/perf/README.md` and the RESULTS.md reports with `dgx2`: presentation (charts, depth of analysis) and added context only, without changing the verdict method; record the changes as an `## Updates` entry and have the owner review them.
 
 #### Phase 110: Consolidation
@@ -156,7 +208,7 @@ DEC 2c4a32c5 stays accepted with an `## Updates` entry (REQ-005). The storage-pr
 
 ### Current Status
 
-**As of 2026-12-20**: FEAT feat-1-spike-cs, FEAT feat-2-spike-py, FEAT feat-3-spike-base and FEAT feat-5-spike-dgx2 are done and merged; all results, including `dgx2`, are on `dev` (merge commit 8766791). The plan was revised after the third refinement review (handoff TXT e552cecc-c71f-431c-b577-4a76514a48a0 and the `dgx2` results); implementation has not started (Task 100.100 is open).
+**As of 2026-12-20**: Phase 100 is done, pending the owner's review of the Task 100.110 refinement (Design Notes "Comparison layout"). Branch `feat-4-spike-cmp` exists, created from `dev` at b8c69d4 (Task 100.100). FEAT feat-1-spike-cs, FEAT feat-2-spike-py, FEAT feat-3-spike-base and FEAT feat-5-spike-dgx2 are done and merged; all results, including `dgx2`, are on `dev`. Next is Phase 110. Before any rerun, the owner must make the decisions of Task 110.105: issue #11, issue #17 and the M2 grouping of REQ-001.
 
 ### Blockers
 
@@ -167,6 +219,20 @@ DEC 2c4a32c5 stays accepted with an `## Updates` entry (REQ-005). The storage-pr
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-20 14:25:00.000+01:00 - Phase 100: branch created, presentation refined (Task 100.110)
+
+- Task 100.100: branch `feat-4-spike-cmp` created from `dev` at b8c69d4, which contains merge commit 1249029 (PR #16).
+- Task 100.110: this plan was refined against `spike/perf/README.md` (RM 12.1 and 13 to 16), the three RESULTS.md reports with `dgx2` and TXT e552cecc-c71f-431c-b577-4a76514a48a0, for presentation and added context only. Design Notes gain "Comparison layout":
+  - generation of all tables by a feat-4 script, medians with a borderline marker;
+  - tables only, no charts (SVG documents only on the owner's request);
+  - the order of the sections and the table layout per question and host run;
+  - the depth of analysis per question;
+  - a register of unexplained findings;
+  - the form of the caveats and "not covered" items;
+  - the size and split rule.
+- Unchanged: the decision method, the thresholds, the verdicts, the REQs and the ACCs.
+- Task 100.110 stays open until the owner has reviewed this refinement.
 
 #### 2026-12-20 13:40:00.000+01:00 - Revised after third refinement review
 
