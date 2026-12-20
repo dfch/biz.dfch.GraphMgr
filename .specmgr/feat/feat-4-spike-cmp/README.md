@@ -4,7 +4,7 @@ created: '2026-12-13T11:59:45.189+01:00'
 id: feat-4-spike-cmp
 status: planning
 type: feat
-updated: '2026-12-20T14:24:04.515+01:00'
+updated: '2026-12-20T14:41:21.624+01:00'
 version: 1.0.0
 ---
 
@@ -174,13 +174,13 @@ DEC 2c4a32c5 stays accepted with an `## Updates` entry (REQ-005). The storage-pr
 #### Phase 100: Preparation
 
 - [x] Task 100.100: Create branch `feat-4-spike-cmp` from `origin/dev` at or after merge commit 1249029 (PR #16), after FEAT feat-1-spike-cs, FEAT feat-2-spike-py, FEAT feat-5-spike-dgx2 and the final pull request of FEAT feat-3-spike-base are merged. Done on 2026-12-20, from `dev` at b8c69d4.
-- [ ] Task 100.110: Refine this plan against the current `spike/perf/README.md` and the RESULTS.md reports with `dgx2`: presentation (charts, depth of analysis) and added context only, without changing the verdict method; record the changes as an `## Updates` entry and have the owner review them.
+- [x] Task 100.110: Refine this plan against the current `spike/perf/README.md` and the RESULTS.md reports with `dgx2`: presentation (charts, depth of analysis) and added context only, without changing the verdict method; record the changes as an `## Updates` entry and have the owner review them. Approved by the owner on 2026-12-20; the "Comparison layout" stands as written (Decisions Made).
 
 #### Phase 110: Consolidation
 
-- [ ] Task 110.100: Consolidate and validate all result records and run the completeness check with the tools named in REQ-001; list records outside the matrix for information (REQ-001).
-- [ ] Task 110.105: Owner decisions before any rerun: issue #11 (fix and rerun warm M6c/M6c-o, or report them as suspect because T1 for the cache options is judged cache-cold), issue #17 (land first or not), and the M2 grouping of REQ-001; record them in Decisions Made.
-- [ ] Task 110.110: Close gaps that matter for a decision by fixes and reruns under TSK f4c94fce R1 to R10, regenerate the affected RESULTS.md, update the generators' commit descriptions and add the owning features' `## Updates` entries (REQ-009).
+- [x] Task 110.100: Consolidate and validate all result records and run the completeness check with the tools named in REQ-001; list records outside the matrix for information (REQ-001). Done on 2026-12-20 with `.specmgr/feat/feat-4-spike-cmp/check_completeness.py`, which runs `check_results.py`, both `check_matrix.py` tools per host run and `check_m7_shared.py`; output in `.specmgr/feat/feat-4-spike-cmp/completeness.md`: 152 files, 316 555 records, 0 problems; RM 13 complete on all five host runs (`csharp` 20 370, `python` 28 740, `shared` M7 2 220 cells; 0 incomplete; 0 records that are not `ok` in M1 to M7); the records outside the matrix are listed there.
+- [x] Task 110.105: Owner decisions before any rerun: issue #11 (fix and rerun warm M6c/M6c-o, or report them as suspect because T1 for the cache options is judged cache-cold), issue #17 (land first or not), and the M2 grouping of REQ-001; record them in Decisions Made. Decided by the owner on 2026-12-20 (Decisions Made): issue #11 no fix and no rerun, warm M6c/M6c-o reported as suspect; issue #17 lands only if a rerun becomes necessary; the effect of the M2 grouping is stated, and it is resolved only if a rerun becomes necessary.
+- [x] Task 110.110: Close gaps that matter for a decision by fixes and reruns under TSK f4c94fce R1 to R10, regenerate the affected RESULTS.md, update the generators' commit descriptions and add the owning features' `## Updates` entries (REQ-009). Done on 2026-12-20: no rerun needed. The completeness check found no gap (0 incomplete RM 13 cells, no `stopped`, `skipped` or `failed` record in M1 to M7), and under the decisions of Task 110.105 issue #11 needs no rerun. No RESULTS.md, generator or owning feature changed.
 
 #### Phase 120: Comparison
 
@@ -208,7 +208,7 @@ DEC 2c4a32c5 stays accepted with an `## Updates` entry (REQ-005). The storage-pr
 
 ### Current Status
 
-**As of 2026-12-20**: Phase 100 is done, pending the owner's review of the Task 100.110 refinement (Design Notes "Comparison layout"). Branch `feat-4-spike-cmp` exists, created from `dev` at b8c69d4 (Task 100.100). FEAT feat-1-spike-cs, FEAT feat-2-spike-py, FEAT feat-3-spike-base and FEAT feat-5-spike-dgx2 are done and merged; all results, including `dgx2`, are on `dev`. Next is Phase 110. Before any rerun, the owner must make the decisions of Task 110.105: issue #11, issue #17 and the M2 grouping of REQ-001.
+**As of 2026-12-20**: Phases 100 and 110 are done. The owner approved the Task 100.110 refinement (Design Notes "Comparison layout") and made the decisions of Task 110.105 (issue #11, issue #17, M2 grouping). The completeness check (Task 110.100, `completeness.md` in this folder) found all RM 13 cells complete on all five host runs, with no record that is not `ok` in M1 to M7, so no rerun is needed (Task 110.110). Next is Phase 120 (comparison). Its first owner-relevant point is proposal P2: early in Phase 120, a dry run of whether `create_txt` can store a body of about 0.5 MB (Design Notes "Size and split"; the split fallback needs the owner's approval).
 
 ### Blockers
 
@@ -219,6 +219,20 @@ DEC 2c4a32c5 stays accepted with an `## Updates` entry (REQ-005). The storage-pr
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-20 14:40:00.000+01:00 - Phase 110: consolidation and completeness check, no rerun needed
+
+- Task 100.110: the owner approved the refinement on 2026-12-20 (Decisions Made).
+- Task 110.100: new read-only tool `.specmgr/feat/feat-4-spike-cmp/check_completeness.py` (standard library; `check_results.py` needs `jsonschema`). It runs the REQ-001 tools and writes the committed report `.specmgr/feat/feat-4-spike-cmp/completeness.md`, which Phase 120 takes into section 2 of the comparison. Run: `python3 -I .specmgr/feat/feat-4-spike-cmp/check_completeness.py > .specmgr/feat/feat-4-spike-cmp/completeness.md` from the repository root (about 2 minutes, output deterministic). The tools need `spike/perf/scripts` on `sys.path`, which `-I` drops, so the wrapper runs each one through `runpy` with that path added. The existing tools cover RM 13 completely (`check_m7_shared.py` checks every host run), so the new tool only splits the counts per host run and adds what the others do not report.
+  - Record validation (`spike/perf/scripts/check_results.py spike/perf/results`): 152 files, 316 555 records, 0 problems.
+  - Completeness per host run (`nxt`, `nxt-w8`, `jsys0`, `jsys1`, `dgx2`, each the same): `csharp` 4 074 of 4 074 cells (`dotnet/batches/check_matrix.py results --host-runs`), `python` 5 748 of 5 748 cells (`python/batches/check_matrix.py results --host-runs`), `shared` M7 444 of 444 cells (`check_m7_shared.py`). In total: 20 370, 28 740 and 2 220 cells, 0 incomplete, 0 `params` problems. All tools exit 0.
+  - Records that are not `ok`: none in M1 to M7. The 65 records that are not `ok` (25 `failed`, 37 `skipped`, 3 `stopped`) are all M0 infrastructure tests of FEAT feat-3-spike-base in `results/shared/nxt/` (launcher and system-memory tests), listed with their reasons.
+  - Records outside the matrix (information, not counted): C# M1b `convert_sum` (optional metric; 3 240), M6d `sqlite-file` cold `file_size` (540 per language), M0 (205).
+  - M2 grouping: no RM 13 configuration and size has records in more than one batch, whether M2 is its own configuration or folded into M1. No record is superseded, so the difference changes no counted value today.
+  - `bench_commit` per language and host run is listed for section 2 of the comparison.
+- Task 110.105: the owner's decisions on issue #11, issue #17 and the M2 grouping are recorded (Decisions Made).
+- Task 110.110: no rerun needed (no gap; issue #11 needs no rerun under Task 110.105). No results, RESULTS.md, generator or owning feature changed.
+- Proposal P1 (the stale "4 host runs / 12 cells" sentence in `results/python/RESULTS.md` section 5) is fixed by the orchestrator in PR #21 (branch `fix-py-results-summary-counts`, not yet merged into `dev`). This feature does not change those files.
 
 #### 2026-12-20 14:25:00.000+01:00 - Phase 100: branch created, presentation refined (Task 100.110)
 
@@ -283,6 +297,18 @@ Plan drafted from the 2026-12-13 planning session (decision 8: create the compar
 ### Decisions Made
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-20 14:40:00.000+01:00 - Issue #11, issue #17 and the M2 grouping (Task 110.105, owner decision)
+
+The owner decided on 2026-12-20, accepting the orchestrator's recommendations:
+
+- Issue #11 (launcher cache copy): no fix and no rerun. The warm M6c and M6c-o values are reported as suspect in the caveats section of the comparison. T1 for the cache options is judged cache-cold (RM 14), so no verdict depends on warm M6c.
+- Issue #17 (shared-script follow-ups): its fixes need to land only if a rerun becomes necessary. Otherwise they are not a prerequisite of this feature.
+- M2 grouping of the newest-batch rule (`make_results.py` vs `check_matrix.py`, FEAT feat-2-spike-py unapplied finding D4): its effect is stated in the completeness section. It is resolved only if a rerun becomes necessary. The completeness check of Task 110.100 shows that it changes no counted value today.
+
+#### 2026-12-20 14:40:00.000+01:00 - Comparison layout approved (Task 100.110, owner decision)
+
+The owner approved on 2026-12-20 the Task 100.110 refinement (Design Notes "Comparison layout"). The layout stands as written. This includes two points: the `~` borderline mark is context only, and mixed verdicts across cells are weighed qualitatively, without an added rule. The decision method does not change.
 
 #### 2026-12-20 13:40:00.000+01:00 - Third refinement review applied (owner instruction)
 
