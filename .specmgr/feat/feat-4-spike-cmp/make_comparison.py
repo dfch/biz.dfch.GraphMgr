@@ -600,9 +600,17 @@ def check_t7(recs: Records, chk: SelfCheck) -> None:
 
 
 def git_short(path: str) -> str:
-    """Last commit of a generator file (read-only ``git log``)."""
+    """Last commit of a generator file (read-only ``git log``).
+
+    The hash length is fixed (``--abbrev=7``): git's automatic abbreviation grows with the object count of the
+    repository, which would make the output depend on unrelated refs (for example ``archive/spike-perf-raw``).
+    """
     out = subprocess.run(
-        ["git", "log", "-1", "--format=%h %cs", "--", path], cwd=ROOT, capture_output=True, text=True, check=False
+        ["git", "log", "-1", "--abbrev=7", "--format=%h %cs", "--", path],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
     )
     return out.stdout.strip() or "uncommitted"
 
