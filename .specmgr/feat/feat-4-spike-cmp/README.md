@@ -4,7 +4,7 @@ created: '2026-12-13T11:59:45.189+01:00'
 id: feat-4-spike-cmp
 status: planning
 type: feat
-updated: '2026-12-20T17:02:34.419+01:00'
+updated: '2026-12-20T17:09:28.738+01:00'
 version: 1.0.0
 ---
 
@@ -47,7 +47,7 @@ The questions and the measurements that answer them:
 
 - [ ] ACC-001: The completeness check of REQ-001 is part of the comparison and names its tools; every gap is closed by a rerun (REQ-009, including the regenerated RESULTS.md and the owning feature's `## Updates` entry) or explained; the decisions on issue #11 and issue #17 are recorded in Decisions Made.
 - [ ] ACC-002: The comparison contains everything REQ-002 requires, for all five host runs (`nxt`, `nxt-w8`, `jsys0`, `jsys1`, `dgx2`), every cell of the RM 13 matrix and every RM 14 verdict, including the caveats section.
-- [ ] ACC-003: The comparison answers D1 to D5 and the feasibility question D6 per host run as required by REQ-003, and the owner has reviewed it.
+- [x] ACC-003: The comparison answers D1 to D5 and the feasibility question D6 per host run as required by REQ-003, and the owner has reviewed it. Met: owner review item by item on 2026-12-20 (Decisions Made of 2026-12-20 16:50 and 17:09).
 - [ ] ACC-004: The owner's decision on the host runs is recorded (amended by owner decision of 2026-12-20: no single target host run, all five host runs as reference classes); the DECs of REQ-004 exist in `docs/dec/`, state that each decision holds on all five host runs with the range over them and, where relevant, the weakest host run with its reason, are accepted by the owner, carry forward the still-valid parts under `## More Information`, state any unanswered gap, and pass `specmgr lint` and the specmgr `validate` tool.
 - [ ] ACC-005: The superseded DECs carry the superseded status and the two-way links of REQ-005, set only after the new DECs were accepted; DEC 2c4a32c5 has its `## Updates` entry.
 - [ ] ACC-006: The decisions about the raw data outside git, `spike/` and the host data are recorded and carried out (REQ-006); AGENTS.md does not point to missing files.
@@ -192,7 +192,7 @@ DEC 2c4a32c5 stays accepted with an `## Updates` entry (REQ-005). The storage-pr
 - [x] Task 120.110: Write the evidence, options, "not covered" items, unexplained findings and one recommendation per question and host run, and the D6 feasibility statement (REQ-003). Done on 2026-12-20 as a draft for the owner review: prose source `comparison-prose.md`, merged into `comparison.md` (sections 1, 6, 7 and 8). The owner inputs of the draft (the D1 preference and the D6 change volume per stable state) were answered in the owner review (Task 120.120).
 - [x] Task 120.120: Owner review of the comparison; record the outcome per question in Decisions Made. Done on 2026-12-20: the owner decided D1 to D6, the register question and the layout deviations item by item (Decisions Made of 2026-12-20 16:50); the decisions are applied to the comparison (an "Owner decision" subsection per question, section 1, the corrected section 5.4, register U5, new section 5.5).
 - [x] Task 120.130: Owner decision on the host runs the DECs are based on; record it in Decisions Made (REQ-004). Amended by owner decision of 2026-12-20 (formerly "Owner chooses the target host run"): there is no single target host run; all five host runs are reference classes, and each DEC states that its decision holds on all five with the range over the host runs and, where relevant, the weakest host run with its reason. The decision method (per host run, no overall verdict) is unchanged. Done on 2026-12-20 (Decisions Made of 2026-12-20 16:50).
-- [ ] Task 120.135: Owner decision on the raw data outside git; carry it out by archiving it on the orphan branch `archive/spike-perf-raw` after a read-only inventory of the hosts, a scan for sensitive content and the owner's OK before the push (REQ-006). Decided on 2026-12-20 (Decisions Made of 2026-12-20 16:50); not yet carried out.
+- [x] Task 120.135: Owner decision on the raw data outside git; carry it out by archiving it on the orphan branch `archive/spike-perf-raw` after a read-only inventory of the hosts, a scan for sensitive content and the owner's OK before the push (REQ-006). Decided on 2026-12-20 (Decisions Made of 2026-12-20 16:50); done on 2026-12-20: inventory, scan, one redaction with the owner's OK, branch pushed as commit c17cc304 (Updates of 2026-12-20 17:09).
 - [ ] Task 120.140: Store the comparison and the three RESULTS.md reports as TXT documents; tag and push `spike-perf-results` (REQ-008).
 
 #### Phase 130: Decisions
@@ -212,11 +212,10 @@ DEC 2c4a32c5 stays accepted with an `## Updates` entry (REQ-005). The storage-pr
 
 ### Current Status
 
-**As of 2026-12-20**: Phases 100 and 110 are done; in Phase 120, Tasks 120.100, 120.110, 120.120 (owner review) and 120.130 (as amended: no single target host run) are done. The owner's decisions of 2026-12-20 are in Decisions Made (16:50) and are applied to the comparison: `comparison.md` in this folder, generated by `make_comparison.py` from the records and the prose source `comparison-prose.md` (section 1 holds the decisions per host run, section 5.4 the corrected shard-saturation model, section 5.5 the sizing guidance). There are no open owner inputs on the questions D1 to D6. Task 120.140 must drive the specmgr MCP server from a script, because an agent cannot pass a body of this size in one tool call (Updates of 2026-12-20 15:35). Next steps:
+**As of 2026-12-20**: Phases 100 and 110 are done; in Phase 120, Tasks 120.100 to 120.135 are done (120.130 as amended: no single target host run; 120.135: raw data archived on the orphan branch `archive/spike-perf-raw`, commit c17cc304). The owner's decisions of 2026-12-20 are in Decisions Made and are applied to the comparison: `comparison.md` in this folder, generated by `make_comparison.py` from the records and the prose source `comparison-prose.md` (section 1 holds the decisions per host run, section 5.4 the corrected shard-saturation model, section 5.5 the sizing guidance). There are no open owner inputs on the questions D1 to D6. Task 120.140 must drive the specmgr MCP server from a script, because an agent cannot pass a body of this size in one tool call (Updates of 2026-12-20 15:35). Next steps:
 
-- Task 120.135 (orchestrator with the owner): the read-only inventory of `jsys0`, `jsys1` and `dgx2` (`remote_run.py exec --lock-wait 0`, `du` and `ls` only), the scan for sensitive content, the owner's OK, then the orphan branch `archive/spike-perf-raw` with its README, pushed.
 - PR #21 (P1) must be merged into `dev` and merged into this branch before Task 120.140; then regenerate the comparison (`make_comparison.py --check`) before the TXTs are stored.
-- Task 120.140: store the comparison and the three RESULTS.md reports as TXTs through the scripted stdio MCP route, then tag and push `spike-perf-results`.
+- Task 120.140: store the comparison and the three RESULTS.md reports as TXTs through the scripted stdio MCP route (they name the tag and the archive branch), then tag and push `spike-perf-results`.
 
 ### Blockers
 
@@ -227,6 +226,14 @@ DEC 2c4a32c5 stays accepted with an `## Updates` entry (REQ-005). The storage-pr
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-20 17:09:00.000+01:00 - Raw data archived on `archive/spike-perf-raw` (Task 120.135)
+
+- Inventory (read-only, 2026-12-20): plain `ssh … du/ls` instead of `remote_run.py exec`, because `exec` would first create a checkout on each host. `jsys0`, `jsys1` (`/work/graphmgr-spike-data`) and `dgx2` each hold about 22 GB: the 24 datasets and about 150 MB of prepared caches, all reproducible. No job log existed only on a remote host. Copied for the archive: `tmp/gen-dgx2/` from `dgx2` (232 KB) and `tmp/remote-run-20261214T063324Z-jsys0-py-probe-write/` from `jsys0` (28 KB).
+- Staging: the nine `nxt` folders `~/graphmgr-spike-data/tmp/{feat1-gate-120,feat1-gate-130,feat1-gate-140,feat1-gate-145,feat1-p150,feat1-p150-nxt-logs,feat2-p150,feat5-170,feat5-180}` plus the two remote folders; `smoke-probe-results.tgz` of FEAT feat-2-spike-py unpacked (raw files only). Left out: `feat1-gate-145/data/sqlite-cache/` (29 MB of reproducible SQLite caches) and a `.ruff_cache/`.
+- Scan for sensitive content (tokens, keys, passwords, e-mail addresses, the owner's name or domain, private IP addresses, internal host names, home paths): one finding, a public IP address of an ssh target in three Python job logs, replaced by `<redacted-host>` with the owner's OK; a binary-inclusive re-check found no occurrence left. Home paths are `/home/user` and one `/home/ubuntu` toolchain path.
+- Published: orphan branch `archive/spike-perf-raw`, commit c17cc304, 58 395 files (430 MB raw) including a README (contents per folder, source feature, exclusions, redaction); no history in common with `dev`. Built in a separate git worktree, which was removed afterwards.
+- ACC-003 ticked (owner OK). Host-side data (datasets, caches, checkouts, toolchains, virtual environments, scratch) on the four hosts and `tmp/` on `nxt` stay for Task 140.100.
 
 #### 2026-12-20 16:50:00.000+01:00 - Phase 120 part 2: owner review, target host run and raw-data decision recorded and applied
 
@@ -339,6 +346,10 @@ Plan drafted from the 2026-12-13 planning session (decision 8: create the compar
 ### Decisions Made
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-20 17:09:00.000+01:00 - Raw-data archive published; ACC-003 met (owner OK)
+
+The owner approved on 2026-12-20, after seeing the inventory and the scan results, the redaction of one public IP address in three Python job logs and the push of the orphan branch `archive/spike-perf-raw` (Task 120.135). The owner also confirmed that ACC-003 is met: the comparison answers D1 to D6 per host run and the owner reviewed it item by item (Decisions Made of 2026-12-20 16:50).
 
 #### 2026-12-20 16:50:00.000+01:00 - Raw data outside git (Task 120.135, owner decision; not yet carried out)
 
