@@ -208,7 +208,7 @@ Report generators imported by this comparison (last commit of the file):
 | Report | Generator | Last commit |
 |---|---|---|
 | csharp | `spike/perf/dotnet/results_report.py` | 6a3c05b 2026-12-19 |
-| python | `spike/perf/python/make_results.py` | 6a3c05b 2026-12-19 |
+| python | `spike/perf/python/make_results.py` | 28f0748 2026-12-20 |
 | shared | `spike/perf/scripts/make_results.py` | eccc401 2026-12-16 |
 
 This comparison: `.specmgr/feat/feat-4-spike-cmp/make_comparison.py` with the prose `comparison-prose.md`; the completeness check: `check_completeness.py` (both in the folder of FEAT feat-4-spike-cmp, at the commit of the tag).
