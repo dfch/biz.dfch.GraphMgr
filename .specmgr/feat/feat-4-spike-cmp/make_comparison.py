@@ -29,6 +29,7 @@ import argparse
 import datetime
 import importlib.util
 import json
+import math
 import re
 import statistics
 import subprocess
@@ -1784,62 +1785,234 @@ def gen_d4(recs: Records) -> list[str]:
     return out
 
 
-def gen_d6(recs: Records) -> list[str]:
+M7_ENTITIES = {"s1m": 1_000_000, "s12m": 12_000_000}  # RM 4.1: nodes plus edges, fixed across ratios
+M7_TOL = 0.06  # model check: |model - measured| at 100 changes, as a share of the T7 limit of that part
+T7_PARTS = ("`status`", "`add`+`commit`")
+
+
+def changed_shards(n: float, size: str, ratio: int, chars: int) -> float:
+    """Expected number of distinct shard files that ``n`` M7 changes touch.
+
+    The M7 lists pick entities uniformly over all entities without replacement (RM 6.4), so a kind gets the share
+    ``nodes / N`` or ``edges / N`` of the changes (counts of RM 4.1), and its ``n_k`` changes fall uniformly on its
+    ``S = 16 ** chars`` shard files: expected distinct shards ``S * (1 - exp(-n_k / S))`` per kind (the occupancy
+    approximation; uuids spread evenly over the hex prefixes).
+    """
+    total = M7_ENTITIES[size]
+    nodes = total // (1 + ratio)
+    s = float(16**chars)
+    return sum(s * (1.0 - math.exp(-n * k / total / s)) for k in (nodes, total - nodes))
+
+
+def changes_for(shards: float, size: str, ratio: int, chars: int) -> float:
+    """Inverse of ``changed_shards`` (bisection); ``shards`` must be below the number of shard files."""
+    lo, hi = 0.0, 1e9
+    for _ in range(200):
+        mid = (lo + hi) / 2
+        if changed_shards(mid, size, ratio, chars) < shards:
+            lo = mid
+        else:
+            hi = mid
+    return (lo + hi) / 2
+
+
+class GitModel:
+    """Shard-saturation model of one M7 part (``status`` or ``add`` + ``commit``) of one cell, information only.
+
+    ``t(n) = a + b * D(n)`` with ``D`` = expected changed shards: ``a`` and ``b`` are fitted through the measured
+    points at 1 and 10 000 changes; the point at 100 changes is the check.
+    """
+
+    def __init__(self, recs: Records, hr: str, size: str, ratio: int, chars: int, part: int) -> None:
+        pts = {n: t7_parts(recs, hr, size, ratio, chars, n) for n in M7_CHANGES}
+        vals = [p[part] if p else None for p in pts.values()]
+        assert all(v is not None for v in vals), f"M7 {hr} {size} r{ratio} c{chars}"
+        self.t1, self.t100, self.t10k = (float(v) for v in vals if v is not None)
+        self.limit = SH.T7_LIMITS[size][part]
+        self.size, self.ratio, self.chars = size, ratio, chars
+        d1, d10k = (changed_shards(n, size, ratio, chars) for n in (1, 10000))
+        self.b = (self.t10k - self.t1) / (d10k - d1)
+        self.a = self.t1 - self.b * d1
+        self.all_shards = 2 * 16**chars
+        self.worst = self.at_shards(self.all_shards)
+        self.model100 = self.at(100)
+        self.dev100 = (self.model100 - self.t100) / self.limit
+        target = (self.limit - self.a) / self.b if self.b > 0 else float("inf")
+        self.volume = changes_for(target, size, ratio, chars) if target < self.all_shards else None
+
+    def at_shards(self, d: float) -> float:
+        return self.a + self.b * d
+
+    def at(self, n: float) -> float:
+        return self.at_shards(changed_shards(n, self.size, self.ratio, self.chars))
+
+    def volume_text(self) -> str:
+        if self.volume is None:
+            return "not reached"
+        return SH.group(round(self.volume)) + (" extrap." if self.volume > 10000 else "")
+
+
+def git_models(recs: Records) -> dict[tuple[str, str, int, int], tuple[GitModel, GitModel]]:
+    return {
+        (hr, size, r, chars): (
+            GitModel(recs, hr, size, r, chars, 0),
+            GitModel(recs, hr, size, r, chars, 1),
+        )
+        for hr in HOST_RUNS
+        for size, chars in M7_CONFIGS
+        for r in RATIOS
+    }
+
+
+def check_d6_model(models: dict[tuple[str, str, int, int], tuple[GitModel, GitModel]], chk: SelfCheck) -> None:
+    """Sanity check of the shard-saturation model: it reproduces the 10 000 point (fit) and the 100 point within
+    ``M7_TOL`` of the T7 limit; the per-shard cost is positive; the expected shard counts lie in their bounds."""
+    for key, parts in models.items():
+        for i, m in enumerate(parts):
+            chk.rows += 1
+            if abs(m.at(10000) - m.t10k) > 1e-6 * max(1.0, m.t10k):
+                chk.fail(f"D6 model {key} {T7_PARTS[i]}: does not reproduce the 10 000 point")
+            if abs(m.dev100) > M7_TOL:
+                chk.fail(f"D6 model {key} {T7_PARTS[i]}: 100 point off by {m.dev100:+.3f} of the limit")
+            if m.b <= 0:
+                chk.fail(f"D6 model {key} {T7_PARTS[i]}: per-shard cost {m.b} not positive")
+        _, size, r, chars = key
+        d100, d10k = changed_shards(100, size, r, chars), changed_shards(10000, size, r, chars)
+        if not (80 < d100 <= 100 and 100 < d10k <= 2 * 16**chars):
+            chk.fail(f"D6 model {key}: changed shards {d100:.1f} / {d10k:.1f} out of bounds")
+
+
+def d6_summary(
+    models: dict[tuple[str, str, int, int], tuple[GitModel, GitModel]], hr: str, size: str
+) -> dict[str, Any]:
+    """Per host run and size (width of M7_CONFIGS at s12m; both widths at s1m): the smallest volume at which a T7
+    part reaches its limit (over ratios and parts) and the highest all-shards value / limit per part."""
+    ms_ = [(k, p) for k, p in models.items() if k[0] == hr and k[1] == size]
+    vols = [(m.volume, i, k) for k, p in ms_ for i, m in enumerate(p) if m.volume is not None]
+    worst = [max(p[i].worst / p[i].limit for _, p in ms_) for i in (0, 1)]
+    worst_v = [max(p[i].worst for _, p in ms_) for i in (0, 1)]
+    return {"vols": sorted(vols), "worst_q": worst, "worst_v": worst_v, "widths": sorted({k[3] for k, _ in ms_})}
+
+
+def gen_d6(models: dict[tuple[str, str, int, int], tuple[GitModel, GitModel]]) -> list[str]:
+    parts = [m for p in models.values() for m in p]
+    below = sum(m.model100 < m.t100 for m in parts)
     out = [
         (
-            "**Assumed change volume per stable state: owner input.** No source (this plan, the spike plans, RM, the "
-            "design discussion of 2026-12-13 as summarized in FEAT feat-3-spike-base) fixes how many entity changes a "
-            "user commits at one stable state, so this comparison assumes none. It gives the measured points (1, 100 "
-            "and 10 000 changes; medians over the runs, `add` + `commit` = sum of medians) and, per configuration, "
-            "the change volume at which a T7 limit would be reached. Method: linear interpolation between the "
-            "measured points 100 and 10 000 (slope = (value at 10 000 minus value at 100) / 9 900 changes); a volume "
-            "above 10 000 changes is an **extrapolation** beyond the measured range (marked `extrap.`) and assumes "
-            "that the cost stays linear. T7 itself is defined and judged at 100 changes only (RM 14; margins in "
-            "section 3.3); applying its limits to other volumes is information for the owner's choice of volume, not "
-            "a verdict."
+            "**Change volume per stable state: no volume is assumed (owner decision of 2026-12-20).** The tables "
+            "below give, per configuration, the change volume at which a T7 time would be reached and the time when "
+            "every shard file holds a change (the worst case). This is **inferred (shard-saturation model)**, "
+            "information only and not a verdict: T7 itself is defined and judged at 100 changes only (RM 14; "
+            "margins in section 3.3)."
         ),
         "",
-        "#### D6 measured points and change volume at the T7 limit",
+        (
+            "Method. The M7 lists `writes/m7-<n>.jsonl` pick their changes uniformly over all entities without "
+            "replacement (RM 6.4). Several changes can fall into one shard file, and git works per changed file, "
+            "so the cost follows the number of **changed shard files**, which saturates. Per kind, with `S` = "
+            "16^width shard files (4 096 at width 3, 256 at width 2) and `n_k` changes of that kind (its share of "
+            "`n` from the counts of RM 4.1: `nodes = floor(N / (1 + ratio))`), the expected number of changed "
+            "shards is `S * (1 - exp(-n_k / S))`; `D(n)` is the sum over nodes and edges, at most `2 * S` (8 192 "
+            "at width 3, 512 at width 2). Model per part (`status`; `add` + `commit` as the sum of the medians): "
+            "`t(n) = a + b * D(n)`, fitted per host run, size, ratio and width through the measured medians at 1 "
+            "and 10 000 changes (`a` the fixed cost, `b` the cost per changed shard). Check: the model at 100 "
+            f"changes lies within {M7_TOL:.2f} of the T7 limit of the measured value in every cell (column "
+            f'"check"; the self-check of the generator enforces it). In {below} of {len(parts)} cell parts the '
+            "measured 100 point lies above the model (inferred: the cost per changed shard is higher when few shards "
+            "change), so the line through 1 and 10 000 is a lower estimate between those points and, if the cost "
+            "per shard keeps falling, an upper estimate beyond 10 000 changes. A volume above 10 000 changes is "
+            "beyond the measured "
+            'range (marked `extrap.`). "not reached" = the worst case stays below the limit, so no change volume '
+            "reaches it."
+        ),
+        "",
+        "#### D6 summary per host run (inferred, shard-saturation model)",
+        "",
+        (
+            "Smallest change volume at which a T7 part reaches its limit (over ratios and both parts; the part and "
+            "ratio in brackets), and the worst case (every shard changed) as the highest value / limit over the "
+            "ratios, per part. Limits (RM 14): s1m 2 s / 10 s, s12m 5 s / 30 s."
+        ),
         "",
     ]
     rows = []
     for hr in HOST_RUNS:
-        for size, chars in M7_CONFIGS:
-            for r in RATIOS:
-                pts = {n: t7_parts(recs, hr, size, r, chars, n) for n in M7_CHANGES}
-                cells = [hr, size, str(r), str(chars)]
-                for i in (0, 1):
-                    vals = [pts[n] for n in M7_CHANGES]
-                    cells += [SH.ms(v[i]) if v else "n/m" for v in vals]
-                    p100, p10k = pts[100], pts[10000]
-                    assert p100 is not None and p10k is not None
-                    lim = SH.T7_LIMITS[size][i]
-                    slope = (p10k[i] - p100[i]) / 9900.0
-                    if p10k[i] <= lim and slope > 0:
-                        vol = 100 + (lim - p100[i]) / slope
-                        cells.append(f"{SH.group(round(vol))} extrap.")
-                    elif slope > 0:
-                        vol = 100 + (lim - p100[i]) / slope
-                        cells.append(f"{SH.group(round(vol))}")
-                    else:
-                        cells.append("no growth")
-                rows.append(cells)
-    head = [
-        "`status` 1",
-        "`status` 100",
-        "`status` 10 000",
-        "`status` limit reached at (changes)",
-        "`add`+`commit` 1",
-        "`add`+`commit` 100",
-        "`add`+`commit` 10 000",
-        "`add`+`commit` limit reached at",
+        for size in JUDGED:
+            s = d6_summary(models, hr, size)
+            if s["vols"]:
+                v, i, k = s["vols"][0]
+                first = f"{SH.group(round(v))}{' extrap.' if v > 10000 else ''} ({T7_PARTS[i]}, r{k[2]})"
+            else:
+                first = "not reached"
+            rows.append(
+                [
+                    hr,
+                    size,
+                    ", ".join(str(w) for w in s["widths"]),
+                    first,
+                    f"{SH.ms(s['worst_v'][0])} ({s['worst_q'][0]:.2f})",
+                    f"{SH.ms(s['worst_v'][1])} ({s['worst_q'][1]:.2f})",
+                ]
+            )
+    out += table(
+        [
+            "Host run",
+            "Size",
+            "Width",
+            "Smallest volume at a T7 limit (changes)",
+            "`status` all shards changed, ms (value / limit)",
+            "`add`+`commit` all shards changed, ms (value / limit)",
+        ],
+        rows,
+        3,
+    ) + [""]
+    out += [
+        "#### D6 measured points and model check (ms)",
+        "",
+        (
+            "Measured medians at 1, 100 and 10 000 changes (section 4.14; `add` + `commit` = sum of medians), the "
+            "model at 100 changes, and the check = (model minus measured at 100) / T7 limit, the larger of the two "
+            "parts in absolute value."
+        ),
+        "",
     ]
+    rows = []
+    for (hr, size, r, chars), (st, ac) in models.items():
+        dev = max((st.dev100, ac.dev100), key=abs)
+        rows.append(
+            [hr, size, str(r), str(chars)]
+            + [SH.ms(x) for x in (st.t1, st.t100, st.t10k, st.model100, ac.t1, ac.t100, ac.t10k, ac.model100)]
+            + [f"{dev:+.3f}"]
+        )
+    head = [f"{p} {n}" for p in T7_PARTS[:1] for n in ("1", "100", "10 000", "model 100")]
+    head += [f"{p} {n}" for p in T7_PARTS[1:] for n in ("1", "100", "10 000", "model 100")]
+    out += table(["Host run", "Size", "Ratio", "Width"] + head + ["check"], rows, 4) + [""]
+    out += [
+        "#### D6 model: changed shards, cost per shard, volume at the T7 limit and worst case",
+        "",
+        (
+            "Expected changed shards `D(n)` at 100 and 10 000 changes and the number of shard files (`2 * S`); per "
+            "part the cost per changed shard `b` (ms), the change volume at which the part reaches its T7 limit, "
+            "and the value when all shards are changed (ms, value / limit)."
+        ),
+        "",
+    ]
+    rows = []
+    for (hr, size, r, chars), (st, ac) in models.items():
+        cells = [hr, size, str(r), str(chars)]
+        cells += [f"{changed_shards(n, size, r, chars):,.0f}".replace(",", " ") for n in (100, 10000)]
+        cells.append(SH.group(st.all_shards))
+        for m in (st, ac):
+            cells += [f"{m.b:.3f}", m.volume_text(), f"{SH.ms(m.worst)} ({m.worst / m.limit:.2f})"]
+        rows.append(cells)
+    head = ["`D(100)`", "`D(10 000)`", "shard files"]
+    head += [f"{p} {x}" for p in T7_PARTS for x in ("per shard", "limit reached at (changes)", "all shards")]
     out += table(["Host run", "Size", "Ratio", "Width"] + head, rows, 4) + [""]
     out += [
         (
-            "Reading: a value without `extrap.` lies inside the measured range (the limit is reached before 10 000 "
-            "changes). The T7 limits are 2 s / 10 s at s1m and 5 s / 30 s at s12m (RM 14). `.git` growth per step "
-            "(`git_bytes_delta`) and `gc` are in section 4.14."
+            "Reading: at width 2 (s1m) 10 000 changes already touch nearly all 512 shard files, so the 10 000 point "
+            "is close to the worst case. Not covered: git at width 2 for s12m, `gc` at s12m (RM 15), and the growth "
+            "of `.git` over many stable states (`git_bytes_delta` per step and `gc` at s1m are in section 4.14)."
         ),
         "",
     ]
@@ -1978,6 +2151,285 @@ def gen_evidence(all_specs: list[Spec]) -> dict[str, list[str]]:
     return out
 
 
+# -- owner review of 2026-12-20: D2 option B, register U5, sizing ------------------------------------------------
+
+
+M1B = "information (M1b)"
+
+
+def spec_of(all_specs: list[Spec], lang: str, t: str, model: str, var: str) -> Spec:
+    return next(sp for sp in all_specs if (sp.lang, sp.t, sp.model, sp.var) == (lang, t, model, var))
+
+
+def q_range(
+    all_specs: list[Spec], lang: str, t: str, model: str, var: str, hr: str, size: str, widths: list[int]
+) -> str:
+    """'lowest to highest value / limit' over the ratios and widths, with the failed count if any."""
+    sp = spec_of(all_specs, lang, t, model, var)
+    vs = [Verdict(sp, (hr, size, r, w)) for r in RATIOS for w in ([3] if sp.both else widths)]
+    qs = sorted(v.q for v in vs if v.applies and v.q is not None)
+    fails = sum(v.word == "fail" for v in vs)
+    return rng([f"{q:.2f}" for q in qs]) + (f" ({fails} of {len(vs)} fail)" if fails else "")
+
+
+def v_range(all_specs: list[Spec], lang: str, t: str, model: str, var: str, rows: list[Row]) -> str:
+    """'lowest to highest' verdict value over the rows, formatted as in the verdict tables."""
+    vs = sorted(
+        (v for row in rows if (v := Verdict(spec_of(all_specs, lang, t, model, var), row)).value is not None),
+        key=lambda v: v.value or 0.0,
+    )
+    return rng([v.fv(v.value) for v in vs if v.value is not None])
+
+
+def med_range(recs: Records, lang: str, unit: str, cells: list[tuple[Row, str, str, str, str, dict[str, Any]]]) -> str:
+    """'lowest to highest' cell median over the given cells (row, measurement, variant, lib, metric, series)."""
+    xs = sorted(
+        x for row, meas, v, lib, m, kw in cells if (x := recs.med(lang, row, meas, v, lib, m, **kw)) is not None
+    )
+    return rng([fmt(lang, unit, x) for x in xs])
+
+
+def gen_d2b(recs: Records, all_specs: list[Spec]) -> list[str]:
+    out = [
+        (
+            "Option B (owner decision of 2026-12-20) in C#, width 3, from measured parts: ready time = T1 (a) "
+            "`cs par`; the SQL index is filled after ready, single-threaded (M6 `sqlite-mem` `build`, measured "
+            'after a setup load, **not** as a background fill next to a serving process); "SQL ready after start" '
+            "= T1 (b) `cs par+sqlite-mem`, a sum of medians (approximation). T2 (b) is an upper bound (section 7.4). "
+            "Columns with value / limit give the range over the ratios. T4 and T5 equal (a): API queries run on the "
+            "objects."
+        ),
+        "",
+    ]
+    rows = []
+    for hr in HOST_RUNS:
+        for size in JUDGED:
+            r3 = [(hr, size, r, 3) for r in RATIOS]
+            rows.append(
+                [
+                    hr,
+                    size,
+                    med_range(recs, "csharp", "s", [(row, "M1", "par", "none", "t1", {"cache": "cold"}) for row in r3]),
+                    med_range(recs, "csharp", "s", [(row, "M6", "sqlite-mem", "none", "build", {}) for row in r3]),
+                    v_range(all_specs, "csharp", "T1", "(b)", "par+sqlite-mem", r3),
+                    q_range(all_specs, "csharp", "T1", "(b)", "par+sqlite-mem", hr, size, [3]),
+                    q_range(all_specs, "csharp", "T2", "(a)", "par", hr, size, [3]),
+                    q_range(all_specs, "csharp", "T2", "(b)", "par+sqlite-mem", hr, size, [3]),
+                    q_range(all_specs, "csharp", "T2", "(c)", "sqlite-mem", hr, size, [3]),
+                    q_range(all_specs, "csharp", "T3", "(a)", "st", hr, size, [3]),
+                    q_range(all_specs, "csharp", "T3", "(b)", "st+sqlite-mem", hr, size, [3]),
+                ]
+            )
+    out += table(
+        [
+            "Host run",
+            "Size",
+            "T1 (a) `cs par` = ready (s)",
+            "index fill M6 `sqlite-mem` `build` (s)",
+            "SQL ready after start (s)",
+            "T1 (b) `cs par+sqlite-mem` value / limit",
+            "T2 (a) `cs par`",
+            "T2 (b) `cs par+sqlite-mem` (upper bound)",
+            "T2 (c) `cs sqlite-mem`",
+            "T3 (a) `cs st`",
+            "T3 (b) `cs st+sqlite-mem`",
+        ],
+        rows,
+        2,
+    ) + [""]
+    return out
+
+
+def gen_u5(recs: Records) -> list[str]:
+    out = [
+        (
+            "U5: M4b reload of one shard, C# `st` against Python `cpython-st`, width 3, p50 and p99 (ms; range of the "
+            "cell medians over the ratios; section 4.6, C# RESULTS 3.8, Python RESULTS 3.14), the factor of the "
+            "highest C# p99 over the highest Python p99, and M4c `fsw` `notify_reload` p99 (range over ratios and "
+            "both widths; section 4.7)."
+        ),
+        "",
+    ]
+    rows = []
+    for hr in HOST_RUNS:
+        for size in JUDGED:
+            cells = [hr, size]
+            hi = []
+            for lang, v in [("csharp", "st"), ("python", "cpython-st")]:
+                for m in ["reload_p50", "reload_p99"]:
+                    cs_ = [((hr, size, r, 3), "M4b", v, "none", m, {}) for r in RATIOS]
+                    cells.append(med_range(recs, lang, "ms", cs_))
+                hi.append(
+                    max(x for r in RATIOS if (x := recs.med(lang, (hr, size, r, 3), "M4b", v, "none", "reload_p99")))
+                )
+            cells.append(f"{hi[0] / hi[1]:.1f}")
+            fsw = [((hr, size, r, w), "M4c", "st", "fsw", "notify_reload_p99", {}) for r in RATIOS for w in WIDTHS]
+            cells.append(med_range(recs, "csharp", "ms", fsw))
+            rows.append(cells)
+    out += table(
+        [
+            "Host run",
+            "Size",
+            "`cs st` p50",
+            "`cs st` p99",
+            "`py cpython-st` p50",
+            "`py cpython-st` p99",
+            "p99 factor C# / Python",
+            "`cs fsw` `notify_reload` p99",
+        ],
+        rows,
+        2,
+    ) + [""]
+    return out
+
+
+def gen_sizing(
+    recs: Records, all_specs: list[Spec], models: dict[tuple[str, str, int, int], tuple[GitModel, GitModel]]
+) -> list[str]:
+    out = [
+        (
+            "Per host run and size, C# (the D1 decision), from the tables of this document; ranges are the lowest to "
+            "highest cell median over the ratios (and widths where named). **Inferred sizing guidance, not "
+            "measured on other systems** (text below the table). Columns: memory of the objects (M2 `rss`, `cs st`, "
+            "`par`, `par-sgc`, both widths); bytes per entity (M2 `rss` / entities, the three variants, ratio 5, "
+            "width 3, as in section 7.4); memory added by the SQL index (M6 `sqlite-mem` `rss_delta`, an upper "
+            "bound, section 7.4); objects plus index (the highest T2 (b) `cs <variant>+sqlite-mem` value, "
+            "both widths); start-up (T1 (a) `cs par`, width 3); start-up with validation P-a (M1b `cs par "
+            "jsonschema-net`, warm, width 3); one stat sweep of the throttled check at width 3 (M4 `stat_sweep` "
+            "p50 to p99); git: the smallest change volume per stable state at which a T7 time is reached and the "
+            "highest worst case (all shards changed) / limit (section 5.4, inferred)."
+        ),
+        "",
+    ]
+    rows = []
+    for hr in HOST_RUNS:
+        for size in JUDGED:
+            ent = recs.med("csharp", (hr, size, 5, 3), "M1", "st", "none", "entities", cache="warm")
+            assert ent
+            all_rw = [(hr, size, r, w) for r in RATIOS for w in WIDTHS]
+            r3 = [(hr, size, r, 3) for r in RATIOS]
+            per_ent = sorted(
+                x / ent
+                for v in CS_LOAD
+                if (x := recs.med("csharp", (hr, size, 5, 3), "M2", v, "none", "rss", cache="warm"))
+            )
+            both = [
+                v.value
+                for var in CS_LOAD
+                for row in all_rw
+                if (v := Verdict(spec_of(all_specs, "csharp", "T2", "(b)", f"{var}+sqlite-mem"), row)).value is not None
+            ]
+            sweep = sorted(
+                x
+                for row in r3
+                for m in ["stat_sweep_p50", "stat_sweep_p99"]
+                if (x := recs.med("csharp", row, "M4", "st", "none", m)) is not None
+            )
+            s = d6_summary(models, hr, size)
+            git = (
+                f"{SH.group(round(s['vols'][0][0]))}{' extrap.' if s['vols'][0][0] > 10000 else ''}"
+                if s["vols"]
+                else "not reached"
+            )
+            rows.append(
+                [
+                    hr,
+                    size,
+                    med_range(
+                        recs,
+                        "csharp",
+                        "GiB",
+                        [(row, "M2", v, "none", "rss", {"cache": "warm"}) for v in CS_LOAD for row in all_rw],
+                    ),
+                    rng([SH.group(round(x)) for x in per_ent]),
+                    med_range(
+                        recs, "csharp", "GiB", [(row, "M6", "sqlite-mem", "none", "rss_delta", {}) for row in r3]
+                    ),
+                    CS.gib(max(both)),
+                    med_range(recs, "csharp", "s", [(row, "M1", "par", "none", "t1", {"cache": "cold"}) for row in r3])
+                    + f" ({q_range(all_specs, 'csharp', 'T1', '(a)', 'par', hr, size, [3])})",
+                    med_range(
+                        recs,
+                        "csharp",
+                        "s",
+                        [(row, "M1b", "par", "jsonschema-net", "t1", {"cache": "warm"}) for row in r3],
+                    )
+                    + f" ({q_range(all_specs, 'csharp', 'T1', M1B, 'par jsonschema-net', hr, size, [3])})",
+                    rng([CS.lat(sweep[0]), CS.lat(sweep[-1])]),
+                    git,
+                    f"{max(s['worst_q']):.2f}",
+                ]
+            )
+    out += table(
+        [
+            "Host run",
+            "Size",
+            "Objects (GiB)",
+            "Bytes per entity",
+            "SQL index (GiB, upper bound)",
+            "Objects + index, highest (GiB)",
+            "Start-up `cs par` (s; value / limit)",
+            "Start-up with P-a (s; value / limit)",
+            "Stat sweep w3 (ms)",
+            "git: volume at a T7 limit",
+            "git: worst case / limit",
+        ],
+        rows,
+        2,
+    ) + [""]
+    return out
+
+
+def gen_d5o(recs: Records, all_specs: list[Spec]) -> list[str]:
+    out = [
+        (
+            "Full rebuild against the cache, C#: per host run and size, T1 (a) `cs par` and M6c-o `cs sqlite-file` "
+            "(objects from the SQLite cache, cold, 10 changed shards) as value / limit (range over ratios and "
+            "widths), and the factor M6c-o `t1` / M1 `cs par` `t1` per cell (range); above 1 the full rebuild is "
+            "faster. M6c (SQLite models) is not an option for objects; it is listed for completeness."
+        ),
+        "",
+    ]
+    rows = []
+    for hr in HOST_RUNS:
+        for size in JUDGED:
+            fo, fc = [], []
+            for r in RATIOS:
+                for w in WIDTHS:
+                    row = (hr, size, r, w)
+                    a = recs.med("csharp", row, "M1", "par", "none", "t1", cache="cold")
+                    b = recs.med("csharp", row, "M6c-o", "sqlite-file", "none", "t1", cache="cold", changes=10)
+                    c = recs.med("csharp", row, "M6c", "sqlite-file", "none", "t1", cache="cold", changes=10)
+                    assert a and b and c
+                    fo.append(b / a)
+                    fc.append(c / a)
+            rows.append(
+                [
+                    hr,
+                    size,
+                    q_range(all_specs, "csharp", "T1", "(a)", "par", hr, size, WIDTHS),
+                    q_range(all_specs, "csharp", "T1", "cache options", "M6c-o sqlite-file", hr, size, WIDTHS),
+                    f"{min(fo):.2f} to {max(fo):.2f}",
+                    q_range(all_specs, "csharp", "T1", "cache options", "M6c sqlite-file", hr, size, WIDTHS),
+                    f"{min(fc):.2f} to {max(fc):.2f}",
+                ]
+            )
+    out += table(
+        [
+            "Host run",
+            "Size",
+            "T1 (a) `cs par`",
+            "T1 M6c-o `cs`",
+            "M6c-o / `cs par`",
+            "T1 M6c `cs`",
+            "M6c / `cs par`",
+        ],
+        rows,
+        2,
+    ) + [""]
+    return out
+
+
 # -- section 7: generated caveat tables --------------------------------------------------------------------------
 
 
@@ -2088,6 +2540,8 @@ def render() -> tuple[str, SelfCheck]:
     check_reports(all_specs, chk)
     check_t7(recs, chk)
     check_invariants(recs, chk)
+    models = git_models(recs)
+    check_d6_model(models, chk)
     missing: list[str] = []
     gen: dict[str, list[str]] = {
         "sources": gen_sources(recs, chk),
@@ -2098,7 +2552,11 @@ def render() -> tuple[str, SelfCheck]:
         "scaling": gen_scaling(recs),
         "workers": gen_workers(recs),
         "d4": gen_d4(recs),
-        "d6": gen_d6(recs),
+        "d6": gen_d6(models),
+        "d2b": gen_d2b(recs, all_specs),
+        "u5": gen_u5(recs),
+        "d5o": gen_d5o(recs, all_specs),
+        "sizing": gen_sizing(recs, all_specs, models),
         "caveat_sqlite": gen_caveat_sqlite(recs),
         "caveat_memory": gen_caveat_memory(recs),
         "caveat_load": gen_load(recs),
