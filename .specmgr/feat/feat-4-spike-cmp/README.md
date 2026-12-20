@@ -4,7 +4,7 @@ created: '2026-12-13T11:59:45.189+01:00'
 id: feat-4-spike-cmp
 status: planning
 type: feat
-updated: '2026-12-20T21:48:00.733+01:00'
+updated: '2026-12-20T22:13:18.895+01:00'
 version: 1.0.0
 ---
 
@@ -197,7 +197,7 @@ DEC 2c4a32c5 stays accepted with an `## Updates` entry (REQ-005). The storage-pr
 
 #### Phase 130: Decisions
 
-- [ ] Task 130.100: Create the DECs with the specmgr tools, carrying forward the still-valid parts under `## More Information` (REQ-004).
+- [x] Task 130.100: Create the DECs with the specmgr tools, carrying forward the still-valid parts under `## More Information` (REQ-004). DECs created: 1b5181b9-4156-49a3-9b55-92d25b6348ff (D1), d44f7a55-6234-47ba-b0b8-a7fcae1b06b9 (D2/D5), 0256d6fe-e130-4d77-a48c-2201ef13b856 (D3), 1aa08a7f-1dce-4b15-a1ba-ca2367ad2da5 (D4), 9bfe464d-7e78-42f9-8a59-c8467cfcb92f (D6), status `draft`, on 2026-12-20; all five validate, lint, parse and resolve their references (Updates of 2026-12-20 22:12).
 - [ ] Task 130.105: Owner acceptance of the DECs.
 - [ ] Task 130.110: After acceptance, mark the superseded DECs with two-way links and add the `## Updates` entry to DEC 2c4a32c5 (REQ-005).
 
@@ -212,9 +212,10 @@ DEC 2c4a32c5 stays accepted with an `## Updates` entry (REQ-005). The storage-pr
 
 ### Current Status
 
-**As of 2026-12-20**: Phases 100, 110 and 120 are done (120.130 as amended: no single target host run; 120.135: raw data archived on the orphan branch `archive/spike-perf-raw`, commit c17cc304; 120.140: the four TXTs of REQ-008 are stored — comparison TXT 477c41a8-79fb-4fb5-8334-fbe3e7ea702d, RESULTS TXTs b24ac8ee-ed13-4d39-b455-eb4880ed8e4f, ee74c211-60b0-43e3-9640-cb034b488cb3, 42b34b6b-fe39-4af9-949c-579faeb3f234 — and the annotated tag `spike-perf-results` on 83f1e28b is on GitHub). The owner's decisions of 2026-12-20 are in Decisions Made and are applied to the comparison. Next steps:
+**As of 2026-12-20**: Phases 100, 110 and 120 are done (120.130 as amended: no single target host run; 120.135: raw data archived on the orphan branch `archive/spike-perf-raw`, commit c17cc304; 120.140: the four TXTs of REQ-008 are stored — comparison TXT 477c41a8-79fb-4fb5-8334-fbe3e7ea702d, RESULTS TXTs b24ac8ee-ed13-4d39-b455-eb4880ed8e4f, ee74c211-60b0-43e3-9640-cb034b488cb3, 42b34b6b-fe39-4af9-949c-579faeb3f234 — and the annotated tag `spike-perf-results` on 83f1e28b is on GitHub). The owner's decisions of 2026-12-20 are in Decisions Made and are applied to the comparison. Task 130.100 is done: the five DECs are created as drafts — D1 DEC 1b5181b9-4156-49a3-9b55-92d25b6348ff, D2/D5 DEC d44f7a55-6234-47ba-b0b8-a7fcae1b06b9, D3 DEC 0256d6fe-e130-4d77-a48c-2201ef13b856, D4 DEC 1aa08a7f-1dce-4b15-a1ba-ca2367ad2da5, D6 DEC 9bfe464d-7e78-42f9-8a59-c8467cfcb92f (Updates of 2026-12-20 22:12). Next steps:
 
-- Phase 130: create the DECs from the owner's decisions (Task 130.100), owner acceptance (Task 130.105), then supersession (Task 130.110).
+- Task 130.105: owner review and acceptance of the five DECs.
+- Task 130.110 (after acceptance): mark DEC a6235507, DEC 4a3b078a and DEC 3cccd4cb superseded with two-way links, and add the `## Updates` entry to DEC 2c4a32c5.
 - Merge `feat-4-spike-cmp` into `dev` with a merge commit (not a squash), so that the tagged commit stays reachable.
 
 ### Blockers
@@ -226,6 +227,25 @@ DEC 2c4a32c5 stays accepted with an `## Updates` entry (REQ-005). The storage-pr
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-20 22:12:00.000+01:00 - Phase 130 part 1: the five DECs created as drafts (Task 130.100 done)
+
+- Route: the specmgr MCP server (`uvx --from 'biz-dfch-specmgr[mcp]' specmgr mcp`) driven over stdio JSON-RPC by a scratch script outside the repository (as in Task 120.140): `validate(type="dec")` of every body (with and without the cross-references), `create_dec` of the five DECs in the order D1, D2/D5, D3, D4, D6 (cross-references to the new DECs left out), then a whole-body `update` of each that adds the cross-references with the real ids. Every stored body equals the submitted final body byte for byte. Status `draft` (the tool default); no `set_status`; the old DECs are untouched.
+- DECs created (each states that it holds on all five host runs, with the range over the host runs and the weakest host run; options with pros and cons; unexplained findings and "not covered"; references in tag form to the four TXTs, FEAT feat-4-spike-cmp, the tag `spike-perf-results` and issues #1 to #4; all numbers from TXT 477c41a8-79fb-4fb5-8334-fbe3e7ea702d with its section):
+  - D1: DEC 1b5181b9-4156-49a3-9b55-92d25b6348ff "Implementation Language: C# / .NET 10", `docs/dec/en/1b/1b5181b9-4156-49a3-9b55-92d25b6348ff-implementation-language-c-net-10.md`, 14 982 bytes. Supersedes nothing.
+  - D2/D5: DEC d44f7a55-6234-47ba-b0b8-a7fcae1b06b9 "In-Memory Model and Cold Start: Objects with an Optional Read-Only SQLite Index, Full Rebuild on Every Start", `docs/dec/en/d4/d44f7a55-6234-47ba-b0b8-a7fcae1b06b9-in-memory-model-and-cold-start-objects-with-an-optional-read.md`, 24 565 bytes. Will supersede DEC 4a3b078a together with the D6 DEC (pending, Task 130.110).
+  - D3: DEC 0256d6fe-e130-4d77-a48c-2201ef13b856 "Storage Layout: Sharded JSONL with 3-Character Id-Prefix Shards", `docs/dec/en/02/0256d6fe-e130-4d77-a48c-2201ef13b856-storage-layout-sharded-jsonl-with-3-character-id-prefix-shar.md`, 16 665 bytes. Will supersede DEC a6235507 (pending).
+  - D4: DEC 1aa08a7f-1dce-4b15-a1ba-ca2367ad2da5 "Change Detection: Throttled Stat Sweep plus Filesystem Watcher, Failure Isolation per Line", `docs/dec/en/1a/1aa08a7f-1dce-4b15-a1ba-ca2367ad2da5-change-detection-throttled-stat-sweep-plus-filesystem-watche.md`, 17 913 bytes. Will supersede DEC 3cccd4cb (pending).
+  - D6: DEC 9bfe464d-7e78-42f9-8a59-c8467cfcb92f "Git Workflow: Commits at Stable States by the User, Feasible with Limits", `docs/dec/en/9b/9bfe464d-7e78-42f9-8a59-c8467cfcb92f-git-workflow-commits-at-stable-states-by-the-user-feasible-w.md`, 14 541 bytes. Will supersede DEC 4a3b078a together with the D2/D5 DEC (its "one git commit per API write" part; pending).
+- Carried forward under `## More Information`, verbatim with DEC id and section (each quote checked by script as a substring of the old DEC):
+  - D2/D5 from DEC 4a3b078a: SQLite rather than DuckDB (`### Confirmation` and `## Decision Outcome`), sqlite-vec for embeddings (`## Decision Outcome`), type-level write locks (`## Decision Outcome`), one shared core library with thin REST and MCP layers (`## Decision Outcome`; its last clause "every API-driven write produces exactly one git commit" is replaced by D6), "rebuild everything, persist nothing" (`## Decision Outcome` and `### Consequences`), the networkx layering (`## Decision Outcome`; premise gone, recorded as an open question).
+  - D3 from DEC a6235507: shard by the entity's own id, never by `src`/`dst` (`## Decision Outcome` and `### Consequences`).
+  - D4 from DEC 3cccd4cb: git-independent detection (`## Decision Outcome` and `## Decision Drivers`), stat before hash (`## Decision Outcome`), watcher debounce 100 to 300 ms, shard-level watch bound and in-memory manifest (`## Decision Outcome` and `### Consequences`); the per-file failure isolation is quoted as replaced (per line with read-only shard, S7).
+  - D1 and D6: nothing carried forward; D1 quotes DEC 4a3b078a `### Consequences` (language, format and watcher left open) as context, D6 quotes the replaced "one git commit per API write" part.
+- Open questions recorded: D1: second toolchain and replaced repository scaffold, embeddings through ONNX Runtime or a Python sidecar, a .NET graph library or own code. D2/D5: a .NET graph library or own code; embedding computation in C# and embedding rebuild time; where embeddings live when the switchable index is switched off (raised by the implementer, not decided by the owner); write-lock granularity finer than per type under sharded JSONL. D3: storage-provider design; inode and file-count limits at 8 192 shard files. D4: throttle interval value; recognition of own writes; network filesystems. D6: none besides the mitigations named, not decided.
+- Cross-references between the new DECs in `## Related Artifacts` `### Decisions` (D3 and D4 each other, D2/D5 and D6 each other, plus the others where they depend); the old DECs are listed with the note "to be superseded ... after owner acceptance (Task 130.110); not yet marked". No old DEC was changed.
+- Checks: `validate(type="dec")` valid for all ten bodies (before create and before update); `specmgr lint` on the five DECs and this plan: 6 linted, 0 failed, layout 0; `parse_dec` and `get_dec` parse all five; `list_references` for each DEC: 14, 20, 19, 17 and 16 references, 0 errors.
+- Noticed: the tool names the new DEC files `<uuid>-<slug>.md` without the `dec-` prefix of the four existing DECs (the TXTs of Task 120.140 have no prefix either); `specmgr lint` reports no layout problem, so the file names are left as the tool wrote them.
 
 #### 2026-12-20 21:47:00.000+01:00 - Tag `spike-perf-results` pushed (Task 120.140 done, ACC-008 met)
 
