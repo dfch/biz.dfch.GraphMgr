@@ -2,9 +2,9 @@
 classification: null
 created: '2026-10-13T03:55:05.899+02:00'
 id: 4a3b078a-852c-4a4e-87b5-816e17dd0a44
-status: accepted
+status: superseded
 type: dec
-updated: '2026-10-13T04:00:53.021+02:00'
+updated: '2026-12-21T09:47:52.459+01:00'
 version: 1.0.0
 ---
 
@@ -72,6 +72,16 @@ Session ses_ed8c0da78ffeLB78W5hsXJNOor, recorded in first-conversation.md sectio
 
 ## Related Artifacts
 
+### Decisions
+
+- DEC d44f7a55-6234-47ba-b0b8-a7fcae1b06b9: In-Memory Model and Cold Start: Objects with an Optional Read-Only SQLite Index, Full Rebuild on Every Start
+
+  Supersedes this DEC as of 2026-12-21, together with DEC 9bfe464d-7e78-42f9-8a59-c8467cfcb92f (FEAT feat-4-spike-cmp, Task 130.110).
+
+- DEC 9bfe464d-7e78-42f9-8a59-c8467cfcb92f: Git Workflow: Commits at Stable States by the User, Feasible with Limits
+
+  Supersedes this DEC as of 2026-12-21, together with DEC d44f7a55-6234-47ba-b0b8-a7fcae1b06b9; replaces its "one git commit per API write" part (FEAT feat-4-spike-cmp, Task 130.110).
+
 ### Goals
 
 - GOL a72b270f-2caf-4654-bf72-9dfa750f26ea: Support Multi-Hop and Similarity Queries of the Graph
@@ -90,6 +100,10 @@ Pros: richer native JSON/analytical performance; a production-grade vector servi
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-21 09:47:00.000+01:00 - Superseded
+
+Superseded by DEC d44f7a55-6234-47ba-b0b8-a7fcae1b06b9: In-Memory Model and Cold Start: Objects with an Optional Read-Only SQLite Index, Full Rebuild on Every Start and DEC 9bfe464d-7e78-42f9-8a59-c8467cfcb92f: Git Workflow: Commits at Stable States by the User, Feasible with Limits, together (FEAT feat-4-spike-cmp, Task 130.110); carried-forward parts are quoted under `## More Information` of DEC d44f7a55-6234-47ba-b0b8-a7fcae1b06b9 (DEC 9bfe464d-7e78-42f9-8a59-c8467cfcb92f replaces the "one git commit per API write" part and carries nothing forward).
 
 ### 2026-10-13 03:52:00.000+02:00 - Created
 

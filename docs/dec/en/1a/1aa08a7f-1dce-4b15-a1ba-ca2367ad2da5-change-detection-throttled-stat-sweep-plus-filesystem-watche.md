@@ -2,9 +2,9 @@
 classification: null
 created: '2026-12-20T22:11:04.528+01:00'
 id: 1aa08a7f-1dce-4b15-a1ba-ca2367ad2da5
-status: draft
+status: accepted
 type: dec
-updated: '2026-12-20T22:11:12.026+01:00'
+updated: '2026-12-21T09:48:24.858+01:00'
 version: 1.0.0
 ---
 
@@ -56,7 +56,7 @@ Design points (owner decision of 2026-12-20):
 - If events are lost, staleness is bounded by the throttle interval plus one sweep. On a network filesystem GraphMgr depends on the throttled sweep alone (not measured).
 - `FileSystemWatcher` had no buffer overflow in 6 000 events per host run (C# RESULTS 8); the full sweep on overflow is the safety net.
 - REQ d20e1a61 (per-file failure isolation, adapt to per line with read-only shard), REQ fd11706d (hybrid watch and poll triggers) and RSK 861a5931 need rewriting in the follow-up feature (FEAT feat-4-spike-cmp REQ-007).
-- This DEC will supersede DEC 3cccd4cb after owner acceptance (FEAT feat-4-spike-cmp REQ-005, Task 130.110).
+- This DEC supersedes DEC 3cccd4cb as of 2026-12-21 (FEAT feat-4-spike-cmp REQ-005, Task 130.110).
 
 ### Confirmation
 
@@ -102,7 +102,7 @@ Owner decision of 2026-12-20 on question D4 of the perf spike comparison (FEAT f
 
 - DEC 3cccd4cb-f488-4a6f-8005-f38d2b5e92ef: Change Detection: Git-Independent Filesystem Manifest with Hybrid Watch and Poll
 
-  To be superseded by this DEC after owner acceptance (Task 130.110); not yet marked.
+  Superseded by this DEC as of 2026-12-21 (Task 130.110).
 
 - DEC 0256d6fe-e130-4d77-a48c-2201ef13b856: Storage Layout: Sharded JSONL with 3-Character Id-Prefix Shards
 
@@ -191,6 +191,10 @@ Network filesystems and polling (the spike ran on local ext4 only); the throttle
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-21 09:47:00.000+01:00 - Accepted; supersedes DEC 3cccd4cb
+
+Accepted by the owner on 2026-12-21 (FEAT feat-4-spike-cmp, Task 130.105); supersedes DEC 3cccd4cb-f488-4a6f-8005-f38d2b5e92ef: Change Detection: Git-Independent Filesystem Manifest with Hybrid Watch and Poll (Task 130.110).
 
 ### 2026-12-20 22:10:48.000+01:00 - Created
 

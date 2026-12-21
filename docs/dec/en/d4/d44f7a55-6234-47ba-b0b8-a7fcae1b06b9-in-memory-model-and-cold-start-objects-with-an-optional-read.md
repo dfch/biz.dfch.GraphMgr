@@ -2,9 +2,9 @@
 classification: null
 created: '2026-12-20T22:11:01.722+01:00'
 id: d44f7a55-6234-47ba-b0b8-a7fcae1b06b9
-status: draft
+status: accepted
 type: dec
-updated: '2026-12-20T22:11:09.181+01:00'
+updated: '2026-12-21T09:48:25.246+01:00'
 version: 1.0.0
 ---
 
@@ -56,7 +56,7 @@ GraphMgr holds the graph as objects in memory (model (a)) and adds an optional, 
 - Weakest host run: `jsys1` (virtual machine with a slow cold page cache; comparison 7.7). The full rebuild passes there (0.41 of the limit at s12m), P-a is thin (0.90, and measured warm while cold loads are slower on this VM), M6c fails cold, and T3 fails at s12m width 3 (U1).
 - A persisted cache is not used; "rebuild everything, persist nothing" stays the invariant (carried forward below).
 - REQ 4d76e656 (multi-hop query via a derived SQLite index) and REQ 06f32855 (full rebuild of derived state on start) need rewriting in the follow-up feature (FEAT feat-4-spike-cmp REQ-007): API multi-hop queries run on the objects, SQL serves ad-hoc queries.
-- This DEC and DEC 9bfe464d-7e78-42f9-8a59-c8467cfcb92f together will supersede DEC 4a3b078a after owner acceptance (FEAT feat-4-spike-cmp REQ-005, Task 130.110); DEC 9bfe464d-7e78-42f9-8a59-c8467cfcb92f replaces its "one git commit per API write" part.
+- This DEC and DEC 9bfe464d-7e78-42f9-8a59-c8467cfcb92f together supersede DEC 4a3b078a as of 2026-12-21 (FEAT feat-4-spike-cmp REQ-005, Task 130.110); DEC 9bfe464d-7e78-42f9-8a59-c8467cfcb92f replaces its "one git commit per API write" part.
 
 ### Confirmation
 
@@ -104,7 +104,7 @@ Owner decisions of 2026-12-20 on questions D2 and D5 of the perf spike compariso
 
 - DEC 4a3b078a-852c-4a4e-87b5-816e17dd0a44: Derived State and Query Layer: Full Rebuild on Startup, SQLite with sqlite-vec
 
-  To be superseded by this DEC together with DEC 9bfe464d-7e78-42f9-8a59-c8467cfcb92f after owner acceptance (Task 130.110); not yet marked.
+  Superseded by this DEC together with DEC 9bfe464d-7e78-42f9-8a59-c8467cfcb92f as of 2026-12-21 (Task 130.110).
 
 - DEC 2c4a32c5-c9a7-4ad7-8740-53288b3ff15b: Overall Approach: Bespoke System Following the specmgr Pattern
 - DEC 1b5181b9-4156-49a3-9b55-92d25b6348ff: Implementation Language: C# / .NET 10
@@ -211,6 +211,10 @@ The following parts of DEC 4a3b078a-852c-4a4e-87b5-816e17dd0a44 were not decided
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-21 09:47:00.000+01:00 - Accepted; supersedes DEC 4a3b078a together with DEC 9bfe464d
+
+Accepted by the owner on 2026-12-21 (FEAT feat-4-spike-cmp, Task 130.105); supersedes DEC 4a3b078a-852c-4a4e-87b5-816e17dd0a44: Derived State and Query Layer: Full Rebuild on Startup, SQLite with sqlite-vec, together with DEC 9bfe464d-7e78-42f9-8a59-c8467cfcb92f (Task 130.110).
 
 ### 2026-12-20 22:10:48.000+01:00 - Created
 

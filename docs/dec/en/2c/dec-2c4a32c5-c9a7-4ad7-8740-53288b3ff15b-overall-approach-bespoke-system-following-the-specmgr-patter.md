@@ -4,7 +4,7 @@ created: '2026-10-13T03:52:04.972+02:00'
 id: 2c4a32c5-c9a7-4ad7-8740-53288b3ff15b
 status: accepted
 type: dec
-updated: '2026-10-13T04:00:46.693+02:00'
+updated: '2026-12-21T09:47:52.638+01:00'
 version: 1.0.0
 ---
 
@@ -93,6 +93,13 @@ Pros: typed elements plus typed, directed relationships in pure text in git, off
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-21 09:47:00.000+01:00 - Driver clarified after the perf spike; decision still holds
+
+- The decision driver "every node and edge its own file" (Decision Drivers: "every node and edge must be a plain-text file diffable and reviewable with standard git tooling") is replaced by "one line per entity in sharded plain-text files", as decided in DEC 0256d6fe-e130-4d77-a48c-2201ef13b856: Storage Layout: Sharded JSONL with 3-Character Id-Prefix Shards (FEAT feat-4-spike-cmp, Task 130.110). The data stays plain text, diffable and reviewable with standard git tooling.
+- The decision itself still holds: a bespoke system, edges as first-class stored entities, and data-driven JSON Schema type schemas.
+- With DEC 1b5181b9-4156-49a3-9b55-92d25b6348ff: Implementation Language: C# / .NET 10, the JSON Schema type schemas are validated with JsonSchema.Net (DEC d44f7a55-6234-47ba-b0b8-a7fcae1b06b9). The rejected alternative "code-driven Pydantic models" is Python-specific context only; the rejection of code-driven per-type models stays valid.
+- Kept by owner decision of 2026-12-21 with the body unchanged except this entry; the owner considered splitting this DEC into three DECs (build vs adopt, first-class edges, data-driven schemas) or retitling it, and chose to keep it.
 
 ### 2026-10-13 03:52:00.000+02:00 - Created
 

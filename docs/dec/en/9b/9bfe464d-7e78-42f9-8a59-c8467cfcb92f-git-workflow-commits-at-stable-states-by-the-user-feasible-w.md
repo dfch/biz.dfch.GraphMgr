@@ -2,9 +2,9 @@
 classification: null
 created: '2026-12-20T22:11:05.876+01:00'
 id: 9bfe464d-7e78-42f9-8a59-c8467cfcb92f
-status: draft
+status: accepted
 type: dec
-updated: '2026-12-20T22:11:13.484+01:00'
+updated: '2026-12-21T09:48:25.543+01:00'
 version: 1.0.0
 ---
 
@@ -44,7 +44,7 @@ The agreed workflow, git commits at stable states made by the user (GraphMgr doe
 - GraphMgr never runs `git commit`; the "one git commit per API write" part of DEC 4a3b078a is replaced. REQ d851888c (one git commit per API write) and AGENTS.md "Planned architecture" need rewriting in the follow-up feature (FEAT feat-4-spike-cmp REQ-007).
 - Change detection must absorb bulk external changes such as `git pull` with a full sweep (DEC 1aa08a7f-1dce-4b15-a1ba-ca2367ad2da5).
 - Mitigations for large stable states on large stores, named and not decided (comparison 6.6): commit more often (smaller stable states); enable `core.untrackedCache` or `core.fsmonitor` (pinned off in M7); split the repository.
-- This DEC and DEC d44f7a55-6234-47ba-b0b8-a7fcae1b06b9 together will supersede DEC 4a3b078a after owner acceptance (FEAT feat-4-spike-cmp REQ-005, Task 130.110); this DEC replaces its "one git commit per API write" part.
+- This DEC and DEC d44f7a55-6234-47ba-b0b8-a7fcae1b06b9 together supersede DEC 4a3b078a as of 2026-12-21 (FEAT feat-4-spike-cmp REQ-005, Task 130.110); this DEC replaces its "one git commit per API write" part.
 
 ### Confirmation
 
@@ -88,7 +88,7 @@ Owner decision of 2026-12-20 on question D6 of the perf spike comparison (FEAT f
 
 - DEC 4a3b078a-852c-4a4e-87b5-816e17dd0a44: Derived State and Query Layer: Full Rebuild on Startup, SQLite with sqlite-vec
 
-  To be superseded by this DEC together with DEC d44f7a55-6234-47ba-b0b8-a7fcae1b06b9 after owner acceptance (Task 130.110); not yet marked.
+  Superseded by this DEC together with DEC d44f7a55-6234-47ba-b0b8-a7fcae1b06b9 as of 2026-12-21 (Task 130.110).
 
 - DEC d44f7a55-6234-47ba-b0b8-a7fcae1b06b9: In-Memory Model and Cold Start: Objects with an Optional Read-Only SQLite Index, Full Rebuild on Every Start
 
@@ -157,6 +157,10 @@ At s1m the rows cover widths 2 and 3; M7 ran s12m at width 3 only. The worst cas
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-21 09:47:00.000+01:00 - Accepted; supersedes DEC 4a3b078a together with DEC d44f7a55
+
+Accepted by the owner on 2026-12-21 (FEAT feat-4-spike-cmp, Task 130.105); supersedes DEC 4a3b078a-852c-4a4e-87b5-816e17dd0a44: Derived State and Query Layer: Full Rebuild on Startup, SQLite with sqlite-vec, together with DEC d44f7a55-6234-47ba-b0b8-a7fcae1b06b9 (Task 130.110); this DEC replaces its "one git commit per API write" part.
 
 ### 2026-12-20 22:10:48.000+01:00 - Created
 

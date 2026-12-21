@@ -4,7 +4,7 @@ created: '2026-12-13T11:59:45.189+01:00'
 id: feat-4-spike-cmp
 status: planning
 type: feat
-updated: '2026-12-20T22:13:18.895+01:00'
+updated: '2026-12-21T09:52:18.544+01:00'
 version: 1.0.0
 ---
 
@@ -39,20 +39,26 @@ The questions and the measurements that answer them:
 - REQ-004: After owner review, the owner decides each question and which host runs the decisions are based on; the decisions are recorded in Decisions Made. Amended by owner decision of 2026-12-20 (formerly "the owner chooses the target host run"): there is no single target host run; GraphMgr may run on all five measured host runs and on other systems, and all five host runs are reference classes. Each decision is then recorded as a specmgr DEC based on the owner's decision, stating that it holds on all five host runs and quoting the range over the host runs and, where relevant, the weakest host run with its reason, with options, pros and cons, references in tag form to the TXT documents of REQ-008, and links to issues #1 to #4. The decision method (per host run, no overall verdict across host runs) is unchanged. Each DEC that replaces an old DEC carries forward, verbatim and with its source, the parts of the old DEC that the spike did not decide again, under `## More Information`. A carried-forward item whose premise no longer holds after the decision (for example sqlite-vec when SQLite is not chosen) is recorded there as an open question instead.
 - REQ-005: Only after the owner has accepted the new DECs, the replaced DECs are marked superseded: DEC a6235507-22fa-4aed-a45e-d9707c0f13bd (storage layout) by the D3 DEC; DEC 4a3b078a-852c-4a4e-87b5-816e17dd0a44 (derived state) fully, by the D2/D5 DEC and the D6 DEC together (still-valid parts such as SQLite rather than DuckDB, sqlite-vec for embeddings, type-level write locks and one shared core library are carried forward); DEC 3cccd4cb-f488-4a6f-8005-f38d2b5e92ef (change detection) by the D4 DEC (git-independent detection and stat before hash are carried forward; failure isolation becomes per line, with a shard that contains invalid lines read-only for the API until fixed, as decided by the owner in S7). The links go both ways in `## Related Artifacts` (`### Decisions`, `DEC <uuid>: <title>`) plus an `## Updates` entry in old and new DEC. DEC 2c4a32c5-c9a7-4ad7-8740-53288b3ff15b stays accepted with its body unchanged; an `## Updates` entry states that its driver "every node and edge its own file" is replaced by "one line per entity in sharded plain-text files", referencing the D3 DEC.
 - REQ-006: Before the tag of REQ-008 is created, the owner decides for the raw data outside git (the launcher job logs of FEAT feat-1-spike-cs, FEAT feat-2-spike-py and FEAT feat-5-spike-dgx2, the smoke and probe tarball removed under TSK f4c94fce R4, and the local logs that hold the C# `FileSystemWatcher` event counts) whether it is kept with the tag or dropped knowingly; the decision is recorded in Decisions Made and carried out. Amended by owner decision of 2026-12-20: it is kept, as raw files (not a tarball) on the orphan branch `archive/spike-perf-raw` with a README that names the tag `spike-perf-results`, its commit and the contents of each folder; the branch is pushed only after a read-only inventory of the hosts `jsys0`, `jsys1` and `dgx2`, a scan for sensitive content (user names, home paths, internal addresses, tokens) and the owner's OK. After the DECs are accepted, the owner decides whether `spike/` is kept, archived or deleted, and what happens to the spike data, toolchains, virtual environments and caches on the hosts `nxt`, `jsys0`, `jsys1` and `dgx2` (including `tmp/` on nxt); the decisions are recorded in Decisions Made and carried out. If `spike/` is archived or deleted, the pointers to it in AGENTS.md ("Spike") are changed to the tag in the same pull request; no other AGENTS.md change is made here. The git-tracked raw data stays available through the git tag of REQ-008 in every case.
-- REQ-007: The documents affected by the new DECs are listed (id or path, title, kind of change needed) in a follow-up GitHub issue and in this plan's `### More Information`: at least REQ d851888c-2f99-4f84-b0b9-f9de01b55c9b (one commit per write), REQ 06f32855-c050-4fcd-8538-a3550ccff070 (full rebuild on start), REQ 41498f3b-3061-43d1-b910-44cc5d859409 (node folder layout), REQ d20e1a61-7dad-4978-812b-53f35287acf4 (failure isolation: adapt to per line with read-only shard), REQ 6d237d5a-0bab-4bce-b331-51d4a2c008c2 (type-level lock), REQ fd11706d (hybrid watch and poll triggers), REQ 4d76e656 (multi-hop query via derived SQLite index), REQ 0acf8b18, REQ 2fdb2f37, REQ cbad3818, RSK 380eb6dc-eb38-4046-8884-14b4058d6410 (inode exhaustion), RSK 8401d706-a3dd-4205-9675-f73daec6d144 (cold start), RSK 861a5931 (watch-descriptor exhaustion), RSK 6342b261, the other affected REQ, UC, VCR, RSK and GOL documents, PRB e1dd6083-cbd6-42da-a285-bf9e80c21d5a, QA 797b22c3-dd5d-4a66-ac74-64a1f1ce36ee, the `diagrams/` sources and renders, and AGENTS.md ("Accepted decisions", "Planned architecture" and, unless changed under REQ-006, "Spike"). They are not changed here.
+- REQ-007: The documents affected by the new DECs that stay out of scope here are listed (id or path, title, kind of change needed) in a follow-up GitHub issue and in this plan's `### More Information`: at least the affected UC and GOL documents, PRB e1dd6083-cbd6-42da-a285-bf9e80c21d5a, QA 797b22c3-dd5d-4a66-ac74-64a1f1ce36ee, the `diagrams/` sources and renders, and AGENTS.md ("Accepted decisions", "Planned architecture", the DEC file-naming statement under "docs/" (the specmgr tool names new DEC files `<uuid>-<slug>.md` without the `dec-` prefix; owner decision of 2026-12-21: to be revisited) and, unless changed under REQ-006, "Spike"). The list also states the outcome of REQ-010 to REQ-012 (REQs kept, changed, rejected or superseded and new; VCRs deleted, changed and new; RSKs updated) and any UC, GOL, PRB, QA or diagram change that the walkthrough identifies but leaves out of scope. These documents are not changed here. Amended by owner decision of 2026-12-21: the REQ, VCR and RSK documents (among them REQ d851888c-2f99-4f84-b0b9-f9de01b55c9b, REQ 06f32855-c050-4fcd-8538-a3550ccff070, REQ 41498f3b-3061-43d1-b910-44cc5d859409, REQ d20e1a61-7dad-4978-812b-53f35287acf4, REQ 6d237d5a-0bab-4bce-b331-51d4a2c008c2, REQ fd11706d, REQ 4d76e656, REQ 0acf8b18, REQ 2fdb2f37, REQ cbad3818, RSK 380eb6dc-eb38-4046-8884-14b4058d6410, RSK 8401d706-a3dd-4205-9675-f73daec6d144, RSK 861a5931 and RSK 6342b261) are updated in this feature under REQ-010 to REQ-012.
 - REQ-008: Before any DEC is created, the comparison of REQ-002 and the three RESULTS.md reports (`results/shared/RESULTS.md` of FEAT feat-3-spike-base, `results/csharp/RESULTS.md` of FEAT feat-1-spike-cs and `results/python/RESULTS.md` of FEAT feat-2-spike-py, the latter two co-authored by FEAT feat-5-spike-dgx2 for `dgx2`; all updated after any rerun) are stored as specmgr TXT documents, and the commit holding all raw results is tagged `spike-perf-results` and pushed; the TXT documents name the tag.
 - REQ-009: A gap that matters for a decision is closed by a rerun, executed in this feature. A rerun follows the rules R1 to R10 of TSK f4c94fce (C# first, a single orchestrator with `--lock-wait 0`, batch split at configuration boundaries, cache deletion, newest-batch rule, hash checks). Its results go to the owning feature's results folder (`dgx2` cells: `results/<lang>/dgx2/`, owned by FEAT feat-5-spike-dgx2), the RESULTS.md that holds the cell is regenerated, and the owning feature gets an `## Updates` entry (for `dgx2` cells FEAT feat-5-spike-dgx2, plus FEAT feat-1-spike-cs or FEAT feat-2-spike-py as co-owner of the report). A gap caused by a defect in spike code is fixed by a pull request into `dev` against the owning feature's code before the rerun; the new `bench_commit` is then added to the commit descriptions of the report generators (for example `BENCH_DIFF` in `spike/perf/dotnet/results_report.py`) and to the RESULTS.md known-limitations section, so the report does not call it unrecorded. Before the first rerun, the owner decides whether the shared-script fixes of issue #17 (for example `hashes --record` writing PASS and exiting 1) must land first. A question that the measurements cannot answer is decided on non-performance grounds, and the DEC states the gap.
+- REQ-010: (Added by owner decision of 2026-12-21.) Each REQ in `docs/req/` is reviewed with the owner, one at a time, against the accepted DECs, and is kept, changed, or rejected/superseded; new REQs are created where a DEC needs one. For each REQ the outcome, its reason and the deciding DEC are recorded in the REQ (`## Updates`, and the REQ's notes where it is changed) and in Decisions Made. The changes are made with the specmgr tools; REQ `## Level` stays `SRS`, and obligation is expressed in the statement wording ("shall").
+- REQ-011: (Added by owner decision of 2026-12-21.) The VCRs follow the REQ outcomes of REQ-010: a VCR whose REQ is rejected or superseded is deleted; a VCR whose REQ changes is updated; a new REQ gets a new VCR. Acceptance criteria take the spike thresholds (RM 14, T1 to T7) and the figures of the comparison TXT 477c41a8-79fb-4fb5-8334-fbe3e7ea702d where applicable. Afterwards every VCR verifies an existing, non-rejected REQ or UC.
+- REQ-012: (Added by owner decision of 2026-12-21.) Each RSK in `docs/rsk/` is reviewed with the owner, and its residual assessment, strategy, mitigation and status are updated from the accepted DECs and the spike figures, citing them (DEC ids, and the comparison TXT with its section).
 
 ### Acceptance Criteria
 
 - [ ] ACC-001: The completeness check of REQ-001 is part of the comparison and names its tools; every gap is closed by a rerun (REQ-009, including the regenerated RESULTS.md and the owning feature's `## Updates` entry) or explained; the decisions on issue #11 and issue #17 are recorded in Decisions Made.
 - [ ] ACC-002: The comparison contains everything REQ-002 requires, for all five host runs (`nxt`, `nxt-w8`, `jsys0`, `jsys1`, `dgx2`), every cell of the RM 13 matrix and every RM 14 verdict, including the caveats section.
 - [x] ACC-003: The comparison answers D1 to D5 and the feasibility question D6 per host run as required by REQ-003, and the owner has reviewed it. Met: owner review item by item on 2026-12-20 (Decisions Made of 2026-12-20 16:50 and 17:09).
-- [ ] ACC-004: The owner's decision on the host runs is recorded (amended by owner decision of 2026-12-20: no single target host run, all five host runs as reference classes); the DECs of REQ-004 exist in `docs/dec/`, state that each decision holds on all five host runs with the range over them and, where relevant, the weakest host run with its reason, are accepted by the owner, carry forward the still-valid parts under `## More Information`, state any unanswered gap, and pass `specmgr lint` and the specmgr `validate` tool.
-- [ ] ACC-005: The superseded DECs carry the superseded status and the two-way links of REQ-005, set only after the new DECs were accepted; DEC 2c4a32c5 has its `## Updates` entry.
+- [x] ACC-004: The owner's decision on the host runs is recorded (amended by owner decision of 2026-12-20: no single target host run, all five host runs as reference classes); the DECs of REQ-004 exist in `docs/dec/`, state that each decision holds on all five host runs with the range over them and, where relevant, the weakest host run with its reason, are accepted by the owner, carry forward the still-valid parts under `## More Information`, state any unanswered gap, and pass `specmgr lint` and the specmgr `validate` tool. Met on 2026-12-21: the five DECs accepted by the owner (Task 130.105), lint and validate pass (Updates of 2026-12-21 09:50).
+- [x] ACC-005: The superseded DECs carry the superseded status and the two-way links of REQ-005, set only after the new DECs were accepted; DEC 2c4a32c5 has its `## Updates` entry. Met on 2026-12-21 (Task 130.110, Updates of 2026-12-21 09:50).
 - [ ] ACC-006: The decisions about the raw data outside git, `spike/` and the host data are recorded and carried out (REQ-006); AGENTS.md does not point to missing files.
 - [ ] ACC-007: The list of affected documents (REQ-007) is in a follow-up GitHub issue and in this plan's `### More Information`.
 - [x] ACC-008: The four TXT documents of REQ-008 (the comparison and the three RESULTS.md reports) exist, parse and name the tag `spike-perf-results`; the tag exists on GitHub before the first DEC is created. Met on 2026-12-20: TXTs 477c41a8, b24ac8ee, ee74c211, 42b34b6b; tag on 83f1e28b pushed before any DEC (Updates of 2026-12-20 21:47).
+- [ ] ACC-009: Every REQ in `docs/req/` has been reviewed with the owner and has a recorded outcome (kept, changed, or rejected/superseded) with its reason and deciding DEC, in the REQ's `## Updates` and in Decisions Made; changed and new REQs pass `specmgr lint` (REQ-010).
+- [ ] ACC-010: The VCR set is consistent with the REQ outcomes: no VCR remains for a rejected or superseded REQ, the VCRs of changed REQs are updated, each new REQ has a VCR, every VCR verifies an existing, non-rejected REQ or UC, and `specmgr lint` passes on all VCRs (REQ-011).
+- [ ] ACC-011: All four RSKs have an updated residual assessment, strategy, mitigation and status that cite the DECs and the spike figures, and `specmgr lint` passes on them (REQ-012).
 
 ### Scope
 
@@ -62,13 +68,14 @@ The questions and the measurements that answer them:
 - One recommendation per question and host run (feasibility statement for D6); the owner's decisions per question, with all five host runs as reference classes (owner decision of 2026-12-20: no single target host run), and sizing guidance derived from the measurements.
 - The TXT documents, the git tag, the DECs with carried-forward parts, the superseded status of the old DECs and the update of DEC 2c4a32c5.
 - The decisions about the raw data outside git, `spike/` and the host data, and their execution, including the AGENTS.md pointer change of REQ-006.
-- The list of documents that the new design affects.
+- The list of documents that the new design affects and that stay out of scope here (REQ-007).
+- Updating the REQ, VCR and RSK documents to the new design: the REQ walkthrough with the owner, the VCR changes that follow from it, and the RSK updates (REQ-010 to REQ-012, Phase 135; owner decision of 2026-12-21).
 - Closing the spike coordination documents (TSK f4c94fce, TXT e552cecc, issue #4).
 
 #### Explicitly Out Of Scope
 
 - New kinds of measurement, including diagnostic runs for unexplained results (reruns of existing measurements are in scope, REQ-009).
-- Updating REQ, UC, VCR, RSK, GOL, PRB, QA, diagrams and AGENTS.md to the new design (follow-up feature); the only AGENTS.md change here is the pointer change of REQ-006.
+- Updating UC, GOL, PRB, QA, diagrams and AGENTS.md to the new design (listed under REQ-007 for follow-up work), unless the owner decides otherwise during the walkthrough of Phase 135; the only AGENTS.md change here is the pointer change of REQ-006. Amended by owner decision of 2026-12-21: REQ, VCR and RSK moved to Included.
 - The implementation of GraphMgr itself.
 
 ### Dependencies
@@ -83,7 +90,7 @@ The questions and the measurements that answer them:
 
 #### Blocks
 
-- The follow-up feature that updates the specification documents to the new design.
+- The follow-up work on the documents that stay out of scope here (UC, GOL, PRB, QA, diagrams, AGENTS.md; REQ-007). Amended by owner decision of 2026-12-21: the REQ, VCR and RSK updates are done in this feature (Phase 135), not in a follow-up feature.
 - The start of the GraphMgr implementation.
 
 ### Design Notes
@@ -168,10 +175,11 @@ DEC 2c4a32c5 stays accepted with an `## Updates` entry (REQ-005). The storage-pr
 
 ### Related Decisions
 
-- DEC 2c4a32c5-c9a7-4ad7-8740-53288b3ff15b: overall approach; stays accepted with an `## Updates` entry.
-- DEC a6235507-22fa-4aed-a45e-d9707c0f13bd: storage layout; to be superseded with carried-forward parts.
-- DEC 4a3b078a-852c-4a4e-87b5-816e17dd0a44: derived state and query layer; to be superseded by the D2/D5 and D6 DECs together, with carried-forward parts.
-- DEC 3cccd4cb-f488-4a6f-8005-f38d2b5e92ef: change detection; to be superseded with carried-forward parts.
+- DEC 2c4a32c5-c9a7-4ad7-8740-53288b3ff15b: overall approach; stays accepted with an `## Updates` entry (added 2026-12-21, Task 130.110).
+- DEC a6235507-22fa-4aed-a45e-d9707c0f13bd: storage layout; superseded on 2026-12-21 by DEC 0256d6fe-e130-4d77-a48c-2201ef13b856, with carried-forward parts.
+- DEC 4a3b078a-852c-4a4e-87b5-816e17dd0a44: derived state and query layer; superseded on 2026-12-21 by DEC d44f7a55-6234-47ba-b0b8-a7fcae1b06b9 (D2/D5) and DEC 9bfe464d-7e78-42f9-8a59-c8467cfcb92f (D6) together, with carried-forward parts.
+- DEC 3cccd4cb-f488-4a6f-8005-f38d2b5e92ef: change detection; superseded on 2026-12-21 by DEC 1aa08a7f-1dce-4b15-a1ba-ca2367ad2da5, with carried-forward parts.
+- DEC 1b5181b9-4156-49a3-9b55-92d25b6348ff: implementation language (D1); accepted on 2026-12-21, supersedes nothing.
 
 ### Task List
 
@@ -198,8 +206,15 @@ DEC 2c4a32c5 stays accepted with an `## Updates` entry (REQ-005). The storage-pr
 #### Phase 130: Decisions
 
 - [x] Task 130.100: Create the DECs with the specmgr tools, carrying forward the still-valid parts under `## More Information` (REQ-004). DECs created: 1b5181b9-4156-49a3-9b55-92d25b6348ff (D1), d44f7a55-6234-47ba-b0b8-a7fcae1b06b9 (D2/D5), 0256d6fe-e130-4d77-a48c-2201ef13b856 (D3), 1aa08a7f-1dce-4b15-a1ba-ca2367ad2da5 (D4), 9bfe464d-7e78-42f9-8a59-c8467cfcb92f (D6), status `draft`, on 2026-12-20; all five validate, lint, parse and resolve their references (Updates of 2026-12-20 22:12).
-- [ ] Task 130.105: Owner acceptance of the DECs.
-- [ ] Task 130.110: After acceptance, mark the superseded DECs with two-way links and add the `## Updates` entry to DEC 2c4a32c5 (REQ-005).
+- [x] Task 130.105: Owner acceptance of the DECs. Done on 2026-12-21: the owner accepted all five DECs and the six points flagged at Task 130.100 (Decisions Made of 2026-12-21 09:50).
+- [x] Task 130.110: After acceptance, mark the superseded DECs with two-way links and add the `## Updates` entry to DEC 2c4a32c5 (REQ-005). Done on 2026-12-21: five DECs `accepted`, DEC a6235507, DEC 4a3b078a and DEC 3cccd4cb `superseded` with two-way links and `## Updates` entries; DEC 2c4a32c5 kept accepted with its `## Updates` entry (owner option A) (Updates of 2026-12-21 09:50).
+
+#### Phase 135: Specification Cleanup
+
+- [ ] Task 135.100: REQ walkthrough with the owner (REQ-010): review each REQ in `docs/req/` one at a time against the accepted DECs; the owner decides keep, change, or reject/supersede; record each outcome with its reason and deciding DEC in Decisions Made (orchestrator-led).
+- [ ] Task 135.110: Apply the REQ outcomes with the specmgr tools (REQ-010): change the REQs to be changed, set the status of rejected or superseded REQs, create new REQs, and record the reason and the deciding DEC in each REQ's `## Updates`; `specmgr lint` passes.
+- [ ] Task 135.120: VCR changes (REQ-011): delete the VCRs of rejected or superseded REQs, update the VCRs of changed REQs, create VCRs for new REQs, with acceptance criteria taken from the spike thresholds where applicable; check that every VCR verifies an existing, non-rejected REQ or UC; `specmgr lint` passes.
+- [ ] Task 135.130: RSK walkthrough and updates (REQ-012): with the owner, update each RSK's residual assessment, strategy, mitigation and status from the DECs and the spike figures, citing them; `specmgr lint` passes.
 
 #### Phase 140: Close-Out
 
@@ -212,10 +227,11 @@ DEC 2c4a32c5 stays accepted with an `## Updates` entry (REQ-005). The storage-pr
 
 ### Current Status
 
-**As of 2026-12-20**: Phases 100, 110 and 120 are done (120.130 as amended: no single target host run; 120.135: raw data archived on the orphan branch `archive/spike-perf-raw`, commit c17cc304; 120.140: the four TXTs of REQ-008 are stored — comparison TXT 477c41a8-79fb-4fb5-8334-fbe3e7ea702d, RESULTS TXTs b24ac8ee-ed13-4d39-b455-eb4880ed8e4f, ee74c211-60b0-43e3-9640-cb034b488cb3, 42b34b6b-fe39-4af9-949c-579faeb3f234 — and the annotated tag `spike-perf-results` on 83f1e28b is on GitHub). The owner's decisions of 2026-12-20 are in Decisions Made and are applied to the comparison. Task 130.100 is done: the five DECs are created as drafts — D1 DEC 1b5181b9-4156-49a3-9b55-92d25b6348ff, D2/D5 DEC d44f7a55-6234-47ba-b0b8-a7fcae1b06b9, D3 DEC 0256d6fe-e130-4d77-a48c-2201ef13b856, D4 DEC 1aa08a7f-1dce-4b15-a1ba-ca2367ad2da5, D6 DEC 9bfe464d-7e78-42f9-8a59-c8467cfcb92f (Updates of 2026-12-20 22:12). Next steps:
+**As of 2026-12-21**: Phases 100, 110, 120 and 130 are done (120.130 as amended: no single target host run; 120.135: raw data archived on the orphan branch `archive/spike-perf-raw`, commit c17cc304; 120.140: the four TXTs of REQ-008 are stored — comparison TXT 477c41a8-79fb-4fb5-8334-fbe3e7ea702d, RESULTS TXTs b24ac8ee-ed13-4d39-b455-eb4880ed8e4f, ee74c211-60b0-43e3-9640-cb034b488cb3, 42b34b6b-fe39-4af9-949c-579faeb3f234 — and the annotated tag `spike-perf-results` on 83f1e28b is on GitHub). The five DECs are accepted by the owner (Task 130.105) — D1 DEC 1b5181b9-4156-49a3-9b55-92d25b6348ff, D2/D5 DEC d44f7a55-6234-47ba-b0b8-a7fcae1b06b9, D3 DEC 0256d6fe-e130-4d77-a48c-2201ef13b856, D4 DEC 1aa08a7f-1dce-4b15-a1ba-ca2367ad2da5, D6 DEC 9bfe464d-7e78-42f9-8a59-c8467cfcb92f — and DEC a6235507, DEC 4a3b078a and DEC 3cccd4cb are superseded with two-way links; DEC 2c4a32c5 stays accepted with its `## Updates` entry (Task 130.110; Updates of 2026-12-21 09:50). By owner decision of 2026-12-21 the specification cleanup (REQ, VCR, RSK) is part of this feature (Phase 135, REQ-010 to REQ-012). Next steps:
 
-- Task 130.105: owner review and acceptance of the five DECs.
-- Task 130.110 (after acceptance): mark DEC a6235507, DEC 4a3b078a and DEC 3cccd4cb superseded with two-way links, and add the `## Updates` entry to DEC 2c4a32c5.
+- Phase 135, Task 135.100: REQ walkthrough with the owner, one REQ at a time (orchestrator-led; REQ-010).
+- Then Tasks 135.110 (apply the REQ outcomes), 135.120 (VCR changes) and 135.130 (RSK walkthrough and updates).
+- Then Phase 140 (close-out).
 - Merge `feat-4-spike-cmp` into `dev` with a merge commit (not a squash), so that the tagged commit stays reachable.
 
 ### Blockers
@@ -227,6 +243,16 @@ DEC 2c4a32c5 stays accepted with an `## Updates` entry (REQ-005). The storage-pr
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-21 09:50:00.000+01:00 - Phase 130 done: DECs accepted, old DECs superseded (Tasks 130.105, 130.110); scope extended (Phase 135)
+
+- Task 130.105: the owner accepted the five DECs on 2026-12-21 (Decisions Made of 2026-12-21 09:50). `set_status` through `proposed` to `accepted` for DEC 1b5181b9-4156-49a3-9b55-92d25b6348ff, DEC d44f7a55-6234-47ba-b0b8-a7fcae1b06b9, DEC 0256d6fe-e130-4d77-a48c-2201ef13b856, DEC 1aa08a7f-1dce-4b15-a1ba-ca2367ad2da5 and DEC 9bfe464d-7e78-42f9-8a59-c8467cfcb92f: the DEC status machine of specmgr allows `draft` only to `proposed` or `rejected`, so each DEC went `draft` → `proposed` → `accepted` (both steps on 2026-12-21, after the owner's acceptance).
+- Task 130.110: `set_status` `superseded` for DEC a6235507-22fa-4aed-a45e-d9707c0f13bd, DEC 4a3b078a-852c-4a4e-87b5-816e17dd0a44 and DEC 3cccd4cb-f488-4a6f-8005-f38d2b5e92ef, after the acceptance. Body changes through the specmgr `edit` tool only:
+  - Old DECs: a new `### Decisions` subsection (before `### Goals`) in `## Related Artifacts` that names the superseding DEC(s) as `DEC <uuid>: <title>` with a note "Supersedes this DEC as of 2026-12-21"; a "Superseded" `## Updates` entry naming the new DEC(s) and pointing to the carried-forward parts under `## More Information` of the new DEC. No other part of the old bodies changed.
+  - New DECs: the note under the old DEC in `### Decisions` changed from "To be superseded … not yet marked" to "Superseded by this DEC … as of 2026-12-21"; the matching `### Consequences` bullet of D2/D5, D3, D4 and D6 changed from "will supersede … after owner acceptance" to "supersedes … as of 2026-12-21" (same statement, tense only); an "Accepted" `## Updates` entry (D1: acceptance only, it supersedes nothing).
+  - DEC 2c4a32c5-c9a7-4ad7-8740-53288b3ff15b: stays `accepted`; one `## Updates` entry per the owner's option A (Decisions Made of 2026-12-21 09:50); no other body change.
+- Plan amended for the scope extension (owner decision of 2026-12-21): Scope, REQ-007, new REQ-010 to REQ-012, new ACC-009 to ACC-011, new Phase 135 (Tasks 135.100 to 135.130), Blocks, Related Decisions (now past tense). Tasks 130.105 and 130.110 and ACC-004 and ACC-005 ticked.
+- Checks: `specmgr lint` on the nine DECs and this plan: 10 linted, 0 failed, layout 0; `parse_dec` and `get_dec` parse all nine DECs; `parse_feat` parses this plan; `list_references` 0 errors for each DEC (a6235507: 4, 4a3b078a: 5, 3cccd4cb: 4, 2c4a32c5: 7, 1b5181b9: 14, d44f7a55: 20, 0256d6fe: 19, 1aa08a7f: 17, 9bfe464d: 16 references); status: five new `accepted`, three old `superseded`, 2c4a32c5 `accepted`; `make_comparison.py --check` exits 0 (6 720 verdict cells, 260 summary rows equal; 846 049 bytes).
 
 #### 2026-12-20 22:12:00.000+01:00 - Phase 130 part 1: the five DECs created as drafts (Task 130.100 done)
 
@@ -391,6 +417,36 @@ Plan drafted from the 2026-12-13 planning session (decision 8: create the compar
 ### Decisions Made
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-21 09:50:00.000+01:00 - Scope extension: specification cleanup in this feature (owner decision; REQ-010 to REQ-012, Phase 135)
+
+The owner decided on 2026-12-21 that the specification cleanup is done **in this feature**, not in a follow-up feature:
+
+- First the REQs are re-examined one by one with the owner (keep, change, or reject/supersede), with the reason and the deciding DEC recorded (REQ-010).
+- Then the VCRs follow the REQ outcomes: deleted when their REQ is rejected or superseded, updated when it changes, created for new REQs (REQ-011).
+- Then the RSKs' residual assessment, strategy, mitigation and status are updated from the DEC outcomes and the spike figures (REQ-012).
+- UCs, GOLs, the PRB, the QA, the diagrams and AGENTS.md stay as they are for now (except the REQ-006 pointer change), unless the owner decides otherwise during the walkthrough. REQ-007 now lists only these remaining documents plus the outcome of REQ-010 to REQ-012.
+
+Applied to the plan: Scope (REQ, VCR and RSK updates moved to Included), REQ-007 adjusted, REQ-010 to REQ-012 and ACC-009 to ACC-011 added, new Phase 135 "Specification Cleanup" (Tasks 135.100 to 135.130) between Phase 130 and Phase 140, Blocks adjusted.
+
+#### 2026-12-21 09:50:00.000+01:00 - DEC 2c4a32c5 kept (owner decision, option A; Task 130.110)
+
+The owner decided on 2026-12-21 to keep DEC 2c4a32c5-c9a7-4ad7-8740-53288b3ff15b accepted with its body unchanged except a new `## Updates` entry, which states: (a) its driver "every node and edge its own file" is replaced by "one line per entity in sharded plain-text files", referencing DEC 0256d6fe-e130-4d77-a48c-2201ef13b856; (b) the decision itself (bespoke system, first-class edges, data-driven JSON Schema type schemas) still holds; with D1 (DEC 1b5181b9-4156-49a3-9b55-92d25b6348ff, C#) the schemas are validated with JsonSchema.Net, and the rejected alternative "code-driven Pydantic models" is Python-specific context only. The owner considered splitting the DEC into three DECs (build vs adopt, first-class edges, data-driven schemas) or retitling it, and chose to keep it as it is.
+
+#### 2026-12-21 09:50:00.000+01:00 - Supersession of the old DECs (Task 130.110, owner decision)
+
+The owner decided on 2026-12-21 to accept the five new DECs and to supersede the three old DECs as REQ-005 specifies: DEC a6235507-22fa-4aed-a45e-d9707c0f13bd by DEC 0256d6fe-e130-4d77-a48c-2201ef13b856 (D3); DEC 4a3b078a-852c-4a4e-87b5-816e17dd0a44 by DEC d44f7a55-6234-47ba-b0b8-a7fcae1b06b9 (D2/D5) and DEC 9bfe464d-7e78-42f9-8a59-c8467cfcb92f (D6) together; DEC 3cccd4cb-f488-4a6f-8005-f38d2b5e92ef by DEC 1aa08a7f-1dce-4b15-a1ba-ca2367ad2da5 (D4). The links go both ways in `## Related Artifacts` `### Decisions`, and each old and new DEC has an `## Updates` entry.
+
+#### 2026-12-21 09:50:00.000+01:00 - The five DECs accepted (Task 130.105, owner decision)
+
+The owner reviewed and accepted on 2026-12-21 the five new DECs: DEC 1b5181b9-4156-49a3-9b55-92d25b6348ff (D1 language), DEC d44f7a55-6234-47ba-b0b8-a7fcae1b06b9 (D2/D5), DEC 0256d6fe-e130-4d77-a48c-2201ef13b856 (D3 storage layout), DEC 1aa08a7f-1dce-4b15-a1ba-ca2367ad2da5 (D4 change detection) and DEC 9bfe464d-7e78-42f9-8a59-c8467cfcb92f (D6 git workflow). The owner also accepted "OK for now" the six points flagged at Task 130.100:
+
+1. The links from the new DECs to the old DECs were already present in the drafts.
+2. The open question "where embeddings live when the index is switched off" (DEC d44f7a55) stays open.
+3. The type-level write lock is carried forward; finer locking is an open question.
+4. The old sentence "SQLite is the query engine…" of DEC 4a3b078a is quoted in full with a note.
+5. `par-sgc` is the deployment setting on "many-core hosts", including `dgx2`.
+6. The DEC file names stay as written by the tool (`<uuid>-<slug>.md`, without the `dec-` prefix of the four older DECs); the naming statement in AGENTS.md is to be revisited, and is added to the REQ-007 list.
 
 #### 2026-12-20 21:47:00.000+01:00 - Tag `spike-perf-results` (owner OK)
 

@@ -2,9 +2,9 @@
 classification: null
 created: '2026-12-20T22:11:03.145+01:00'
 id: 0256d6fe-e130-4d77-a48c-2201ef13b856
-status: draft
+status: accepted
 type: dec
-updated: '2026-12-20T22:11:10.684+01:00'
+updated: '2026-12-21T09:48:24.507+01:00'
 version: 1.0.0
 ---
 
@@ -48,7 +48,7 @@ Nodes and edges are stored as sharded JSONL, one entity per line, with a shard w
 - Git (DEC 9bfe464d-7e78-42f9-8a59-c8467cfcb92f): T7 after 100 changes passes at width 3 on every host run; at s1m, width 2 costs several times the width-3 values for 100 changes and still passes (at most 0.117 of the limit; comparison 3.3, 6.3).
 - The decision does not rest on U1 alone at s12m, because the typical write is slow at width 2; at s1m the width-2 T3 fails and on `jsys1` the width-3 fails rest on U1.
 - REQ 41498f3b (node folder layout with attachments) and RSK 380eb6dc need rewriting or reassessment in the follow-up feature (FEAT feat-4-spike-cmp REQ-007); DEC 2c4a32c5 gets an `## Updates` entry that its driver "every node and edge its own file" is replaced by "one line per entity in sharded plain-text files" (Task 130.110).
-- This DEC will supersede DEC a6235507 after owner acceptance (FEAT feat-4-spike-cmp REQ-005, Task 130.110).
+- This DEC supersedes DEC a6235507 as of 2026-12-21 (FEAT feat-4-spike-cmp REQ-005, Task 130.110).
 
 ### Confirmation
 
@@ -93,7 +93,7 @@ Owner decision of 2026-12-20 on question D3 of the perf spike comparison (FEAT f
 
 - DEC a6235507-22fa-4aed-a45e-d9707c0f13bd: Storage Layout: One File per Entity, 256 Id-Prefix Shards
 
-  To be superseded by this DEC after owner acceptance (Task 130.110); not yet marked.
+  Superseded by this DEC as of 2026-12-21 (Task 130.110).
 
 - DEC 2c4a32c5-c9a7-4ad7-8740-53288b3ff15b: Overall Approach: Bespoke System Following the specmgr Pattern
 - DEC 1aa08a7f-1dce-4b15-a1ba-ca2367ad2da5: Change Detection: Throttled Stat Sweep plus Filesystem Watcher, Failure Isolation per Line
@@ -171,6 +171,10 @@ Not carried forward, because this DEC or the 2026-12-13 design discussion replac
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-21 09:47:00.000+01:00 - Accepted; supersedes DEC a6235507
+
+Accepted by the owner on 2026-12-21 (FEAT feat-4-spike-cmp, Task 130.105); supersedes DEC a6235507-22fa-4aed-a45e-d9707c0f13bd: Storage Layout: One File per Entity, 256 Id-Prefix Shards (Task 130.110).
 
 ### 2026-12-20 22:10:48.000+01:00 - Created
 

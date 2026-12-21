@@ -2,9 +2,9 @@
 classification: null
 created: '2026-10-13T03:59:10.706+02:00'
 id: a6235507-22fa-4aed-a45e-d9707c0f13bd
-status: accepted
+status: superseded
 type: dec
-updated: '2026-10-13T04:00:48.749+02:00'
+updated: '2026-12-21T09:47:52.189+01:00'
 version: 1.0.0
 ---
 
@@ -72,6 +72,12 @@ Session ses_ed8c0da78ffeLB78W5hsXJNOor, recorded in first-conversation.md sectio
 
 ## Related Artifacts
 
+### Decisions
+
+- DEC 0256d6fe-e130-4d77-a48c-2201ef13b856: Storage Layout: Sharded JSONL with 3-Character Id-Prefix Shards
+
+  Supersedes this DEC as of 2026-12-21 (FEAT feat-4-spike-cmp, Task 130.110).
+
 ### Goals
 
 - GOL 1585066f-9fc7-44bb-a3be-3c5e6cf91cde: Keep Graph Data Precisely Trackable in Git
@@ -90,6 +96,10 @@ Pros: far fewer files; sequential bulk reads; cheap true appends. Cons: update a
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-21 09:47:00.000+01:00 - Superseded
+
+Superseded by DEC 0256d6fe-e130-4d77-a48c-2201ef13b856: Storage Layout: Sharded JSONL with 3-Character Id-Prefix Shards (FEAT feat-4-spike-cmp, Task 130.110); carried-forward parts are quoted under `## More Information` of the new DEC.
 
 ### 2026-10-13 03:52:00.000+02:00 - Created
 

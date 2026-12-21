@@ -2,9 +2,9 @@
 classification: null
 created: '2026-12-20T22:11:00.195+01:00'
 id: 1b5181b9-4156-49a3-9b55-92d25b6348ff
-status: draft
+status: accepted
 type: dec
-updated: '2026-12-20T22:11:07.277+01:00'
+updated: '2026-12-21T09:48:24.209+01:00'
 version: 1.0.0
 ---
 
@@ -140,6 +140,10 @@ Nothing is carried forward; this DEC supersedes no DEC (FEAT feat-4-spike-cmp, D
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-21 09:47:00.000+01:00 - Accepted
+
+Accepted by the owner on 2026-12-21 (FEAT feat-4-spike-cmp, Task 130.105). This DEC supersedes no DEC.
 
 ### 2026-12-20 22:10:48.000+01:00 - Created
 
