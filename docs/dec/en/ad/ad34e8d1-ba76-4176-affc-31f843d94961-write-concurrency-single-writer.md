@@ -1,0 +1,122 @@
+---
+classification: null
+created: '2026-12-21T15:48:02.367+01:00'
+id: ad34e8d1-ba76-4176-affc-31f843d94961
+status: draft
+type: dec
+updated: '2026-12-21T15:55:22.693+01:00'
+version: 1.0.0
+---
+
+# Write Concurrency: Single Writer
+
+## Context and Problem Statement
+
+DEC 4a3b078a-852c-4a4e-87b5-816e17dd0a44 chose an in-process write lock at type-level granularity, with the premise of one file per entity. DEC d44f7a55-6234-47ba-b0b8-a7fcae1b06b9 carried the type-level lock forward as the starting point and left a finer granularity open. Under DEC 0256d6fe-e130-4d77-a48c-2201ef13b856 an entity is stored as one line of a shard file chosen by the first three characters of its own id, so one shard holds entities of many types, and every write rewrites the whole shard. Two writes of different types that hold different type locks can then rewrite the same shard at the same time, and one of them is lost. A cascade delete (delete the edges of a node, then the node) also touches many shards in one operation. In the REQ walkthrough of 2026-12-21 (FEAT feat-4-spike-cmp, Tasks 135.100 and 135.110) the owner decided the write concurrency again.
+
+## Decision Drivers
+
+- No lost updates when a shard is rewritten (the shard holds entities of many types).
+- A cascade delete must not interleave with other writes.
+- Reads must not wait for writes, and must see complete writes only.
+- Write throughput: a single write at shard width 3 takes about 1 ms (C# edge write p50 at s12m 0.627 to 1.20 ms; TXT 477c41a8-79fb-4fb5-8334-fbe3e7ea702d, comparison 6.3, from C# RESULTS 6.7).
+- Simplicity of the first implementation.
+
+## Considered Options
+
+(1) A single in-process write lock for all writes. (2) Per-shard locks. (3) Type-level locks, as carried forward by DEC d44f7a55-6234-47ba-b0b8-a7fcae1b06b9. The pros and cons are below.
+
+## Decision Outcome
+
+Option 1 is chosen (owner decision of 2026-12-21): GraphMgr serializes all API writes, including every step of a cascade delete, with a single in-process write lock. Reads do not take that lock and see the state either before or after each complete write; the mechanism for this is decided at implementation. Per-shard locks are the upgrade path if the throughput of a single writer is not sufficient.
+
+- Throughput ceiling, inferred: at about 1 ms per write (C# edge write p50 at s12m, width 3, 0.627 to 1.20 ms; comparison 6.3) a single writer allows about 1 000 writes per second. Not measured as a sustained write load.
+- Type-level locks are rejected: a shard holds entities of many types, so type-level locks allow two concurrent rewrites of the same shard and lost updates.
+
+### Consequences
+
+- This DEC corrects the carried-forward "type-level write lock" of DEC d44f7a55-6234-47ba-b0b8-a7fcae1b06b9 (`## More Information`, "Carried forward from DEC 4a3b078a" and "Open questions"); the rest of DEC d44f7a55-6234-47ba-b0b8-a7fcae1b06b9 stays valid.
+- A cascade delete is one write under the lock, so no other write sees a half-done cascade; a crash during a cascade can still leave a partial result on disk (accepted risk, REQ 8e0cf285-e2d4-4a31-b1e2-cdf55f7d36f7).
+- Hooks of C# types (DEC 39d5bf8d-8be2-4cd9-8f9b-4c463225b28d) run under the lock and add to the write time.
+- An upgrade to per-shard locks needs a rule for writes that touch more than one shard (for example a cascade delete); this is not decided here.
+
+### Confirmation
+
+Owner acceptance of this DEC (pending). At implementation: the write throughput under a sustained write load and with concurrent reads (not measured by the spike; comparison 8).
+
+## Roles and Responsibilities
+
+### Accountable
+
+The project owner, who decided this question in the REQ walkthrough of 2026-12-21.
+
+### Responsible
+
+- The GraphMgr development team (the implementation).
+
+### Consulted
+
+- The REQ walkthrough of FEAT feat-4-spike-cmp (Task 135.100).
+
+### Informed
+
+- All future maintainers of the GraphMgr specification documents.
+
+## Tags
+
+- concurrency
+- locking
+- write-path
+
+## Source
+
+Owner decision in the REQ walkthrough of 2026-12-21 (FEAT feat-4-spike-cmp, Tasks 135.100 and 135.110).
+
+## Related Artifacts
+
+### Requirements
+
+- REQ 6d237d5a-0bab-4bce-b331-51d4a2c008c2: Single Writer Lock
+- REQ 8e0cf285-e2d4-4a31-b1e2-cdf55f7d36f7: Cascade Delete
+- REQ 3595f46a-0f4e-4a7e-b64b-4c21f0fb460a: No Lost Updates on Shard Rewrite
+- REQ 8500785d-3cc5-4e9b-ba0b-f4fd43f4d8ff: C# Types
+
+### Decisions
+
+- DEC d44f7a55-6234-47ba-b0b8-a7fcae1b06b9: In-Memory Model and Cold Start: Objects with an Optional Read-Only SQLite Index, Full Rebuild on Every Start
+
+  Corrected by this DEC: its carried-forward "type-level write lock" is replaced by a single writer.
+
+- DEC 0256d6fe-e130-4d77-a48c-2201ef13b856: Storage Layout: Sharded JSONL with 3-Character Id-Prefix Shards
+- DEC 1aa08a7f-1dce-4b15-a1ba-ca2367ad2da5: Change Detection: Throttled Stat Sweep plus Filesystem Watcher, Failure Isolation per Line
+- DEC 39d5bf8d-8be2-4cd9-8f9b-4c463225b28d: Type Definitions: JSON Schema or C# Class per Type, Never Both
+
+## Pros and Cons
+
+### Option 1: single in-process write lock (chosen)
+
+Pros: no lost updates, whatever the shard and type; a cascade delete needs no lock ordering; simple to implement and to reason about. Cons: writes do not run in parallel; the ceiling is about 1 000 writes per second at about 1 ms per write (inferred, comparison 6.3); a slow hook delays all writes.
+
+### Option 2: per-shard locks
+
+Pros: writes to different shards run in parallel (up to 4 096 shards per kind at width 3). Cons: writes that touch more than one shard (a cascade delete, an edge write that checks its endpoints) need a lock order to avoid deadlocks; more complex. Kept as the upgrade path.
+
+### Option 3: type-level locks
+
+Rejected: a shard holds entities of many types (DEC 0256d6fe-e130-4d77-a48c-2201ef13b856), so two writes of different types can rewrite the same shard at the same time, and one write is lost.
+
+## More Information
+
+### References
+
+- TXT 477c41a8-79fb-4fb5-8334-fbe3e7ea702d: Perf Spike: Comparison (single write at width 3, section 6.3).
+- TXT ee74c211-60b0-43e3-9640-cb034b488cb3: Perf Spike: Results (C# / .NET 10) (edge write p50, section 6.7).
+- FEAT feat-4-spike-cmp: Perf Spike: Comparison and Decisions (REQ walkthrough, Decisions Made of 2026-12-21).
+
+## Updates
+
+<!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-21 15:47:12.000+01:00 - Created
+
+Drafted from the owner decision in the REQ walkthrough of 2026-12-21 (FEAT feat-4-spike-cmp, Tasks 135.100 and 135.110); corrects the carried-forward type-level write lock of DEC d44f7a55-6234-47ba-b0b8-a7fcae1b06b9; awaiting owner acceptance.

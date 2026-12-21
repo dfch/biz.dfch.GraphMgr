@@ -1,0 +1,72 @@
+---
+classification: null
+created: '2026-12-21T15:51:18.721+01:00'
+id: 74be7451-2b4a-4173-827f-098ccf795fe4
+status: draft
+type: req
+updated: '2026-12-21T15:51:18.721+01:00'
+version: 1.0.0
+---
+
+# Optional Read-Only SQL Query Index
+
+WHERE the SQL query index is enabled, GraphMgr shall answer read-only SQL queries over `nodes` and `edges` tables (core columns plus a JSON column for type-specific attributes) from an in-memory SQLite database that only GraphMgr writes; GraphMgr shall reject any statement that would modify data or the database, shall bound the run time of each query, and shall report the index as not ready until it is filled after start.
+
+## Description
+
+This is option B of DEC d44f7a55-6234-47ba-b0b8-a7fcae1b06b9: an optional, switchable, read-only SQLite `:memory:` index next to the in-memory objects. The data directory is the sole source of truth; the index is derived state, rebuilt on every start (REQ 06f32855-c050-4fcd-8538-a3550ccff070) and kept in step on every write and every reload of a changed shard (REQ 0acf8b18-5a02-4a84-a210-c5f634f91fc7). Only the core library writes it (REQ 1676df3d-7581-406f-8367-df24cb780bb6); SQL is never a write path. The read-only connection uses `PRAGMA query_only` and, for arbitrary client SQL, an authorizer that denies PRAGMA, ATTACH and writes, plus a progress handler or timeout against runaway queries (to be verified at implementation). Multi-hop API queries run on the objects (REQ 82eed120-84d0-4ae9-b9c3-f0bf4f6d05fa).
+
+Figures (TXT 477c41a8-79fb-4fb5-8334-fbe3e7ea702d, comparison 5.5 and 6.2; inferred): the fill after ready takes about 49 to 74 s at s12m on one thread; the index adds up to about 6.0 to 6.3 GiB at s12m (an upper bound), so objects plus index need up to about 11.9 to 13.0 GiB. On small hosts the index can be switched off.
+
+## Characteristics
+
+1. Functional Suitability
+2. Security
+3. Performance Efficiency
+
+## Level
+
+SRS
+
+## Priority
+
+20
+
+## Tags
+
+- query
+- sqlite
+- read-only
+
+## Source
+
+FEAT feat-4-spike-cmp, REQ walkthrough with the owner on 2026-12-21
+
+## Related Artifacts
+
+### Requirements
+
+- REQ 4d76e656-e36b-4b3a-9ce6-bc016f5f2f0f: Multi-Hop Query via Derived SQLite Index
+
+  Superseded by this REQ together with REQ 82eed120-84d0-4ae9-b9c3-f0bf4f6d05fa as of 2026-12-21.
+
+- REQ 82eed120-84d0-4ae9-b9c3-f0bf4f6d05fa: Multi-Hop Traversal on the In-Memory Graph
+- REQ 06f32855-c050-4fcd-8538-a3550ccff070: Full Rebuild of Derived State on Process Start
+- REQ 0acf8b18-5a02-4a84-a210-c5f634f91fc7: Detection of Out-of-Band Changes Including Uncommitted Edits
+- REQ 1676df3d-7581-406f-8367-df24cb780bb6: Core Library as the Single Implementation
+
+### Decisions
+
+- DEC d44f7a55-6234-47ba-b0b8-a7fcae1b06b9: In-Memory Model and Cold Start: Objects with an Optional Read-Only SQLite Index, Full Rebuild on Every Start
+
+### Goals
+
+- GOL a72b270f-2caf-4654-bf72-9dfa750f26ea: Support Multi-Hop and Similarity Queries of the Graph
+
+### Risks
+
+- RSK 8401d706-a3dd-4205-9675-f73daec6d144: Cold-Start Degradation from Full Rebuild and Full Re-Embedding
+
+## Notes
+
+- 2026-12-21, REQ walkthrough with the owner (FEAT feat-4-spike-cmp, Tasks 135.100 and 135.110): created. Reason: SQL serves ad-hoc queries from an optional read-only index filled after ready; together with REQ 82eed120-84d0-4ae9-b9c3-f0bf4f6d05fa this REQ supersedes REQ 4d76e656-e36b-4b3a-9ce6-bc016f5f2f0f. Deciding DEC: DEC d44f7a55-6234-47ba-b0b8-a7fcae1b06b9.

@@ -1,0 +1,66 @@
+---
+classification: null
+created: '2026-12-21T15:49:48.001+01:00'
+id: 8500785d-3cc5-4e9b-ba0b-f4fd43f4d8ff
+status: draft
+type: req
+updated: '2026-12-21T15:51:37.676+01:00'
+version: 1.0.0
+---
+
+# C# Types
+
+GraphMgr shall load type definitions written as C# classes from assemblies in a configured directory at start and shall run their behaviour (computed attributes, validation rules and hooks) in the write path; a hook shall change only the entity being written, shall not write other entities, and may reject the write; IF a type name is defined both as a JSON Schema and as a C# class, THEN GraphMgr shall refuse to start.
+
+## Description
+
+A type is defined either by a JSON Schema or by a C# class, never both (DEC 39d5bf8d-8be2-4cd9-8f9b-4c463225b28d). C# types are for types that need behaviour. The behaviour runs inside the single write path of the core library (REQ 1676df3d-7581-406f-8367-df24cb780bb6) and under the single write lock (REQ 6d237d5a-0bab-4bce-b331-51d4a2c008c2), so a slow hook delays all writes. The limits on hooks keep every write to one entity and one shard. A C# edge type declares its allowed endpoint node types with attributes (REQ dbf313a2-9d40-4d7b-9938-2ebb4b43d816). Adding or changing a C# type needs a new assembly in the configured directory and a restart; type extension without code deployment (REQ 7875b04d-3141-4c52-a613-78c4dcf952ed) is the JSON path. Loading assemblies at start rules out Native AOT (DEC 39d5bf8d-8be2-4cd9-8f9b-4c463225b28d).
+
+## Characteristics
+
+1. Functional Suitability
+2. Maintainability
+
+## Level
+
+SRS
+
+## Priority
+
+20
+
+## Tags
+
+- type-system
+- extensibility
+- csharp
+
+## Source
+
+FEAT feat-4-spike-cmp, REQ walkthrough with the owner on 2026-12-21
+
+## Related Artifacts
+
+### Requirements
+
+- REQ 7875b04d-3141-4c52-a613-78c4dcf952ed: Type Extension without Code Deployment
+- REQ 2026f706-e8cd-42c7-be67-db7746c16374: Typed Entity
+- REQ dbf313a2-9d40-4d7b-9938-2ebb4b43d816: Edge Type Endpoint Constraints
+- REQ 1676df3d-7581-406f-8367-df24cb780bb6: Core Library as the Single Implementation
+- REQ 6d237d5a-0bab-4bce-b331-51d4a2c008c2: Single Writer Lock
+- REQ 236762c5-58b5-4546-ae8c-b35fa6c2918b: Classes from JSON Schema
+- REQ cf5e9eaf-f960-46e2-8cb2-525fdb7986d9: Type Discovery
+
+### Decisions
+
+- DEC 39d5bf8d-8be2-4cd9-8f9b-4c463225b28d: Type Definitions: JSON Schema or C# Class per Type, Never Both
+- DEC ad34e8d1-ba76-4176-affc-31f843d94961: Write Concurrency: Single Writer
+- DEC 1b5181b9-4156-49a3-9b55-92d25b6348ff: Implementation Language: C# / .NET 10
+
+### Goals
+
+- GOL 86b457d9-58b0-4c9c-8c53-cf7849a72e75: Provide a Generic, Extensible Typed Node/Edge Graph Model
+
+## Notes
+
+- 2026-12-21, REQ walkthrough with the owner (FEAT feat-4-spike-cmp, Tasks 135.100 and 135.110): created. Reason: types that need behaviour are defined as C# classes; either JSON Schema or C# class per type, never both. Deciding DEC: DEC 39d5bf8d-8be2-4cd9-8f9b-4c463225b28d.

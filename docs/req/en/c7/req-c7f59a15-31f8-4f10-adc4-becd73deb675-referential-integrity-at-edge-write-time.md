@@ -4,7 +4,7 @@ created: '2026-10-13T04:07:10.359+02:00'
 id: c7f59a15-31f8-4f10-adc4-becd73deb675
 status: draft
 type: req
-updated: '2026-10-13T04:07:10.359+02:00'
+updated: '2026-12-21T15:52:01.564+01:00'
 version: 1.0.0
 ---
 
@@ -41,6 +41,11 @@ First design discussion 2026-10-10/11 (first-conversation.md section 3.1); DEC 2
 
 ## Related Artifacts
 
+### Requirements
+
+- REQ 8e0cf285-e2d4-4a31-b1e2-cdf55f7d36f7: Cascade Delete
+- REQ dbf313a2-9d40-4d7b-9938-2ebb4b43d816: Edge Type Endpoint Constraints
+
 ### Decisions
 
 - DEC 2c4a32c5-c9a7-4ad7-8740-53288b3ff15b: Overall Approach: Bespoke System Following the specmgr Pattern
@@ -52,3 +57,7 @@ First design discussion 2026-10-10/11 (first-conversation.md section 3.1); DEC 2
 ### Risks
 
 - RSK 6342b261-1cd0-4cdb-8ceb-70c284b8e2dd: Graph Corruption from Out-of-Band Manual Edits
+
+## Notes
+
+- 2026-12-21, REQ walkthrough with the owner (FEAT feat-4-spike-cmp, Tasks 135.100 and 135.110): kept. Reason: the statement still holds under the new design; links added to the new REQ 8e0cf285-e2d4-4a31-b1e2-cdf55f7d36f7 (cascade delete, so that a node delete leaves no dangling edges) and REQ dbf313a2-9d40-4d7b-9938-2ebb4b43d816 (endpoint type constraints). Deciding DEC: DEC 2c4a32c5-c9a7-4ad7-8740-53288b3ff15b (first-class edges with referential integrity), still accepted.

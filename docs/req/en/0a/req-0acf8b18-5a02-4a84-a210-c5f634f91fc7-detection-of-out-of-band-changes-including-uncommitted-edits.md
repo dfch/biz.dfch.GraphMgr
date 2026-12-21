@@ -4,17 +4,17 @@ created: '2026-10-13T04:12:25.143+02:00'
 id: 0acf8b18-5a02-4a84-a210-c5f634f91fc7
 status: draft
 type: req
-updated: '2026-10-13T04:12:25.143+02:00'
+updated: '2026-12-21T15:53:22.832+01:00'
 version: 1.0.0
 ---
 
 # Detection of Out-of-Band Changes Including Uncommitted Edits
 
-WHEN a tracked file is created, modified, or deleted outside the API, including while the change is not staged or committed, GraphMgr shall detect that change and update the derived indexes accordingly.
+WHEN a data file is created, modified, or deleted outside the API, regardless of any version-control state, GraphMgr shall detect that change and reload the affected shard into the in-memory graph and, if enabled, into the SQL query index, at the latest within the configured throttle interval.
 
 ## Description
 
-Detection must work for the full set of scenarios: uncommitted edit, local commit, pull or merge from a remote, and history rewrite. The user explicitly rejected any mechanism that only sees staged or committed changes; git state must play no role in deciding whether the query index needs updating.
+Detection must work for the full set of scenarios: uncommitted edit, local commit, pull or merge from a remote, history rewrite, and a data directory that is not under version control at all (REQ 18ddd689-0fac-49dc-acac-1e46bbb31c37). Version-control state plays no role (REQ 96bbe6fb-e360-4a74-8dc4-2561aa2cd6c5). The mechanism is two directory watches plus a throttled stat sweep (REQ fd11706d-0152-4319-aa9c-d9bb6935abed, DEC 1aa08a7f-1dce-4b15-a1ba-ca2367ad2da5); only the changed shard is reloaded, and its rows of the SQL query index are updated (REQ 74be7451-2b4a-4173-827f-098ccf795fe4). If watcher events are lost, the staleness is bounded by the throttle interval plus one sweep. Measured staleness with the watcher (C#, event plus reload of one shard, p99): 13.5 to 90.5 ms at s1m and 243 to 879 ms at s12m (TXT 477c41a8-79fb-4fb5-8334-fbe3e7ea702d, comparison 5.3).
 
 ## Characteristics
 
@@ -35,14 +35,26 @@ SRS
 
 ## Source
 
-First design discussion 2026-10-10/11 (first-conversation.md section 4); DEC 3cccd4cb-f488-4a6f-8005-f38d2b5e92ef.
+First design discussion 2026-10-10/11 (first-conversation.md section 4); rewritten in the REQ walkthrough with the owner on 2026-12-21 (FEAT feat-4-spike-cmp).
 
 ## Related Artifacts
 
+### Requirements
+
+- REQ fd11706d-0152-4319-aa9c-d9bb6935abed: Change Detection through Two Directory Watches and a Throttled Sweep
+- REQ 96bbe6fb-e360-4a74-8dc4-2561aa2cd6c5: Git-Independent Change-Detection Basis
+- REQ 3595f46a-0f4e-4a7e-b64b-4c21f0fb460a: No Lost Updates on Shard Rewrite
+- REQ 74be7451-2b4a-4173-827f-098ccf795fe4: Optional Read-Only SQL Query Index
+
 ### Decisions
 
-- DEC 3cccd4cb-f488-4a6f-8005-f38d2b5e92ef: Change Detection: Git-Independent Filesystem Manifest with Hybrid Watch and Poll
+- DEC 1aa08a7f-1dce-4b15-a1ba-ca2367ad2da5: Change Detection: Throttled Stat Sweep plus Filesystem Watcher, Failure Isolation per Line
+- DEC d44f7a55-6234-47ba-b0b8-a7fcae1b06b9: In-Memory Model and Cold Start: Objects with an Optional Read-Only SQLite Index, Full Rebuild on Every Start
 
 ### Goals
 
 - GOL 0503a9d2-0a80-4369-a295-ed978e3e4bef: Detect and Absorb Changes Made Outside the API
+
+## Notes
+
+- 2026-12-21, REQ walkthrough with the owner (FEAT feat-4-spike-cmp, Tasks 135.100 and 135.110): rewritten. Reason: a change reloads the affected shard into the in-memory graph and, if enabled, into the SQL query index (DEC d44f7a55-6234-47ba-b0b8-a7fcae1b06b9), within the configured throttle interval (DEC 1aa08a7f-1dce-4b15-a1ba-ca2367ad2da5); "tracked file" and the staged/committed wording are replaced by "data file, regardless of any version-control state", because git is optional. The link to DEC 1aa08a7f-1dce-4b15-a1ba-ca2367ad2da5 replaces the link to the superseded DEC 3cccd4cb-f488-4a6f-8005-f38d2b5e92ef. Deciding DEC: DEC 1aa08a7f-1dce-4b15-a1ba-ca2367ad2da5.

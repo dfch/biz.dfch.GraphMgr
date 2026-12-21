@@ -4,7 +4,7 @@ created: '2026-12-20T22:11:01.722+01:00'
 id: d44f7a55-6234-47ba-b0b8-a7fcae1b06b9
 status: accepted
 type: dec
-updated: '2026-12-21T09:48:25.246+01:00'
+updated: '2026-12-21T15:55:31.674+01:00'
 version: 1.0.0
 ---
 
@@ -211,6 +211,11 @@ The following parts of DEC 4a3b078a-852c-4a4e-87b5-816e17dd0a44 were not decided
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-21 15:55:22.000+01:00 - Carried-forward type-level write lock corrected by DEC ad34e8d1
+
+- The carried-forward "type-level write locks" (`## More Information`, "Carried forward from DEC 4a3b078a") and the open question on a finer write-lock granularity are corrected by DEC ad34e8d1-ba76-4176-affc-31f843d94961: Write Concurrency: Single Writer (draft, from the REQ walkthrough with the owner on 2026-12-21; FEAT feat-4-spike-cmp, Tasks 135.100 and 135.110): a shard holds entities of many types (DEC 0256d6fe-e130-4d77-a48c-2201ef13b856), so type-level locks allow lost updates; GraphMgr uses a single in-process write lock for all writes, and per-shard locks are the upgrade path.
+- The rest of this decision still holds.
 
 ### 2026-12-21 09:47:00.000+01:00 - Accepted; supersedes DEC 4a3b078a together with DEC 9bfe464d
 

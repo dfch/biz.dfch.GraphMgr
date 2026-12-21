@@ -4,7 +4,7 @@ created: '2026-10-13T03:52:04.972+02:00'
 id: 2c4a32c5-c9a7-4ad7-8740-53288b3ff15b
 status: accepted
 type: dec
-updated: '2026-12-21T09:47:52.638+01:00'
+updated: '2026-12-21T15:55:31.205+01:00'
 version: 1.0.0
 ---
 
@@ -93,6 +93,11 @@ Pros: typed elements plus typed, directed relationships in pure text in git, off
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-21 15:55:22.000+01:00 - Sub-decision on type schemas refined by DEC 39d5bf8d
+
+- The sub-decision "type schemas as data-driven JSON Schema files versus code-driven models per type" is refined by DEC 39d5bf8d-8be2-4cd9-8f9b-4c463225b28d: Type Definitions: JSON Schema or C# Class per Type, Never Both (draft, from the REQ walkthrough with the owner on 2026-12-21; FEAT feat-4-spike-cmp, Tasks 135.100 and 135.110): "data-driven, not code-driven" becomes "either, per type". JSON types stay data-driven; a type that needs behaviour can be a C# class; one type is never defined both ways.
+- The rest of this decision still holds: a bespoke system, and edges as first-class stored entities with referential integrity at write time.
 
 ### 2026-12-21 09:47:00.000+01:00 - Driver clarified after the perf spike; decision still holds
 
