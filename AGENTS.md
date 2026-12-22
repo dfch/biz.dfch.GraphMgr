@@ -28,9 +28,8 @@
 
 ## Spike
 
-- The storage redesign (sharded JSONL, in-memory graph, user commits at stable states) is evaluated by the perf spike plans in `.specmgr/feat/` (issues #1-#4). Implement `feat-3-spike-base` first; `feat-1-spike-cs` and `feat-2-spike-py` follow its intermediate PR; `feat-4-spike-cmp` decides.
-- `spike/perf/README.md` is the binding contract for `feat-1-spike-cs` and `feat-2-spike-py` (data, lists, SQL, launcher and job contract, record format, matrix, thresholds); where it and a spike plan differ, the README wins. Its §16 change rule applies: the README, the naming scheme, the metric vocabulary, the matrix, `results/schema.json` and the shared files it defines (datasets, lists, `sql/`, the launcher contract) change only through a pull request into `dev` with owner approval; a spike never works around them.
-- The joint run schedule for `feat-1-spike-cs`, `feat-2-spike-py` and `feat-5-spike-dgx2` (host dgx2) is TSK `f4c94fce` (binding for all three).
+- The perf spike is complete: the plans in `.specmgr/feat/` (issues #1-#4) evaluated the storage redesign, and `feat-4-spike-cmp` decided it. `spike/` was removed from `dev`; the spike code and the committed results are at the annotated tag `spike-perf-results` (the raw logs outside git are on the orphan branch `archive/spike-perf-raw`). The comparison and the RESULTS reports are TXT documents in `docs/txt/`.
+- `spike/perf/README.md` at tag `spike-perf-results` was the binding contract for `feat-1-spike-cs` and `feat-2-spike-py`. The joint run schedule for `feat-1-spike-cs`, `feat-2-spike-py` and `feat-5-spike-dgx2` was TSK `f4c94fce`.
 
 ## Planned architecture (parts not under revision)
 

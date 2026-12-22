@@ -2,9 +2,9 @@
 classification: null
 created: '2026-12-13T21:33:24.111+01:00'
 id: f4c94fce-f68e-46e3-b7c6-896239a76ef0
-status: active
+status: done
 type: tsk
-updated: '2026-12-19T20:00:26.089+01:00'
+updated: '2026-12-22T21:48:07.171+01:00'
 version: 1.0.0
 ---
 
@@ -43,6 +43,10 @@ version: 1.0.0
 ## Recent Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-22 21:47:21.436+01:00 - Closed (FEAT feat-4-spike-cmp, Task 140.115)
+
+The schedule is complete: all smoke, probe and full runs of FEAT feat-1-spike-cs, FEAT feat-2-spike-py and FEAT feat-5-spike-dgx2 ran under these rules and are merged (PR #6, PR #10, PR #14, PR #16); FEAT feat-4-spike-cmp consolidated them in TXT 477c41a8-79fb-4fb5-8334-fbe3e7ea702d. The rules and steps are left as written, without ticking them one by one; the record of each step is in the plans of those features. `spike/` was removed from `dev`; the paths named here resolve at the annotated tag `spike-perf-results`. Status set to `done` with the owner's approval.
 
 ### 2026-12-16 10:14:00.000+01:00 - dgx2 steps added (FEAT feat-5-spike-dgx2)
 

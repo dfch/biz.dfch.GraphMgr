@@ -4,17 +4,17 @@ created: '2026-10-13T04:12:13.696+02:00'
 id: 6d237d5a-0bab-4bce-b331-51d4a2c008c2
 status: draft
 type: req
-updated: '2026-10-13T04:12:13.696+02:00'
+updated: '2026-12-22T18:50:36.592+01:00'
 version: 1.0.0
 ---
 
-# In-Process Write Lock at Type Level
+# Single Writer Lock
 
-WHILE two or more API writes target the same entity type concurrently, GraphMgr shall serialize them with an in-process write lock at type-level granularity.
+GraphMgr shall serialize all API writes, including every step of a cascade delete, with a single in-process write lock; reads shall not wait for that lock and shall see the state either before or after each complete write.
 
 ## Description
 
-Type-level locking is the starting point: coarser than per-id, simpler and safer. The one-file-per-entity storage design supports finer per-id locking later if ever needed, without changing the storage layout.
+Type-level locking is wrong under DEC 0256d6fe-e130-4d77-a48c-2201ef13b856, because a shard holds entities of many types: two writes of different types could rewrite the same shard at the same time, and one would be lost (DEC ad34e8d1-ba76-4176-affc-31f843d94961). A single writer also keeps a cascade delete (REQ 8e0cf285-e2d4-4a31-b1e2-cdf55f7d36f7) from interleaving with other writes. At about 1 ms per write at shard width 3 (C# edge write p50 at s12m 0.627 to 1.20 ms; TXT 477c41a8-79fb-4fb5-8334-fbe3e7ea702d, comparison 6.3) the ceiling is about 1 000 writes per second (inferred). Per-shard locking is a possible later upgrade.
 
 ## Characteristics
 
@@ -36,10 +36,23 @@ SRS
 
 ## Source
 
-First design discussion 2026-10-10/11 (first-conversation.md sections 3.4 and 6); DEC 4a3b078a-852c-4a4e-87b5-816e17dd0a44.
+First design discussion 2026-10-10/11 (first-conversation.md sections 3.4 and 6); rewritten in the REQ walkthrough with the owner on 2026-12-21 (FEAT feat-4-spike-cmp).
 
 ## Related Artifacts
 
+### Requirements
+
+- REQ 8e0cf285-e2d4-4a31-b1e2-cdf55f7d36f7: Cascade Delete
+- REQ 3595f46a-0f4e-4a7e-b64b-4c21f0fb460a: No Lost Updates on Shard Rewrite
+- REQ c555b7c1-c3ab-4f28-a38c-ec1bb1003e53: Sharded JSONL Storage Layout
+
 ### Decisions
 
-- DEC 4a3b078a-852c-4a4e-87b5-816e17dd0a44: Derived State and Query Layer: Full Rebuild on Startup, SQLite with sqlite-vec
+- DEC ad34e8d1-ba76-4176-affc-31f843d94961: Write Concurrency: Single Writer
+- DEC 0256d6fe-e130-4d77-a48c-2201ef13b856: Storage Layout: Sharded JSONL with 3-Character Id-Prefix Shards
+- DEC d44f7a55-6234-47ba-b0b8-a7fcae1b06b9: In-Memory Model and Cold Start: Objects with an Optional Read-Only SQLite Index, Full Rebuild on Every Start
+
+## Notes
+
+- 2026-12-21, REQ walkthrough with the owner (FEAT feat-4-spike-cmp, Tasks 135.100 and 135.110): rewritten; title changed from "In-Process Write Lock at Type Level". Reason: a type-level lock allows lost updates when a shard holds entities of many types; a single in-process write lock serializes all writes, including the steps of a cascade delete, and reads do not wait. This corrects the carried-forward "type-level write lock" of DEC d44f7a55-6234-47ba-b0b8-a7fcae1b06b9; the previous basis DEC 4a3b078a-852c-4a4e-87b5-816e17dd0a44 is superseded. Deciding DEC: DEC ad34e8d1-ba76-4176-affc-31f843d94961 (draft, awaiting owner acceptance).
+- 2026-12-22, owner decision (FEAT feat-4-spike-cmp, Phase 135): DEC ad34e8d1-ba76-4176-affc-31f843d94961 (Write Concurrency: Single Writer) was accepted on 2026-12-22. Statement unchanged.

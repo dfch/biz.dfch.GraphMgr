@@ -2,9 +2,9 @@
 classification: null
 created: '2026-12-19T19:40:18.013+01:00'
 id: e552cecc-c71f-431c-b577-4a76514a48a0
-status: draft
+status: done
 type: txt
-updated: '2026-12-19T19:40:18.013+01:00'
+updated: '2026-12-22T21:47:50.021+01:00'
 version: 1.0.0
 ---
 
@@ -82,6 +82,10 @@ RESULTS.md does not need them, but they are the only raw per-job logs. The `chec
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-22 21:47:21.436+01:00 - Correction and close-out (FEAT feat-4-spike-cmp, Task 140.115)
+
+Correction: section 6 says "the four RESULTS.md files"; there are three (shared, csharp, python), each with the host run `dgx2`. They are stored as TXT b24ac8ee-ed13-4d39-b455-eb4880ed8e4f (shared), TXT ee74c211-60b0-43e3-9640-cb034b488cb3 (C#) and TXT 42b34b6b-fe39-4af9-949c-579faeb3f234 (Python); the comparison is TXT 477c41a8-79fb-4fb5-8334-fbe3e7ea702d. The handoff is consumed: FEAT feat-4-spike-cmp used it, the data outside git of section 5 is archived on the orphan branch `archive/spike-perf-raw`, and `spike/` was removed from `dev` (the paths above resolve at the annotated tag `spike-perf-results`). The body is otherwise unchanged; status set to `done`.
 
 ### 2026-12-19 10:00:00.000+01:00 - Created
 

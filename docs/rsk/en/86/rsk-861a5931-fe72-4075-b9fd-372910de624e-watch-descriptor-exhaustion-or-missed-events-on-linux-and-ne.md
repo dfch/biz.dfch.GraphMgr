@@ -4,27 +4,27 @@ created: '2026-10-13T04:03:33.268+02:00'
 id: 861a5931-fe72-4075-b9fd-372910de624e
 status: open
 type: rsk
-updated: '2026-10-13T04:03:33.268+02:00'
+updated: '2026-12-22T20:53:17.544+01:00'
 version: 1.0.0
 ---
 
-# Watch-Descriptor Exhaustion or Missed Events on Linux and Network Filesystems
+# Missed Watch Events on Network Filesystems and Watcher Overflow
 
 ## Cause
 
-On Linux, inotify watches are per-directory, not recursive: a recursive watcher holds one watch descriptor per subdirectory. The default fs.inotify.max_user_watches limit (commonly 8192-65536) can be approached by many shard directories times many entity types. On network filesystems (NFS, some SMB), native watch events do not propagate reliably at all.
+Change detection uses two non-recursive OS-level watches, one on the node directory and one on the edge directory, plus a throttled stat sweep (REQ fd11706d-0152-4319-aa9c-d9bb6935abed, DEC 1aa08a7f-1dce-4b15-a1ba-ca2367ad2da5). The former cause, inotify watch-descriptor exhaustion from one watch per subdirectory, no longer applies: two watches are enough whatever the number of entities. Two causes remain: on network filesystems (NFS, some SMB) native watch events are not delivered or not delivered reliably; and under bulk changes the watcher can overflow (the .NET FileSystemWatcher internal buffer, the inotify event queue) and drop events.
 
 ## Trigger
 
-Deployment with a large number of entity types and directories, or deployment on a network filesystem where watch events are dropped or never fire.
+Deployment on a network filesystem where watch events are dropped or never fire, or a bulk change outside the API (for example a `git pull`, merge or checkout that touches many shards) that overflows the watcher.
 
 ## Consequence
 
-Real-time detection degrades: changes appear in the query index only on the poll interval, or the watcher silently misses events and the debounced pipeline reacts late.
+Real-time detection degrades: changes outside the API reach the in-memory graph only with the next sweep, so reads can be stale for up to the throttle interval plus the reload time.
 
 ## Scope
 
-- Change-detection subsystem (watchdog and poll components)
+- Change-detection subsystem (watcher and sweep components)
 
 ## Initial Assessment
 
@@ -38,7 +38,7 @@ reduce
 
 ## Mitigation
 
-Hold inotify watches at the shard-directory level only, so the watch count is bounded by shard count (256 per type) rather than entity count. Treat the periodic poll as the authoritative mechanism by design, so missed events self-heal within one poll interval. Document inotify limits and network-filesystem behavior in the deployment guide.
+The throttled stat sweep over all shard files is the authoritative fallback by design; a watcher overflow or error triggers a full sweep (REQ fd11706d-0152-4319-aa9c-d9bb6935abed, DEC 1aa08a7f-1dce-4b15-a1ba-ca2367ad2da5). Missed events therefore self-heal within one throttle interval: staleness is bounded by the throttle interval plus the reload time (REQ 0acf8b18-5a02-4a84-a210-c5f634f91fc7). One sweep over the 8 192 shard files costs about 2.5 to 5.9 ms at shard width 3 (TXT 477c41a8-79fb-4fb5-8334-fbe3e7ea702d, comparison 5.5). Network-filesystem behaviour and bulk changes were not measured in the spike (local ext4 only) and are to be confirmed at implementation; document the network-filesystem behaviour in the deployment guide.
 
 ## Residual Assessment
 
@@ -58,8 +58,13 @@ Development lead (to be assigned).
 
 ## Source
 
-First design discussion, 2026-10-10/11 (first-conversation.md sections 5.3 and 5.5).
+First design discussion, 2026-10-10/11 (first-conversation.md sections 5.3 and 5.5); reassessed in FEAT feat-4-spike-cmp, RSK walkthrough with the owner on 2026-12-22.
 
 ## More Information
 
-See DEC 3cccd4cb-f488-4a6f-8005-f38d2b5e92ef: Change Detection: Git-Independent Filesystem Manifest with Hybrid Watch and Poll. macOS (FSEvents) and Windows (ReadDirectoryChangesW with subtree) do not have the per-directory limitation; it is specifically a Linux/inotify concern, which matters because the backend is most likely deployed on Linux.
+See DEC 1aa08a7f-1dce-4b15-a1ba-ca2367ad2da5: Change Detection: Throttled Stat Sweep plus Filesystem Watcher, Failure Isolation per Line, which replaces the superseded DEC 3cccd4cb-f488-4a6f-8005-f38d2b5e92ef as the basis of this risk. Related requirements:
+
+- REQ fd11706d-0152-4319-aa9c-d9bb6935abed: Change Detection through Two Directory Watches and a Throttled Sweep
+- REQ 0acf8b18-5a02-4a84-a210-c5f634f91fc7: Detection of Out-of-Band Changes Including Uncommitted Edits
+
+Reassessment on 2026-12-22 (FEAT feat-4-spike-cmp, RSK walkthrough with the owner): retitled from "Watch-Descriptor Exhaustion or Missed Events on Linux and Network Filesystems", because watch exhaustion no longer applies with two non-recursive watches; watcher overflow under bulk changes added; mitigation rewritten for the accepted design. Initial Probability 2, Impact 3, strategy reduce and residual Probability 1, Impact 2 unchanged; status stays open.

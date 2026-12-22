@@ -4,7 +4,7 @@ created: '2026-10-13T03:52:04.972+02:00'
 id: 2c4a32c5-c9a7-4ad7-8740-53288b3ff15b
 status: accepted
 type: dec
-updated: '2026-10-13T04:00:46.693+02:00'
+updated: '2026-12-21T15:55:31.205+01:00'
 version: 1.0.0
 ---
 
@@ -93,6 +93,18 @@ Pros: typed elements plus typed, directed relationships in pure text in git, off
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-21 15:55:22.000+01:00 - Sub-decision on type schemas refined by DEC 39d5bf8d
+
+- The sub-decision "type schemas as data-driven JSON Schema files versus code-driven models per type" is refined by DEC 39d5bf8d-8be2-4cd9-8f9b-4c463225b28d: Type Definitions: JSON Schema or C# Class per Type, Never Both (draft, from the REQ walkthrough with the owner on 2026-12-21; FEAT feat-4-spike-cmp, Tasks 135.100 and 135.110): "data-driven, not code-driven" becomes "either, per type". JSON types stay data-driven; a type that needs behaviour can be a C# class; one type is never defined both ways.
+- The rest of this decision still holds: a bespoke system, and edges as first-class stored entities with referential integrity at write time.
+
+### 2026-12-21 09:47:00.000+01:00 - Driver clarified after the perf spike; decision still holds
+
+- The decision driver "every node and edge its own file" (Decision Drivers: "every node and edge must be a plain-text file diffable and reviewable with standard git tooling") is replaced by "one line per entity in sharded plain-text files", as decided in DEC 0256d6fe-e130-4d77-a48c-2201ef13b856: Storage Layout: Sharded JSONL with 3-Character Id-Prefix Shards (FEAT feat-4-spike-cmp, Task 130.110). The data stays plain text, diffable and reviewable with standard git tooling.
+- The decision itself still holds: a bespoke system, edges as first-class stored entities, and data-driven JSON Schema type schemas.
+- With DEC 1b5181b9-4156-49a3-9b55-92d25b6348ff: Implementation Language: C# / .NET 10, the JSON Schema type schemas are validated with JsonSchema.Net (DEC d44f7a55-6234-47ba-b0b8-a7fcae1b06b9). The rejected alternative "code-driven Pydantic models" is Python-specific context only; the rejection of code-driven per-type models stays valid.
+- Kept by owner decision of 2026-12-21 with the body unchanged except this entry; the owner considered splitting this DEC into three DECs (build vs adopt, first-class edges, data-driven schemas) or retitling it, and chose to keep it.
 
 ### 2026-10-13 03:52:00.000+02:00 - Created
 

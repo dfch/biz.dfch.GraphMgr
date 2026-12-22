@@ -2,9 +2,9 @@
 classification: null
 created: '2026-10-13T03:59:48.668+02:00'
 id: 3cccd4cb-f488-4a6f-8005-f38d2b5e92ef
-status: accepted
+status: superseded
 type: dec
-updated: '2026-10-13T04:00:50.804+02:00'
+updated: '2026-12-21T09:47:52.322+01:00'
 version: 1.0.0
 ---
 
@@ -72,6 +72,12 @@ Session ses_ed8c0da78ffeLB78W5hsXJNOor, recorded in first-conversation.md sectio
 
 ## Related Artifacts
 
+### Decisions
+
+- DEC 1aa08a7f-1dce-4b15-a1ba-ca2367ad2da5: Change Detection: Throttled Stat Sweep plus Filesystem Watcher, Failure Isolation per Line
+
+  Supersedes this DEC as of 2026-12-21 (FEAT feat-4-spike-cmp, Task 130.110).
+
 ### Goals
 
 - GOL 0503a9d2-0a80-4369-a295-ed978e3e4bef: Detect and Absorb Changes Made Outside the API
@@ -90,6 +96,10 @@ Pros: detects every change the moment it hits disk, staged or not; works on non-
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-21 09:47:00.000+01:00 - Superseded
+
+Superseded by DEC 1aa08a7f-1dce-4b15-a1ba-ca2367ad2da5: Change Detection: Throttled Stat Sweep plus Filesystem Watcher, Failure Isolation per Line (FEAT feat-4-spike-cmp, Task 130.110); carried-forward parts are quoted under `## More Information` of the new DEC.
 
 ### 2026-10-13 03:52:00.000+02:00 - Created
 
