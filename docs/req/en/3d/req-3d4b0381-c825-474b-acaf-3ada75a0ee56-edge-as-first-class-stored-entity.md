@@ -4,13 +4,13 @@ created: '2026-10-13T04:06:57.981+02:00'
 id: 3d4b0381-c825-474b-acaf-3ada75a0ee56
 status: draft
 type: req
-updated: '2026-12-21T15:52:47.005+01:00'
+updated: '2026-12-22T20:54:32.828+01:00'
 version: 1.0.0
 ---
 
 # Edge as First-Class Stored Entity
 
-GraphMgr shall store each edge as a typed entity, separate from nodes, with the additional core attributes src, dst and directed; src and dst shall be immutable.
+GraphMgr shall store each edge as a typed entity, separate from nodes, with the additional core attributes src, dst and directed (default true); src and dst shall be immutable.
 
 ## Description
 
@@ -59,3 +59,4 @@ First design discussion 2026-10-10/11 (first-conversation.md sections 2 and 3.1)
 ## Notes
 
 - 2026-12-21, REQ walkthrough with the owner (FEAT feat-4-spike-cmp, Tasks 135.100 and 135.110): rewritten. Reason: the common core of nodes and edges moved to REQ 2026f706-e8cd-42c7-be67-db7746c16374; an edge adds src, dst and directed, and src and dst are immutable; an edge is a line in a shard file, not a file of its own (DEC 0256d6fe-e130-4d77-a48c-2201ef13b856). Deciding DECs: DEC 2c4a32c5-c9a7-4ad7-8740-53288b3ff15b (first-class edges), DEC 0256d6fe-e130-4d77-a48c-2201ef13b856 and DEC 39d5bf8d-8be2-4cd9-8f9b-4c463225b28d.
+- 2026-12-22, owner decision (FEAT feat-4-spike-cmp, Task 135.130): statement extended: directed defaults to true when it is omitted. Reason: the statement left the value of an edge created without directed open, so it could not be verified (VCR 05aaee87-40b0-4d7e-b572-67337dbd2aaf). Deciding DEC: DEC 2c4a32c5-c9a7-4ad7-8740-53288b3ff15b.

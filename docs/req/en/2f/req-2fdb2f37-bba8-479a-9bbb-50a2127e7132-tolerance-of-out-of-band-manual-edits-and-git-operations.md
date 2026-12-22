@@ -4,13 +4,13 @@ created: '2026-10-13T04:12:04.944+02:00'
 id: 2fdb2f37-bba8-479a-9bbb-50a2127e7132
 status: draft
 type: req
-updated: '2026-12-21T15:52:20.098+01:00'
+updated: '2026-12-22T20:54:32.641+01:00'
 version: 1.0.0
 ---
 
 # Tolerance of Out-of-Band Manual Edits and Git Operations
 
-GraphMgr shall tolerate direct manual edits and independent git operations (commit, pull, merge, rebase) made outside the API.
+GraphMgr shall tolerate direct manual edits and independent git operations (commit, pull, merge, rebase, checkout) made outside the API.
 
 ## Description
 
@@ -58,3 +58,4 @@ First design discussion 2026-10-10/11 (first-conversation.md sections 3.5 and 6)
 ## Notes
 
 - 2026-12-21, REQ walkthrough with the owner (FEAT feat-4-spike-cmp, Tasks 135.100 and 135.110): kept; description and links changed. Reason: the statement still holds; the description no longer says that the API commits on every write, because GraphMgr never runs git and git is optional. The links to DEC 1aa08a7f-1dce-4b15-a1ba-ca2367ad2da5 and DEC 9bfe464d-7e78-42f9-8a59-c8467cfcb92f replace the link to the superseded DEC 3cccd4cb-f488-4a6f-8005-f38d2b5e92ef. Deciding DECs: DEC 9bfe464d-7e78-42f9-8a59-c8467cfcb92f and DEC 1aa08a7f-1dce-4b15-a1ba-ca2367ad2da5.
+- 2026-12-22, owner decision (FEAT feat-4-spike-cmp, Task 135.130): checkout added to the git operations listed in the statement. Reason: a checkout rewrites the working tree like a pull or a merge, and VCR c42c8226-76f4-49b5-a59d-de92c57fd6ee (AC-002) already verified it. Deciding DECs: DEC 9bfe464d-7e78-42f9-8a59-c8467cfcb92f and DEC 1aa08a7f-1dce-4b15-a1ba-ca2367ad2da5.

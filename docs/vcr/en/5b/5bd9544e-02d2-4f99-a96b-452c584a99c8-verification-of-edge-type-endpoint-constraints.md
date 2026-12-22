@@ -4,7 +4,7 @@ created: '2026-12-22T18:47:37.932+01:00'
 id: 5bd9544e-02d2-4f99-a96b-452c584a99c8
 status: draft
 type: vcr
-updated: '2026-12-22T19:05:32.076+01:00'
+updated: '2026-12-22T20:55:21.769+01:00'
 version: 1.0.0
 ---
 
@@ -14,7 +14,7 @@ version: 1.0.0
 
 REQ dbf313a2-9d40-4d7b-9938-2ebb4b43d816: Edge Type Endpoint Constraints
 
-This record defines how the endpoint type constraints of edge types are verified: a proposed edge whose src or dst node has a type that the edge type's definition does not allow at that end is rejected, for edge types defined by a JSON Schema envelope and by a C# class; an edge type that declares no endpoint constraints allows any node types at both ends.
+This record defines how the endpoint type constraints of edge types are verified: a proposed edge whose src or dst node has a type that the edge type's definition does not allow at that end is rejected, for edge types defined by a JSON Schema envelope and by a C# class; an edge type that declares no endpoint constraints allows any node types at both ends; an edge type that declares only one of `allowedSrcTypes` and `allowedDstTypes` allows any node type at the other end.
 
 ## Coverage
 
@@ -63,13 +63,28 @@ A JSON edge type whose envelope declares neither `allowedSrcTypes` nor `allowedD
 3. For U and for V, create edges p to q, q to p, p to p and q to q.
 4. Assert that all eight edges are accepted and stored.
 
+### AC-005 (Test): An edge type that constrains only one end allows any node type at the other end
+
+A JSON edge type whose envelope declares only `allowedSrcTypes: [P]` accepts any dst node type and rejects a src node not of type P; a JSON edge type whose envelope declares only `allowedDstTypes: [Q]` accepts any src node type and rejects a dst node not of type Q; the same holds for C# edge types with only one endpoint attribute.
+
+#### Test Steps
+
+1. Define node types P, Q and R, the JSON edge types S (only `allowedSrcTypes: [P]`) and D (only `allowedDstTypes: [Q]`), and the C# edge types SC and DC with the same single constraints as attributes; start GraphMgr.
+2. Create nodes p (type P), q (type Q) and r (type R).
+3. For S and SC, create edges p to p, p to q and p to r; assert that all are accepted. Attempt r to p; assert that it is rejected with an error that names the src end and that no shard file changed.
+4. For D and DC, create edges p to q, q to q and r to q; assert that all are accepted. Attempt p to r; assert that it is rejected with an error that names the dst end and that no shard file changed.
+
 ## More Information
 
-Deciding DEC: DEC 39d5bf8d-8be2-4cd9-8f9b-4c463225b28d (JSON envelope with `allowedSrcTypes` and `allowedDstTypes`, C# attributes; owner decision K4 of 2026-12-21). Related REQs: REQ c7f59a15-31f8-4f10-adc4-becd73deb675, REQ 3d4b0381-c825-474b-acaf-3ada75a0ee56, REQ 2026f706-e8cd-42c7-be67-db7746c16374 (node type immutable, so a constraint keeps holding), REQ d20e1a61-7dad-4978-812b-53f35287acf4 (an edge line that violates its constraints is an invalid line; verified in VCR 414c04ff-838f-4680-9a34-2192f8d545ec). Endpoint constraints are opt-in: an edge type without declared constraints allows any node types at both ends (AC-004). Whether a type that declares only one of the two lists leaves the other end unconstrained is not stated by the REQ; this record does not test that case.
+Deciding DEC: DEC 39d5bf8d-8be2-4cd9-8f9b-4c463225b28d (JSON envelope with `allowedSrcTypes` and `allowedDstTypes`, C# attributes; owner decision K4 of 2026-12-21). Related REQs: REQ c7f59a15-31f8-4f10-adc4-becd73deb675, REQ 3d4b0381-c825-474b-acaf-3ada75a0ee56, REQ 2026f706-e8cd-42c7-be67-db7746c16374 (node type immutable, so a constraint keeps holding), REQ d20e1a61-7dad-4978-812b-53f35287acf4 (an edge line that violates its constraints is an invalid line; verified in VCR 414c04ff-838f-4680-9a34-2192f8d545ec). Endpoint constraints are opt-in: an edge type without declared constraints allows any node types at both ends (AC-004). A type that declares only one of the two lists leaves the other end unconstrained (owner decision of 2026-12-22; AC-005).
 
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-22 20:54:03.814+01:00 - One-sided endpoint constraints (FEAT feat-4-spike-cmp, Task 135.130)
+
+Updated for the extended statement of REQ dbf313a2-9d40-4d7b-9938-2ebb4b43d816 (owner decision of 2026-12-22): an edge type that declares only one of `allowedSrcTypes` and `allowedDstTypes` allows any node type at the other end. New AC-005 tests this for JSON and C# edge types; the note that the case is not tested is replaced.
 
 ### 2026-12-22 19:04:14.992+01:00 - Unconstrained edge types (FEAT feat-4-spike-cmp, Task 135.120 follow-up)
 

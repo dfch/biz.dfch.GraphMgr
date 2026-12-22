@@ -4,7 +4,7 @@ created: '2026-12-22T18:48:28.958+01:00'
 id: b50dc3a7-1efc-4c63-982b-041e37b0edb4
 status: draft
 type: vcr
-updated: '2026-12-22T18:48:28.958+01:00'
+updated: '2026-12-22T20:55:20.452+01:00'
 version: 1.0.0
 ---
 
@@ -14,7 +14,7 @@ version: 1.0.0
 
 REQ 8500785d-3cc5-4e9b-ba0b-f4fd43f4d8ff: C# Types
 
-This record defines how C# type definitions are verified: they are loaded at start from assemblies in a configured directory, their behaviour (computed attributes, validation rules, hooks) runs in the write path, a hook changes only the entity being written, writes no other entity and may reject the write, and GraphMgr refuses to start when a type name is defined both as a JSON Schema and as a C# class.
+This record defines how C# type definitions are verified: they are loaded at start from assemblies in a configured directory, their behaviour (computed attributes, validation rules, hooks) runs in the write path, a hook changes only the entity being written, writes no other entity and may reject the write, GraphMgr refuses to start when a type name is defined both as a JSON Schema and as a C# class, and GraphMgr refuses to load an assembly that references a type or member outside the configured allow-list.
 
 ## Coverage
 
@@ -75,13 +75,27 @@ IF a type name is defined both by a JSON Schema and by a C# class, THEN GraphMgr
 2. Start GraphMgr.
 3. Assert that it exits with a non-zero code before ready, that the error names P and both definitions, and that the data directory is byte-identical to step 1.
 
+### AC-006 (Test): An assembly that references anything outside the allow-list is not loaded
+
+An assembly that references `System.IO.File`, and an assembly that uses reflection, are rejected at load with an error that names the assembly and the referenced type or member; their types are not available. An assembly that uses only allowed types (primitive types, `System.Collections.*`, `System.Text.*`, `System.Linq` and the GraphMgr type API) is loaded.
+
+#### Test Steps
+
+1. Put three assemblies into the configured directory: A with node type PA whose hook calls `System.IO.File.ReadAllText`; B with node type PB whose hook calls `Type.GetType` with a type name; C with node type PC whose hook uses only `System.Collections.Generic`, `System.Text.StringBuilder`, `System.Linq` and the GraphMgr type API.
+2. Start GraphMgr.
+3. Assert that A and B are rejected at load with an error that names the assembly and the referenced type or member (`System.IO.File`, `System.Type.GetType`), that PA and PB are not listed as types, and that PC is listed and an entity of type PC can be created.
+
 ## More Information
 
-Deciding DEC: DEC 39d5bf8d-8be2-4cd9-8f9b-4c463225b28d (JSON Schema or C# class per type, never both; C# types for behaviour; no Native AOT). Related: DEC ad34e8d1-ba76-4176-affc-31f843d94961 (hooks run under the single write lock), DEC 1b5181b9-4156-49a3-9b55-92d25b6348ff; REQ 7875b04d-3141-4c52-a613-78c4dcf952ed, REQ 2026f706-e8cd-42c7-be67-db7746c16374, REQ dbf313a2-9d40-4d7b-9938-2ebb4b43d816 (endpoint attributes), REQ 1676df3d-7581-406f-8367-df24cb780bb6, REQ 6d237d5a-0bab-4bce-b331-51d4a2c008c2, REQ 236762c5-58b5-4546-ae8c-b35fa6c2918b, REQ cf5e9eaf-f960-46e2-8cb2-525fdb7986d9.
+Deciding DEC: DEC 39d5bf8d-8be2-4cd9-8f9b-4c463225b28d (JSON Schema or C# class per type, never both; C# types for behaviour; no Native AOT; load-time allow-list as defence in depth, `## Updates` of 2026-12-22). Related risk: RSK 21afb15d-ff8d-487f-b3ea-ac11977e0db7 (untrusted code in C# type assemblies). Related: DEC ad34e8d1-ba76-4176-affc-31f843d94961 (hooks run under the single write lock), DEC 1b5181b9-4156-49a3-9b55-92d25b6348ff; REQ 7875b04d-3141-4c52-a613-78c4dcf952ed, REQ 2026f706-e8cd-42c7-be67-db7746c16374, REQ dbf313a2-9d40-4d7b-9938-2ebb4b43d816 (endpoint attributes), REQ 1676df3d-7581-406f-8367-df24cb780bb6, REQ 6d237d5a-0bab-4bce-b331-51d4a2c008c2, REQ 236762c5-58b5-4546-ae8c-b35fa6c2918b, REQ cf5e9eaf-f960-46e2-8cb2-525fdb7986d9.
 
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-22 20:54:03.814+01:00 - Load-time allow-list (FEAT feat-4-spike-cmp, Task 135.130)
+
+Updated for the extended statement of REQ 8500785d-3cc5-4e9b-ba0b-f4fd43f4d8ff (owner decision of 2026-12-22): IF an assembly references a type or member outside the configured allow-list, THEN GraphMgr refuses to load it. New AC-006: an assembly that references `System.IO.File` and one that uses reflection are rejected at load; an assembly that uses only allowed types loads. Related risk: RSK 21afb15d-ff8d-487f-b3ea-ac11977e0db7.
 
 ### 2026-12-22 18:46:47.679+01:00 - Created
 

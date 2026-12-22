@@ -4,7 +4,7 @@ created: '2026-12-22T18:35:23.111+01:00'
 id: 37596920-945b-46e1-a92b-6dad019d6c15
 status: open
 type: rsk
-updated: '2026-12-22T18:35:23.111+01:00'
+updated: '2026-12-22T20:53:25.310+01:00'
 version: 1.0.0
 ---
 
@@ -69,3 +69,5 @@ Split from RSK 8401d706-a3dd-4205-9675-f73daec6d144: Cold-Start Degradation from
 - REQ 64d52fab-3260-4d96-aefe-a2e2aa4ad11f: Similarity Search over Name and Description
 - DEC d44f7a55-6234-47ba-b0b8-a7fcae1b06b9: In-Memory Model and Cold Start: Objects with an Optional Read-Only SQLite Index, Full Rebuild on Every Start (the invariant "rebuild everything, persist nothing"; open question on the embedding computation in C#)
 - RSK 8401d706-a3dd-4205-9675-f73daec6d144: Cold-Start Degradation from Full Rebuild
+
+Reviewed by the owner on 2026-12-22 (FEAT feat-4-spike-cmp, RSK walkthrough, Task 135.130): kept as it is; assessments, strategy, mitigation and status unchanged.

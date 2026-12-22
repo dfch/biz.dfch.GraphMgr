@@ -4,13 +4,13 @@ created: '2026-10-13T04:10:03.344+02:00'
 id: cbad3818-4c88-47ae-ba5b-2f5ae9125e86
 status: draft
 type: req
-updated: '2026-12-21T15:54:04.268+01:00'
+updated: '2026-12-22T20:54:33.259+01:00'
 version: 1.0.0
 ---
 
 # Deterministic Plain-Text Storage of All Entities
 
-GraphMgr shall persist every node and edge as one line of UTF-8 JSON in a plain-text shard file, written deterministically (core attributes in a fixed order, then type-specific attributes sorted by name; lines sorted by id in ordinal order; LF line endings; a final newline), so that rewriting an unchanged shard produces a byte-identical file; GraphMgr shall not require a binary database for persistence.
+GraphMgr shall persist every node and edge as one line of UTF-8 JSON in a plain-text shard file, written deterministically (core attributes in the fixed order id, type, schema_version, name, description, created, updated, then for edges src, dst, directed and for nodes attachments, then type-specific attributes sorted by name; lines sorted by id in ordinal order; LF line endings; a final newline), so that rewriting an unchanged shard produces a byte-identical file; GraphMgr shall not require a binary database for persistence.
 
 ## Description
 
@@ -60,3 +60,4 @@ First design discussion 2026-10-10/11 (first-conversation.md sections 1 and 6); 
 ## Notes
 
 - 2026-12-21, REQ walkthrough with the owner (FEAT feat-4-spike-cmp, Tasks 135.100 and 135.110): rewritten; title changed from "Git-Trackable Text Storage for All Entities". Reason: an entity is one line of UTF-8 JSON in a shard file, not a file of its own (DEC 0256d6fe-e130-4d77-a48c-2201ef13b856), and deterministic output keeps diffs small; `.gitattributes` is documented only, because GraphMgr does not run git (DEC 9bfe464d-7e78-42f9-8a59-c8467cfcb92f). Deciding DEC: DEC 0256d6fe-e130-4d77-a48c-2201ef13b856.
+- 2026-12-22, owner decision (FEAT feat-4-spike-cmp, Task 135.130): statement extended: the fixed order of the core attributes is named: id, type, schema_version, name, description, created, updated, then for edges src, dst, directed and for nodes attachments, then the type-specific attributes sorted by name. Reason: the statement fixed that there is one order but did not list it, so VCR 8b527b1a-6819-4074-b766-0facd8421c66 could check only that it is the same on every line. Deciding DEC: DEC 0256d6fe-e130-4d77-a48c-2201ef13b856.

@@ -4,7 +4,7 @@ created: '2026-12-21T15:47:40.620+01:00'
 id: 39d5bf8d-8be2-4cd9-8f9b-4c463225b28d
 status: accepted
 type: dec
-updated: '2026-12-22T18:34:52.910+01:00'
+updated: '2026-12-22T20:55:37.457+01:00'
 version: 1.0.0
 ---
 
@@ -142,6 +142,10 @@ Pros: data-driven types stay the default; behaviour is available where a type ne
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-22 20:54:03.814+01:00 - Load-time allow-list for C# type assemblies (owner decision)
+
+Owner decision of 2026-12-22 (FEAT feat-4-spike-cmp, RSK walkthrough, Task 135.130): C# type code runs inside GraphMgr with its full rights, and .NET has no in-process sandbox (RSK 21afb15d-ff8d-487f-b3ea-ac11977e0db7). GraphMgr loads C# type assemblies only from the configured directory and checks, at load time with `System.Reflection.Metadata`, the types and members that each assembly references against an allow-list; an assembly that references anything outside it is not loaded. Not allowed, at least: file and network access (`System.IO.*`, `System.Net.*`), process start (`System.Diagnostics.Process`), reflection and code generation (`System.Reflection.*`, `System.Reflection.Emit`), native code (P/Invoke, `DllImport`) and `unsafe` code; allowed: primitive types, `System.Collections.*`, `System.Text.*`, `System.Linq` and the GraphMgr type API; optionally only signed assemblies. This is defence in depth, not a security boundary. Out-of-process execution of type code was considered and rejected (inter-process communication in the write path, T3, complexity). Applied in REQ 8500785d-3cc5-4e9b-ba0b-f4fd43f4d8ff (statement) and VCR b50dc3a7-1efc-4c63-982b-041e37b0edb4 (AC-006). The decision outcome of this DEC is unchanged.
 
 ### 2026-12-22 18:34:45.000+01:00 - Accepted
 

@@ -4,7 +4,7 @@ created: '2026-10-13T04:03:49.232+02:00'
 id: 6342b261-1cd0-4cdb-8ceb-70c284b8e2dd
 status: open
 type: rsk
-updated: '2026-10-13T04:03:49.232+02:00'
+updated: '2026-12-22T20:56:51.593+01:00'
 version: 1.0.0
 ---
 
@@ -12,15 +12,15 @@ version: 1.0.0
 
 ## Cause
 
-Direct manual editing outside the API is a supported write path. Editors may save a half-written file (save-as-rename produces CREATE + DELETE + MODIFY for one logical save), hand edits may violate the type's JSON Schema, and an out-of-band node deletion can leave edges whose src or dst no longer resolves (write-time referential integrity covers API writes only).
+Direct manual editing of the shard files and independent git operations outside the API are supported (REQ 2fdb2f37-bba8-479a-9bbb-50a2127e7132). Editors may save a half-written file (save-as-rename produces CREATE + DELETE + MODIFY for one logical save); hand edits may break a line's JSON or violate the type's schema; a git merge may leave merge-conflict markers in a shard; and an out-of-band node deletion can leave edges whose src or dst no longer resolves (write-time referential integrity covers API writes only). Because every shard file holds many entities (REQ c555b7c1-c3ab-4f28-a38c-ec1bb1003e53), one bad merge or bulk edit can put invalid lines into many shards at once.
 
 ## Trigger
 
-A malformed, mid-write, or schema-invalid file lands in the tracked tree, or a node with inbound or outbound edges is deleted manually.
+A malformed, mid-write, schema-invalid or conflict-marked line lands in a shard file, or a node with inbound or outbound edges is deleted manually.
 
 ## Consequence
 
-Without isolation, a single bad file could block indexing of the whole graph, or queries could return stale or inconsistent results for entities that did not change.
+Without isolation, a single bad line could block loading of the whole graph, an API rewrite of the shard could silently drop the bad line, or queries could return stale or inconsistent results for entities that did not change. With per-line isolation the damage stays isolated but can be wide: one bad merge can make many shards read-only for API writes at the same time, until the user fixes the lines.
 
 ## Scope
 
@@ -30,7 +30,7 @@ Without isolation, a single bad file could block indexing of the whole graph, or
 
 ## Initial Assessment
 
-### Probability 2
+### Probability 3
 
 ### Impact 3
 
@@ -40,7 +40,14 @@ reduce
 
 ## Mitigation
 
-A 100-300 ms debounce window absorbs mid-save event bursts. Per-file, non-raising parse and validation isolation marks only the affected entity as invalid and retries it on its next detected change. The schema registry rejects invalid attribute values on API writes. The policy for edges dangling after an out-of-band node deletion (flag versus cascade) remains an open issue to resolve before implementation.
+Designed, not yet implemented:
+
+- Per-line isolation (REQ d20e1a61-7dad-4978-812b-53f35287acf4, DEC 1aa08a7f-1dce-4b15-a1ba-ca2367ad2da5): a line that fails to parse, fails validation, lies in the wrong shard, duplicates an id, or (for an edge) references a missing node or violates its endpoint constraints is excluded from the in-memory graph and reported; all other lines and shards load; the shard is read-only for API writes until a later detected change leaves it without invalid lines, so an API rewrite cannot silently drop the invalid lines. Merge-conflict markers are invalid lines.
+- No lost updates (REQ 3595f46a-0f4e-4a7e-b64b-4c21f0fb460a): an API write to a shard that changed outside the API first reloads it, so the out-of-band change is kept.
+- Endpoint constraints (REQ dbf313a2-9d40-4d7b-9938-2ebb4b43d816): an edge line that violates the allowed endpoint types of its edge type is an invalid line.
+- A debounce of 100 to 300 ms on watch events (DEC 1aa08a7f-1dce-4b15-a1ba-ca2367ad2da5, REQ fd11706d-0152-4319-aa9c-d9bb6935abed; carried forward, not measured) absorbs mid-save event bursts.
+
+The former open issue, flag versus cascade for edges dangling after an out-of-band node deletion, is resolved: such an edge is an invalid line; it is excluded and its shard is read-only until fixed (REQ d20e1a61-7dad-4978-812b-53f35287acf4).
 
 ## Residual Assessment
 
@@ -59,8 +66,17 @@ Development lead (to be assigned).
 
 ## Source
 
-First design discussion, 2026-10-10/11 (first-conversation.md sections 3.1 and 4.3).
+First design discussion, 2026-10-10/11 (first-conversation.md sections 3.1 and 4.3); reassessed in FEAT feat-4-spike-cmp, RSK walkthrough with the owner on 2026-12-22.
 
 ## More Information
 
-See DEC 3cccd4cb-f488-4a6f-8005-f38d2b5e92ef: Change Detection: Git-Independent Filesystem Manifest with Hybrid Watch and Poll, and DEC 2c4a32c5-c9a7-4ad7-8740-53288b3ff15b: Overall Approach: Bespoke System Following the specmgr Pattern.
+See DEC 1aa08a7f-1dce-4b15-a1ba-ca2367ad2da5: Change Detection: Throttled Stat Sweep plus Filesystem Watcher, Failure Isolation per Line, which replaces the superseded DEC 3cccd4cb-f488-4a6f-8005-f38d2b5e92ef as the basis of this risk, and DEC 2c4a32c5-c9a7-4ad7-8740-53288b3ff15b: Overall Approach: Bespoke System Following the specmgr Pattern. Related requirements:
+
+- REQ d20e1a61-7dad-4978-812b-53f35287acf4: Per-Line Parse and Validation Failure Isolation
+- REQ 3595f46a-0f4e-4a7e-b64b-4c21f0fb460a: No Lost Updates on Shard Rewrite
+- REQ dbf313a2-9d40-4d7b-9938-2ebb4b43d816: Edge Type Endpoint Constraints
+- REQ fd11706d-0152-4319-aa9c-d9bb6935abed: Change Detection through Two Directory Watches and a Throttled Sweep
+- REQ 2fdb2f37-bba8-479a-9bbb-50a2127e7132: Tolerance of Out-of-Band Manual Edits and Git Operations
+- REQ c555b7c1-c3ab-4f28-a38c-ec1bb1003e53: Sharded JSONL Storage Layout
+
+Reassessment on 2026-12-22 (FEAT feat-4-spike-cmp, RSK walkthrough with the owner): mitigation rewritten for the accepted design; the dangling-edge issue resolved; the wide-but-isolated aspect of a bad merge added to cause and consequence; initial assessment changed from Probability 2, Impact 3 to Probability 3, Impact 3 (owner decision); strategy reduce and residual Probability 1, Impact 2 unchanged; status stays open because the mitigation is designed, not implemented.
