@@ -4,7 +4,7 @@ created: '2026-12-22T18:50:18.097+01:00'
 id: 36719e74-8826-423c-9fb8-eb6500ed3188
 status: draft
 type: vcr
-updated: '2026-12-22T18:50:18.097+01:00'
+updated: '2026-12-22T19:05:58.534+01:00'
 version: 1.0.0
 ---
 
@@ -81,9 +81,15 @@ Deciding DEC: DEC 0256d6fe-e130-4d77-a48c-2201ef13b856 (sharded JSONL, width 3, 
 
 Reference figures (TXT 477c41a8-79fb-4fb5-8334-fbe3e7ea702d, comparison 3.1 and 6.3): at width 3 the C# single write passed T3 on every host run except `jsys1` at s12m, where 2 of 3 cells failed with up to 1.26 of the limit (unexplained finding U1); all other cells were at most 0.09 of the limit. The C# edge write p50 at s12m was 0.627 to 1.20 ms. AC-005 is therefore expected to fail on `jsys1` at s12m until U1 is explained or the owner decides otherwise.
 
+By owner decision of 2026-12-22, AC-005 keeps T3 for all five host runs, including `jsys1`; the expected failure on `jsys1` at s12m (2 of 3 cells, up to 1.26 of the limit, unexplained finding U1) is a known finding and is tracked as a new risk in the RSK walkthrough (FEAT feat-4-spike-cmp, Task 135.130).
+
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-22 19:04:14.992+01:00 - T3 kept for all host runs; `jsys1` failure is a known finding (FEAT feat-4-spike-cmp, Task 135.120 follow-up)
+
+Owner decision of 2026-12-22: AC-005 keeps T3 for all five host runs. The expected failure on `jsys1` at s12m (2 of 3 cells, up to 1.26 of the limit, U1) is a known finding, to be tracked as a new RSK in Task 135.130. No criterion changed; a sentence was added to `## More Information`.
 
 ### 2026-12-22 18:46:47.679+01:00 - Created
 

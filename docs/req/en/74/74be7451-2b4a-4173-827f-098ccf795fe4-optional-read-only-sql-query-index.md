@@ -4,13 +4,13 @@ created: '2026-12-21T15:51:18.721+01:00'
 id: 74be7451-2b4a-4173-827f-098ccf795fe4
 status: draft
 type: req
-updated: '2026-12-21T15:51:18.721+01:00'
+updated: '2026-12-22T19:04:12.610+01:00'
 version: 1.0.0
 ---
 
 # Optional Read-Only SQL Query Index
 
-WHERE the SQL query index is enabled, GraphMgr shall answer read-only SQL queries over `nodes` and `edges` tables (core columns plus a JSON column for type-specific attributes) from an in-memory SQLite database that only GraphMgr writes; GraphMgr shall reject any statement that would modify data or the database, shall bound the run time of each query, and shall report the index as not ready until it is filled after start.
+WHERE the SQL query index is enabled, GraphMgr shall answer read-only SQL queries over `nodes` and `edges` tables (core columns plus a JSON column for type-specific attributes) from an in-memory SQLite database that only GraphMgr writes; GraphMgr shall reject any statement that would modify data or the database, shall stop each query that exceeds a configurable run-time limit (default 10 s), and shall report the index as not ready until it is filled after start.
 
 ## Description
 
@@ -70,3 +70,4 @@ FEAT feat-4-spike-cmp, REQ walkthrough with the owner on 2026-12-21
 ## Notes
 
 - 2026-12-21, REQ walkthrough with the owner (FEAT feat-4-spike-cmp, Tasks 135.100 and 135.110): created. Reason: SQL serves ad-hoc queries from an optional read-only index filled after ready; together with REQ 82eed120-84d0-4ae9-b9c3-f0bf4f6d05fa this REQ supersedes REQ 4d76e656-e36b-4b3a-9ce6-bc016f5f2f0f. Deciding DEC: DEC d44f7a55-6234-47ba-b0b8-a7fcae1b06b9.
+- 2026-12-22, owner decision (FEAT feat-4-spike-cmp, Task 135.120 follow-up): statement changed from "shall bound the run time of each query" to "shall stop each query that exceeds a configurable run-time limit (default 10 s)". Reason: "bound" named no limit and could not be tested; a configurable limit with a default can. Deciding DEC: DEC d44f7a55-6234-47ba-b0b8-a7fcae1b06b9.

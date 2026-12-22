@@ -4,7 +4,7 @@ created: '2026-12-22T18:50:18.725+01:00'
 id: 4e4ff198-784c-4cc0-ac52-46b72663d7f8
 status: draft
 type: vcr
-updated: '2026-12-22T18:50:25.845+01:00'
+updated: '2026-12-22T19:05:22.493+01:00'
 version: 1.0.0
 ---
 
@@ -14,7 +14,7 @@ version: 1.0.0
 
 REQ 74be7451-2b4a-4173-827f-098ccf795fe4: Optional Read-Only SQL Query Index
 
-This record defines how the optional SQL query index is verified: where it is enabled, GraphMgr answers read-only SQL queries over `nodes` and `edges` tables (core columns plus a JSON column for type-specific attributes) from an in-memory SQLite database that only GraphMgr writes, rejects every statement that would modify data or the database, bounds the run time of each query, and reports the index as not ready until it is filled after start.
+This record defines how the optional SQL query index is verified: where it is enabled, GraphMgr answers read-only SQL queries over `nodes` and `edges` tables (core columns plus a JSON column for type-specific attributes) from an in-memory SQLite database that only GraphMgr writes, rejects every statement that would modify data or the database, stops each query that exceeds a configurable run-time limit (default 10 s), and reports the index as not ready until it is filled after start.
 
 ## Coverage
 
@@ -53,15 +53,18 @@ Each of the following is rejected and leaves the index unchanged: `INSERT`, `UPD
 2. Submit each statement through the SQL query interface of the core library.
 3. Assert that each is rejected with an error, and that the row counts and the checksum are unchanged.
 
-### AC-004 (Test): The run time of each query is bounded
+### AC-004 (Test): A query that exceeds the run-time limit is stopped, with the default and with a configured limit
 
-A query that would run longer than the configured limit is stopped at the limit and reported; GraphMgr keeps serving queries and writes.
+A query that would run longer than the run-time limit is stopped at the limit and reported; the limit is 10 s when none is configured and the configured value otherwise; a query that finishes within the limit is not stopped; GraphMgr keeps serving queries and writes.
 
 #### Test Steps
 
-1. Configure a query time limit L (for example 2 s).
-2. Submit a runaway query (an unbounded `WITH RECURSIVE` counter).
-3. Assert that it is stopped with a time-limit error within L plus a tolerance of 10 percent, and that a following query and a write succeed.
+1. Start GraphMgr with the index enabled and no run-time limit configured.
+2. Submit a runaway query (an unbounded `WITH RECURSIVE` counter); assert that it is stopped with a time-limit error after at least 10 s and at most 10 s plus a tolerance of 10 percent.
+3. Restart GraphMgr with a configured limit L of 2 s.
+4. Submit the runaway query again; assert that it is stopped with a time-limit error after at least L and at most L plus 10 percent.
+5. Submit a query that runs about 1 s (a bounded `WITH RECURSIVE` counter); assert that it completes with its result.
+6. Assert that a following query and a write succeed.
 
 ### AC-005 (Test): The index reports not ready until it is filled after start
 
@@ -90,11 +93,15 @@ Inspection confirms that the only connection with write access to the database b
 
 Deciding DEC: DEC d44f7a55-6234-47ba-b0b8-a7fcae1b06b9 (option B: optional, switchable, read-only SQLite `:memory:` index next to the objects). Related REQs: REQ 82eed120-84d0-4ae9-b9c3-f0bf4f6d05fa (multi-hop API queries run on the objects), REQ 06f32855-c050-4fcd-8538-a3550ccff070, REQ 0acf8b18-5a02-4a84-a210-c5f634f91fc7, REQ 1676df3d-7581-406f-8367-df24cb780bb6. This record replaces the index part of the deleted verification record with id 33cbec49-263d-4dbf-981d-3a52836100e9 of the superseded REQ 4d76e656-e36b-4b3a-9ce6-bc016f5f2f0f (deleted on 2026-12-22).
 
-The REQ sets no value for the query time limit and no fill time; both are information here. Reference figures (TXT 477c41a8-79fb-4fb5-8334-fbe3e7ea702d, comparison 5.5 and 6.2; inferred): the fill after ready takes about 49 to 74 s at s12m on one thread; the index adds up to about 6.0 to 6.3 GiB at s12m (an upper bound), so objects plus index need up to about 11.9 to 13.0 GiB, at most 0.81 of the T2 limit of 16 GiB (`spike/perf/README.md` section 14).
+The REQ sets the default run-time limit (10 s) but no fill time; the fill time is information here. Reference figures (TXT 477c41a8-79fb-4fb5-8334-fbe3e7ea702d, comparison 5.5 and 6.2; inferred): the fill after ready takes about 49 to 74 s at s12m on one thread; the index adds up to about 6.0 to 6.3 GiB at s12m (an upper bound), so objects plus index need up to about 11.9 to 13.0 GiB, at most 0.81 of the T2 limit of 16 GiB (`spike/perf/README.md` section 14).
 
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-22 19:04:14.992+01:00 - Run-time limit with default (FEAT feat-4-spike-cmp, Task 135.120 follow-up)
+
+Updated for the changed statement of REQ 74be7451-2b4a-4173-827f-098ccf795fe4 (owner decision of 2026-12-22): "shall bound the run time of each query" became "shall stop each query that exceeds a configurable run-time limit (default 10 s)". AC-004 now tests the default limit of 10 s and a configured limit, and that a query within the limit is not stopped.
 
 ### 2026-12-22 18:46:47.679+01:00 - Created
 

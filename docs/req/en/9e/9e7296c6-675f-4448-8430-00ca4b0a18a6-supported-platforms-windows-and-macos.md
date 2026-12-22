@@ -4,13 +4,13 @@ created: '2026-12-21T15:50:44.394+01:00'
 id: 9e7296c6-675f-4448-8430-00ca4b0a18a6
 status: draft
 type: req
-updated: '2026-12-21T15:50:44.394+01:00'
+updated: '2026-12-22T19:04:12.950+01:00'
 version: 1.0.0
 ---
 
 # Supported Platforms: Windows and macOS
 
-GraphMgr shall run on Windows and macOS.
+GraphMgr shall run on Windows 11 and Windows Server 2022 or later on x86_64, and on macOS 14 or later on arm64.
 
 ## Description
 
@@ -55,3 +55,4 @@ FEAT feat-4-spike-cmp, REQ walkthrough with the owner on 2026-12-21
 ## Notes
 
 - 2026-12-21, REQ walkthrough with the owner (FEAT feat-4-spike-cmp, Tasks 135.100 and 135.110): created. Reason: owner decision K2: the platforms are split into Linux (measured) and Windows and macOS (not measured, lower priority), both with "shall". Deciding DEC: DEC 1b5181b9-4156-49a3-9b55-92d25b6348ff.
+- 2026-12-22, owner decision (FEAT feat-4-spike-cmp, Task 135.120 follow-up): statement changed from "GraphMgr shall run on Windows and macOS." to name the versions and architectures: Windows 11 and Windows Server 2022 or later on x86_64, and macOS 14 or later on arm64. Reason: without versions and architectures the requirement could not be verified. Deciding DEC: DEC 1b5181b9-4156-49a3-9b55-92d25b6348ff.

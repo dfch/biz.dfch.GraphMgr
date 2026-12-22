@@ -4,13 +4,13 @@ created: '2026-12-21T15:49:28.979+01:00'
 id: dbf313a2-9d40-4d7b-9938-2ebb4b43d816
 status: draft
 type: req
-updated: '2026-12-21T15:49:58.487+01:00'
+updated: '2026-12-22T19:04:12.777+01:00'
 version: 1.0.0
 ---
 
 # Edge Type Endpoint Constraints
 
-IF the src or dst node of a proposed edge has a type that the edge type's definition does not allow at that end, THEN GraphMgr shall reject the edge creation.
+IF the src or dst node of a proposed edge has a type that the edge type's definition does not allow at that end, THEN GraphMgr shall reject the edge creation; an edge type that declares no endpoint constraints shall allow any node types at both ends.
 
 ## Description
 
@@ -59,3 +59,4 @@ FEAT feat-4-spike-cmp, REQ walkthrough with the owner on 2026-12-21
 ## Notes
 
 - 2026-12-21, REQ walkthrough with the owner (FEAT feat-4-spike-cmp, Tasks 135.100 and 135.110): created. Reason: edge types need to restrict which node types they connect; owner decision K4: the JSON type envelope holds `allowedSrcTypes` and `allowedDstTypes`. Deciding DEC: DEC 39d5bf8d-8be2-4cd9-8f9b-4c463225b28d.
+- 2026-12-22, owner decision (FEAT feat-4-spike-cmp, Task 135.120 follow-up): statement extended: an edge type that declares no endpoint constraints allows any node types at both ends (constraints are opt-in). Reason: the earlier statement left that case open, so it could not be verified. Deciding DEC: DEC 39d5bf8d-8be2-4cd9-8f9b-4c463225b28d.
