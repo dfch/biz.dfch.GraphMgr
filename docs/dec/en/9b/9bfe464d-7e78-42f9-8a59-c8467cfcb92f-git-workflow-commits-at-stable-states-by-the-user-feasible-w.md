@@ -4,7 +4,7 @@ created: '2026-12-20T22:11:05.876+01:00'
 id: 9bfe464d-7e78-42f9-8a59-c8467cfcb92f
 status: accepted
 type: dec
-updated: '2026-12-21T09:48:25.543+01:00'
+updated: '2026-12-22T18:35:12.695+01:00'
 version: 1.0.0
 ---
 
@@ -157,6 +157,12 @@ At s1m the rows cover widths 2 and 3; M7 ran s12m at width 3 only. The worst cas
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-22 18:34:54.000+01:00 - Listed REQ superseded (FEAT feat-4-spike-cmp Phase 135)
+
+The REQ listed under `### Requirements` and named in `### Consequences` as needing rewriting in the follow-up feature was superseded in FEAT feat-4-spike-cmp, Phase 135, on 2026-12-21 (Tasks 135.100 and 135.110; see the REQ's `## Notes`). The titles and the wording above are as of acceptance and are not changed.
+
+- REQ d851888c-2f99-4f84-b0b9-f9de01b55c9b: superseded by REQ 18ddd689-0fac-49dc-acac-1e46bbb31c37 (Operation Without Git).
 
 ### 2026-12-21 09:47:00.000+01:00 - Accepted; supersedes DEC 4a3b078a together with DEC d44f7a55
 

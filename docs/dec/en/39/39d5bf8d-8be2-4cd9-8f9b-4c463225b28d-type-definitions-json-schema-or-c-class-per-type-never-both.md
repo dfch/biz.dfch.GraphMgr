@@ -2,9 +2,9 @@
 classification: null
 created: '2026-12-21T15:47:40.620+01:00'
 id: 39d5bf8d-8be2-4cd9-8f9b-4c463225b28d
-status: draft
+status: accepted
 type: dec
-updated: '2026-12-21T15:55:22.428+01:00'
+updated: '2026-12-22T18:34:52.910+01:00'
 version: 1.0.0
 ---
 
@@ -49,7 +49,7 @@ Option 5 is chosen (owner decision of 2026-12-21): each type is defined either b
 
 ### Confirmation
 
-Owner acceptance of this DEC (pending). At implementation start: the memory per entity of the generated classes against the spike's 340 to 470 bytes per entity (TXT 477c41a8-79fb-4fb5-8334-fbe3e7ea702d, comparison 7.4), and the start-up cost of the class generation.
+Owner acceptance of this DEC (given on 2026-12-22, FEAT feat-4-spike-cmp). At implementation start: the memory per entity of the generated classes against the spike's 340 to 470 bytes per entity (TXT 477c41a8-79fb-4fb5-8334-fbe3e7ea702d, comparison 7.4), and the start-up cost of the class generation.
 
 ## Roles and Responsibilities
 
@@ -142,6 +142,10 @@ Pros: data-driven types stay the default; behaviour is available where a type ne
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-22 18:34:45.000+01:00 - Accepted
+
+Accepted by the owner on 2026-12-22 (FEAT feat-4-spike-cmp).
 
 ### 2026-12-21 15:47:12.000+01:00 - Created
 

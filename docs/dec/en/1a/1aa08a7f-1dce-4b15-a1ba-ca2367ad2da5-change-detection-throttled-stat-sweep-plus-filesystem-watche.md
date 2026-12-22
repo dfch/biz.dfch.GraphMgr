@@ -4,7 +4,7 @@ created: '2026-12-20T22:11:04.528+01:00'
 id: 1aa08a7f-1dce-4b15-a1ba-ca2367ad2da5
 status: accepted
 type: dec
-updated: '2026-12-21T09:48:24.858+01:00'
+updated: '2026-12-22T18:35:11.495+01:00'
 version: 1.0.0
 ---
 
@@ -191,6 +191,13 @@ Network filesystems and polling (the spike ran on local ext4 only); the throttle
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-22 18:34:54.000+01:00 - Listed REQs rewritten (FEAT feat-4-spike-cmp Phase 135)
+
+The REQs listed under `### Requirements` and named in `### Consequences` as needing rewriting in the follow-up feature were rewritten in FEAT feat-4-spike-cmp, Phase 135, on 2026-12-21 (Tasks 135.100 and 135.110; see each REQ's `## Notes`). The titles and the wording above are as of acceptance and are not changed.
+
+- REQ d20e1a61-7dad-4978-812b-53f35287acf4: rewritten, now "Per-Line Parse and Validation Failure Isolation".
+- REQ fd11706d-0152-4319-aa9c-d9bb6935abed: rewritten, now "Change Detection through Two Directory Watches and a Throttled Sweep".
 
 ### 2026-12-21 09:47:00.000+01:00 - Accepted; supersedes DEC 3cccd4cb
 

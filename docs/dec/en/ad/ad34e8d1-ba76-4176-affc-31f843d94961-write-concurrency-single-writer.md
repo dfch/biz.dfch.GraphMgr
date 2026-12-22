@@ -2,9 +2,9 @@
 classification: null
 created: '2026-12-21T15:48:02.367+01:00'
 id: ad34e8d1-ba76-4176-affc-31f843d94961
-status: draft
+status: accepted
 type: dec
-updated: '2026-12-21T15:55:22.693+01:00'
+updated: '2026-12-22T18:34:53.044+01:00'
 version: 1.0.0
 ---
 
@@ -42,7 +42,7 @@ Option 1 is chosen (owner decision of 2026-12-21): GraphMgr serializes all API w
 
 ### Confirmation
 
-Owner acceptance of this DEC (pending). At implementation: the write throughput under a sustained write load and with concurrent reads (not measured by the spike; comparison 8).
+Owner acceptance of this DEC (given on 2026-12-22, FEAT feat-4-spike-cmp). At implementation: the write throughput under a sustained write load and with concurrent reads (not measured by the spike; comparison 8).
 
 ## Roles and Responsibilities
 
@@ -116,6 +116,10 @@ Rejected: a shard holds entities of many types (DEC 0256d6fe-e130-4d77-a48c-2201
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-22 18:34:45.000+01:00 - Accepted
+
+Accepted by the owner on 2026-12-22 (FEAT feat-4-spike-cmp).
 
 ### 2026-12-21 15:47:12.000+01:00 - Created
 

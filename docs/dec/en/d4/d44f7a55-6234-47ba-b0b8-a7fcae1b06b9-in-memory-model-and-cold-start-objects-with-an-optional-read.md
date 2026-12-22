@@ -4,7 +4,7 @@ created: '2026-12-20T22:11:01.722+01:00'
 id: d44f7a55-6234-47ba-b0b8-a7fcae1b06b9
 status: accepted
 type: dec
-updated: '2026-12-21T15:55:31.674+01:00'
+updated: '2026-12-22T18:35:10.779+01:00'
 version: 1.0.0
 ---
 
@@ -211,6 +211,14 @@ The following parts of DEC 4a3b078a-852c-4a4e-87b5-816e17dd0a44 were not decided
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-22 18:34:54.000+01:00 - Listed REQs rewritten or superseded (FEAT feat-4-spike-cmp Phase 135)
+
+The REQs listed under `### Requirements` and named in `### Consequences` as needing rewriting in the follow-up feature were rewritten or superseded in FEAT feat-4-spike-cmp, Phase 135, on 2026-12-21 (Tasks 135.100 and 135.110; see each REQ's `## Notes`). The titles and the wording above are as of acceptance and are not changed.
+
+- REQ 4d76e656-e36b-4b3a-9ce6-bc016f5f2f0f: superseded by REQ 82eed120-84d0-4ae9-b9c3-f0bf4f6d05fa (Multi-Hop Traversal on the In-Memory Graph) and REQ 74be7451-2b4a-4173-827f-098ccf795fe4 (Optional Read-Only SQL Query Index).
+- REQ 06f32855-c050-4fcd-8538-a3550ccff070: rewritten (Full Rebuild of Derived State on Process Start).
+- REQ 6d237d5a-0bab-4bce-b331-51d4a2c008c2: rewritten, now "Single Writer Lock" (DEC ad34e8d1-ba76-4176-affc-31f843d94961, accepted by the owner on 2026-12-22).
 
 ### 2026-12-21 15:55:22.000+01:00 - Carried-forward type-level write lock corrected by DEC ad34e8d1
 

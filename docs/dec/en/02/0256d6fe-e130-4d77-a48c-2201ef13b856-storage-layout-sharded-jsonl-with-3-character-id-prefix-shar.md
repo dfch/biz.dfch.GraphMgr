@@ -4,7 +4,7 @@ created: '2026-12-20T22:11:03.145+01:00'
 id: 0256d6fe-e130-4d77-a48c-2201ef13b856
 status: accepted
 type: dec
-updated: '2026-12-21T09:48:24.507+01:00'
+updated: '2026-12-22T18:35:12.112+01:00'
 version: 1.0.0
 ---
 
@@ -171,6 +171,12 @@ Not carried forward, because this DEC or the 2026-12-13 design discussion replac
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-22 18:34:54.000+01:00 - Listed REQ superseded (FEAT feat-4-spike-cmp Phase 135)
+
+The REQ listed under `### Requirements` and named in `### Consequences` as needing rewriting in the follow-up feature was superseded in FEAT feat-4-spike-cmp, Phase 135, on 2026-12-21 (Tasks 135.100 and 135.110; see the REQ's `## Notes`). The titles and the wording above are as of acceptance and are not changed.
+
+- REQ 41498f3b-3061-43d1-b910-44cc5d859409: superseded by REQ c555b7c1-c3ab-4f28-a38c-ec1bb1003e53 (Sharded JSONL Storage Layout); its attachment part by REQ 48bb3b36-18a3-44b9-808d-057d9da561e6 (Attachments by URI).
 
 ### 2026-12-21 09:47:00.000+01:00 - Accepted; supersedes DEC a6235507
 

@@ -4,7 +4,7 @@ created: '2026-10-13T04:14:49.114+02:00'
 id: 64d52fab-3260-4d96-aefe-a2e2aa4ad11f
 status: draft
 type: req
-updated: '2026-12-21T15:54:04.460+01:00'
+updated: '2026-12-22T18:35:53.472+01:00'
 version: 1.0.0
 ---
 
@@ -58,8 +58,10 @@ First design discussion 2026-10-10/11 (first-conversation.md sections 5.7 and 6)
 
 ### Risks
 
-- RSK 8401d706-a3dd-4205-9675-f73daec6d144: Cold-Start Degradation from Full Rebuild and Full Re-Embedding
+- RSK 37596920-945b-46e1-a92b-6dad019d6c15: Cold-Start Cost of Re-Embedding
+- RSK 8401d706-a3dd-4205-9675-f73daec6d144: Cold-Start Degradation from Full Rebuild
 
 ## Notes
 
 - 2026-12-21, REQ walkthrough with the owner (FEAT feat-4-spike-cmp, Tasks 135.100 and 135.110): rewritten; priority stays 30 (lower). Reason: the statement no longer fixes sqlite-vec in the same SQLite database, because the SQL query index is optional (DEC d44f7a55-6234-47ba-b0b8-a7fcae1b06b9) and the implementation is C# (DEC 1b5181b9-4156-49a3-9b55-92d25b6348ff); storage, rebuild or caching, and the model runtime are open for a later embedding design DEC. The links to DEC d44f7a55-6234-47ba-b0b8-a7fcae1b06b9 and DEC 1b5181b9-4156-49a3-9b55-92d25b6348ff replace the link to the superseded DEC 4a3b078a-852c-4a4e-87b5-816e17dd0a44. Deciding DEC: DEC d44f7a55-6234-47ba-b0b8-a7fcae1b06b9.
+- 2026-12-22, owner decision (FEAT feat-4-spike-cmp, Phase 135): RSK 8401d706-a3dd-4205-9675-f73daec6d144 is split. The cold-start cost of re-embedding all entities is now its own risk, RSK 37596920-945b-46e1-a92b-6dad019d6c15: Cold-Start Cost of Re-Embedding (open), linked under `### Risks`; the embedding design DEC must choose a persisted embedding cache keyed by content hash or a background build after ready. RSK 8401d706-a3dd-4205-9675-f73daec6d144 now covers the full rebuild of the object graph only (retitled "Cold-Start Degradation from Full Rebuild", closed). Statement unchanged.
