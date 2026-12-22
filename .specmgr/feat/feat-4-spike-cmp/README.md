@@ -2,9 +2,9 @@
 classification: null
 created: '2026-12-13T11:59:45.189+01:00'
 id: feat-4-spike-cmp
-status: planning
+status: done
 type: feat
-updated: '2026-12-22T22:16:28.815+01:00'
+updated: '2026-12-22T22:22:20.531+01:00'
 version: 1.0.0
 ---
 
@@ -48,12 +48,12 @@ The questions and the measurements that answer them:
 
 ### Acceptance Criteria
 
-- [ ] ACC-001: The completeness check of REQ-001 is part of the comparison and names its tools; every gap is closed by a rerun (REQ-009, including the regenerated RESULTS.md and the owning feature's `## Updates` entry) or explained; the decisions on issue #11 and issue #17 are recorded in Decisions Made.
-- [ ] ACC-002: The comparison contains everything REQ-002 requires, for all five host runs (`nxt`, `nxt-w8`, `jsys0`, `jsys1`, `dgx2`), every cell of the RM 13 matrix and every RM 14 verdict, including the caveats section.
+- [x] ACC-001: The completeness check of REQ-001 is part of the comparison and names its tools; every gap is closed by a rerun (REQ-009, including the regenerated RESULTS.md and the owning feature's `## Updates` entry) or explained; the decisions on issue #11 and issue #17 are recorded in Decisions Made. Met (checked at close-out on 2026-12-22): section 2 of TXT 477c41a8 holds the completeness check and names `check_results.py`, both `check_matrix.py` tools and `check_m7_shared.py`; no gap (Task 110.110, no rerun needed); the decisions on issues #11 and #17 are in Decisions Made (Task 110.105).
+- [x] ACC-002: The comparison contains everything REQ-002 requires, for all five host runs (`nxt`, `nxt-w8`, `jsys0`, `jsys1`, `dgx2`), every cell of the RM 13 matrix and every RM 14 verdict, including the caveats section. Met (checked at close-out on 2026-12-22): TXT 477c41a8 covers all five host runs, its self-check matches all 6 720 verdict cells and the summary rows of the RESULTS reports, and section 7 holds the caveats; the owner reviewed it (ACC-003).
 - [x] ACC-003: The comparison answers D1 to D5 and the feasibility question D6 per host run as required by REQ-003, and the owner has reviewed it. Met: owner review item by item on 2026-12-20 (Decisions Made of 2026-12-20 16:50 and 17:09).
 - [x] ACC-004: The owner's decision on the host runs is recorded (amended by owner decision of 2026-12-20: no single target host run, all five host runs as reference classes); the DECs of REQ-004 exist in `docs/dec/`, state that each decision holds on all five host runs with the range over them and, where relevant, the weakest host run with its reason, are accepted by the owner, carry forward the still-valid parts under `## More Information`, state any unanswered gap, and pass `specmgr lint` and the specmgr `validate` tool. Met on 2026-12-21: the five DECs accepted by the owner (Task 130.105), lint and validate pass (Updates of 2026-12-21 09:50).
 - [x] ACC-005: The superseded DECs carry the superseded status and the two-way links of REQ-005, set only after the new DECs were accepted; DEC 2c4a32c5 has its `## Updates` entry. Met on 2026-12-21 (Task 130.110, Updates of 2026-12-21 09:50).
-- [ ] ACC-006: The decisions about the raw data outside git, `spike/` and the host data are recorded and carried out (REQ-006); AGENTS.md does not point to missing files.
+- [x] ACC-006: The decisions about the raw data outside git, `spike/` and the host data are recorded and carried out (REQ-006); AGENTS.md does not point to missing files. Met on 2026-12-22: raw data on the orphan branch `archive/spike-perf-raw`; `spike/` removed from `dev`, AGENTS.md points to the tag `spike-perf-results`; host data deleted on all four hosts (Updates of 2026-12-22 22:19).
 - [x] ACC-007: The list of affected documents (REQ-007) is in a follow-up GitHub issue and in this plan's `### More Information`. Met on 2026-12-22: TSK 066a53fa (44 items), summarised in `### More Information`, referenced by [issue #22](https://github.com/dfch/biz.dfch.GraphMgr/issues/22).
 - [x] ACC-008: The four TXT documents of REQ-008 (the comparison and the three RESULTS.md reports) exist, parse and name the tag `spike-perf-results`; the tag exists on GitHub before the first DEC is created. Met on 2026-12-20: TXTs 477c41a8, b24ac8ee, ee74c211, 42b34b6b; tag on 83f1e28b pushed before any DEC (Updates of 2026-12-20 21:47).
 - [x] ACC-009: Every REQ in `docs/req/` has been reviewed with the owner and has a recorded outcome (kept, changed, or rejected/superseded) with its reason and deciding DEC, in the REQ's `## Updates` (amended: `## Notes`, REQ-010) and in Decisions Made; changed and new REQs pass `specmgr lint` (REQ-010). Met on 2026-12-21: all 20 REQs reviewed, outcomes in each REQ's `## Notes` and in Decisions Made of 2026-12-21 15:58; lint passes on all 36 REQs (Updates of 2026-12-21 15:58).
@@ -221,20 +221,24 @@ DEC 2c4a32c5 stays accepted with an `## Updates` entry (REQ-005). The storage-pr
 
 #### Phase 140: Close-Out
 
-- [ ] Task 140.100: Owner decisions about `spike/` and the host data; carry them out, including the AGENTS.md pointer change if `spike/` is archived or deleted (REQ-006). Decided on 2026-12-22 (Decisions Made of 2026-12-22 21:47): `spike/` removed from `dev` (available at the tag `spike-perf-results`), AGENTS.md pointers changed, the docstrings of `make_comparison.py` and `check_completeness.py` name the tag. Open: removal of the host data on `nxt`, `jsys0`, `jsys1` and `dgx2` by the orchestrator after the owner's final confirmation.
+- [x] Task 140.100: Owner decisions about `spike/` and the host data; carry them out, including the AGENTS.md pointer change if `spike/` is archived or deleted (REQ-006). Decided on 2026-12-22 (Decisions Made of 2026-12-22 21:47 and 22:15): `spike/` removed from `dev` (available at the tag `spike-perf-results`), AGENTS.md pointers changed, the docstrings of `make_comparison.py` and `check_completeness.py` name the tag; the spike host data on `nxt`, `jsys0`, `jsys1` and `dgx2` deleted after the merge (Updates of 2026-12-22 22:19).
 - [x] Task 140.110: List the affected documents in this plan and open the follow-up GitHub issue (REQ-007). List done on 2026-12-22: TSK 066a53fa-5f53-4b60-9476-a990cf646b0d (44 items) and its summary in `### More Information`. Follow-up [issue #22](https://github.com/dfch/biz.dfch.GraphMgr/issues/22) created on 2026-12-22, referencing the TSK (Updates of 2026-12-22 21:59).
-- [ ] Task 140.115: With owner approval, set the final status of TSK f4c94fce and TXT e552cecc, and close issue #4 (via the pull request of Task 140.120). Document statuses done on 2026-12-22: TSK f4c94fce `done`; TXT e552cecc (with a correction entry) and the four spike TXTs 477c41a8, b24ac8ee, ee74c211, 42b34b6b `done`. Issues #11 and #17 closed on 2026-12-22 (Updates of 2026-12-22 21:59). Open: issue #4 through the pull request.
-- [ ] Task 140.120: Open a pull request into `dev` and merge after approval.
+- [x] Task 140.115: With owner approval, set the final status of TSK f4c94fce and TXT e552cecc, and close issue #4 (via the pull request of Task 140.120). Document statuses done on 2026-12-22: TSK f4c94fce `done`; TXT e552cecc (with a correction entry) and the four spike TXTs 477c41a8, b24ac8ee, ee74c211, 42b34b6b `done`. Issues #11 and #17 closed on 2026-12-22 (Updates of 2026-12-22 21:59); issue #4 closed by the merge of PR #23 (Updates of 2026-12-22 22:19).
+- [x] Task 140.120: Open a pull request into `dev` and merge after approval. Done: [PR #23](https://github.com/dfch/biz.dfch.GraphMgr/pull/23) merged on 2026-12-22 as merge commit 6f0ba3c3.
 
 ## Progress
 
 ### Current Status
 
-**As of 2026-12-22**: Phases 100, 110, 120 and 130 are done (120.130 as amended: no single target host run; 120.135: raw data archived on the orphan branch `archive/spike-perf-raw`, commit c17cc304; 120.140: the four TXTs of REQ-008 are stored — comparison TXT 477c41a8-79fb-4fb5-8334-fbe3e7ea702d, RESULTS TXTs b24ac8ee-ed13-4d39-b455-eb4880ed8e4f, ee74c211-60b0-43e3-9640-cb034b488cb3, 42b34b6b-fe39-4af9-949c-579faeb3f234 — and the annotated tag `spike-perf-results` on 83f1e28b is on GitHub). The five DECs are accepted by the owner (Task 130.105) — D1 DEC 1b5181b9-4156-49a3-9b55-92d25b6348ff, D2/D5 DEC d44f7a55-6234-47ba-b0b8-a7fcae1b06b9, D3 DEC 0256d6fe-e130-4d77-a48c-2201ef13b856, D4 DEC 1aa08a7f-1dce-4b15-a1ba-ca2367ad2da5, D6 DEC 9bfe464d-7e78-42f9-8a59-c8467cfcb92f — and DEC a6235507, DEC 4a3b078a and DEC 3cccd4cb are superseded with two-way links; DEC 2c4a32c5 stays accepted with its `## Updates` entry (Task 130.110; Updates of 2026-12-21 09:50). By owner decision of 2026-12-21 the specification cleanup (REQ, VCR, RSK) is part of this feature (Phase 135, REQ-010 to REQ-012). Tasks 135.100 and 135.110 are done (Decisions Made and Updates of 2026-12-21 15:58): of the 20 REQs, 4 kept, 10 rewritten, 6 superseded; 16 new REQs; two new DECs, DEC 39d5bf8d-8be2-4cd9-8f9b-4c463225b28d (type definitions) and DEC ad34e8d1-ba76-4176-affc-31f843d94961 (write concurrency); ACC-009 met. On 2026-12-22 (Decisions Made and Updates of 2026-12-22 18:37) the owner accepted DEC 39d5bf8d and DEC ad34e8d1; the four accepted spike DECs d44f7a55, 1aa08a7f, 0256d6fe and 9bfe464d got an `## Updates` entry on the REQ outcomes; GOL 1585066f-9fc7-44bb-a3be-3c5e6cf91cde is rewritten (scope widened to this GOL); RSK 8401d706-a3dd-4205-9675-f73daec6d144 is refocused on the full rebuild and closed, and the new RSK 37596920-945b-46e1-a92b-6dad019d6c15 (Cold-Start Cost of Re-Embedding) is open. Task 135.120 is done (Updates of 2026-12-22 18:52): VCR 33cbec49 deleted, five VCRs updated (among them VCR 777faed9 after review), 16 new VCRs, one per new REQ; 21 VCRs, each verifying a non-superseded REQ; spike thresholds T1, T3, T4 and T5 used as acceptance limits; ACC-010 met. Follow-up of Task 135.120 (owner decisions; Decisions Made and Updates of 2026-12-22 19:12): five REQ statements fixed (REQ 0acf8b18, 2026f706, 74be7451, dbf313a2, 9e7296c6) and their VCRs updated; T3 on `jsys1` recorded as a known finding in VCR 36719e74; nine new VCRs close the VCR gap, so each of the 30 non-superseded REQs has exactly one VCR (30 VCRs, 28 `full`, 2 `partial`). Task 135.130 is done and Phase 135 is complete (Decisions Made and Updates of 2026-12-22 20:54): the RSK walkthrough with the owner closed RSK 380eb6dc (avoided by the sharded JSONL layout), reassessed RSK 6342b261 and RSK 861a5931 (retitled "Missed Watch Events on Network Filesystems and Watcher Overflow"), kept RSK 37596920 after review, and created four new RSKs: RSK 9702282a-a372-4e75-bf76-cdc774f4604e (Write Latency Tail on Virtualised Hosts, accepted), RSK 28208492-a57e-41c3-8431-ffdfc635f7f8 (Cold Start with Full Validation Unmeasured, open), RSK 5d85f811-40b3-4a2d-986c-696074d9c5c0 (Partial Cascade Delete after a Crash, accepted) and RSK 21afb15d-ff8d-487f-b3ea-ac11977e0db7 (Untrusted Code in C# Type Assemblies, open); nine RSKs, two closed, two accepted, five open; ACC-011 met. Owner clarifications of five REQ statements (REQ 8500785d load-time allow-list, 2fdb2f37 checkout, 3d4b0381 directed default true, dbf313a2 one-sided endpoint constraints, cbad3818 order of core attributes), their VCRs, and an `## Updates` entry in DEC 39d5bf8d. Phase 140, repository part done on 2026-12-22 (Decisions Made and Updates of 2026-12-22 21:47): `spike/` removed from `dev` (available at the tag `spike-perf-results`), AGENTS.md pointers changed; follow-up TSK 066a53fa-5f53-4b60-9476-a990cf646b0d (44 items) and its summary in `### More Information`; TSK f4c94fce and the five TXTs at `done`; RSK 6342b261 records the reason for its raised initial assessment. Next steps (orchestrator):
+**As of 2026-12-22**: The feature is done. All phases (100, 110, 120, 130, 135 and 140) are complete and ACC-001 to ACC-011 are met. [PR #23](https://github.com/dfch/biz.dfch.GraphMgr/pull/23) is merged into `dev` as merge commit 6f0ba3c3 (a merge, not a squash), so the tagged commit 83f1e28b of `spike-perf-results` is reachable from `dev`; issue #4 is closed.
 
-- Task 140.100: delete the host data on `nxt`, `jsys0`, `jsys1` and `dgx2` (spike data directory and `~/.graphmgr-spike`; `~/.dotnet` stays) after the owner's final confirmation, after the merge.
-- Task 140.120: open the pull request into `dev` ("Closes #4") and merge it with a merge commit (not a squash), so that the tagged commit stays reachable.
-- ACC-006 is ticked after the host data is deleted. Tasks 140.110 and 140.115 and ACC-007 are done (Updates of 2026-12-22 21:59).
+Outcome:
+
+- Evidence: the comparison TXT 477c41a8-79fb-4fb5-8334-fbe3e7ea702d and the three RESULTS TXTs (b24ac8ee, ee74c211, 42b34b6b), the tag `spike-perf-results` (spike code and results) and the orphan branch `archive/spike-perf-raw` (raw logs, c17cc304).
+- Decisions (accepted): DEC 1b5181b9 (C# / .NET 10), DEC d44f7a55 (objects plus an optional read-only SQLite index, full rebuild), DEC 0256d6fe (sharded JSONL, width 3), DEC 1aa08a7f (throttled sweep plus watcher, per-line isolation), DEC 9bfe464d (commits at stable states by the user), DEC 39d5bf8d (type definitions), DEC ad34e8d1 (single writer); DEC a6235507, 4a3b078a and 3cccd4cb superseded; DEC 2c4a32c5 stays.
+- Specification: 30 active REQs (16 new, 6 superseded), one VCR each, nine RSKs (two closed, two accepted, five open), GOL 1585066f rewritten.
+- Close-out: `spike/` removed from `dev`; the spike host data deleted on `nxt`, `jsys0`, `jsys1` and `dgx2` (`~/.dotnet` kept); TSK f4c94fce and the TXTs at `done`.
+- Follow-up: the remaining out-of-date documents (UCs, other GOLs, PRB, QA, diagrams, AGENTS.md, link titles, file slugs) are listed in TSK 066a53fa-5f53-4b60-9476-a990cf646b0d and tracked by [issue #22](https://github.com/dfch/biz.dfch.GraphMgr/issues/22).
 
 ### Blockers
 
@@ -245,6 +249,13 @@ DEC 2c4a32c5 stays accepted with an `## Updates` entry (REQ-005). The storage-pr
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+#### 2026-12-22 22:19:20.333+01:00 - Closed after merge of PR #23
+
+- [PR #23](https://github.com/dfch/biz.dfch.GraphMgr/pull/23) is merged into `dev` as merge commit 6f0ba3c3 (a merge, not a squash); the tagged commit 83f1e28b of `spike-perf-results` is an ancestor of `dev`; issue #4 is closed by the merge. Task 140.120 done.
+- Task 140.100: with the owner's confirmation, the spike host data was deleted after the merge: `~/graphmgr-spike-data` and `~/.graphmgr-spike` on `nxt`, `jsys0` and `dgx2`, `/work/graphmgr-spike-data` and `~/.graphmgr-spike` on `jsys1`, and the staging folder `~/graphmgr-spike-archive-staging` on `nxt` (about 22 GB of datasets and caches per host, plus about 250 to 330 MB of tools); `~/.dotnet` stays on every host. A check afterwards found none of the deleted paths. ACC-006 met.
+- Task 140.115: issue #4 closed by the merge; the task is done.
+- Status set to `done`. The remaining out-of-date documents are tracked by TSK 066a53fa-5f53-4b60-9476-a990cf646b0d and issue #22.
+
 #### 2026-12-22 22:15:55.828+01:00 - RSK 6342b261 residual corrected; pull request opened
 
 - RSK 6342b261-1cd0-4cdb-8ceb-70c284b8e2dd: residual Probability 2, Impact 2 (was 1, 2), with the reason in its `## More Information` (Decisions Made of 2026-12-22 22:15).
@@ -723,7 +734,10 @@ The owner decided to create this feature together with the others, so that the s
 - [Issue #4](https://github.com/dfch/biz.dfch.GraphMgr/issues/4): tracking issue for this feature.
 - [Issue #1](https://github.com/dfch/biz.dfch.GraphMgr/issues/1), [Issue #2](https://github.com/dfch/biz.dfch.GraphMgr/issues/2), [Issue #3](https://github.com/dfch/biz.dfch.GraphMgr/issues/3): the spike features this one consolidates.
 - [PR #16](https://github.com/dfch/biz.dfch.GraphMgr/pull/16): the `dgx2` results of FEAT feat-5-spike-dgx2 (merge commit 1249029).
-- [Issue #11](https://github.com/dfch/biz.dfch.GraphMgr/issues/11), [Issue #17](https://github.com/dfch/biz.dfch.GraphMgr/issues/17): open shared-file follow-ups that affect reruns (Task 110.105).
+- [Issue #11](https://github.com/dfch/biz.dfch.GraphMgr/issues/11), [Issue #17](https://github.com/dfch/biz.dfch.GraphMgr/issues/17): shared-file follow-ups that affected reruns (Task 110.105); closed on 2026-12-22 as not needed (Task 140.115).
+- [PR #20](https://github.com/dfch/biz.dfch.GraphMgr/pull/20): plan refinement after the third refinement review. [PR #21](https://github.com/dfch/biz.dfch.GraphMgr/pull/21): Python RESULTS.md section 5 count fix (proposal P1).
+- [PR #23](https://github.com/dfch/biz.dfch.GraphMgr/pull/23): this feature, merged into `dev` as merge commit 6f0ba3c3 on 2026-12-22; closes issue #4. Tag `spike-perf-results` on 83f1e28b; raw data on the orphan branch `archive/spike-perf-raw` (c17cc304).
+- [Issue #22](https://github.com/dfch/biz.dfch.GraphMgr/issues/22): specification follow-up (TSK 066a53fa-5f53-4b60-9476-a990cf646b0d).
 
 ### More Information
 
