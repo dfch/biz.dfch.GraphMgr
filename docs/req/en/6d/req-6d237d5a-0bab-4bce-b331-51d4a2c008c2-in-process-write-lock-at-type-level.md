@@ -4,7 +4,7 @@ created: '2026-10-13T04:12:13.696+02:00'
 id: 6d237d5a-0bab-4bce-b331-51d4a2c008c2
 status: draft
 type: req
-updated: '2026-12-21T15:54:04.357+01:00'
+updated: '2026-12-22T18:50:36.592+01:00'
 version: 1.0.0
 ---
 
@@ -55,3 +55,4 @@ First design discussion 2026-10-10/11 (first-conversation.md sections 3.4 and 6)
 ## Notes
 
 - 2026-12-21, REQ walkthrough with the owner (FEAT feat-4-spike-cmp, Tasks 135.100 and 135.110): rewritten; title changed from "In-Process Write Lock at Type Level". Reason: a type-level lock allows lost updates when a shard holds entities of many types; a single in-process write lock serializes all writes, including the steps of a cascade delete, and reads do not wait. This corrects the carried-forward "type-level write lock" of DEC d44f7a55-6234-47ba-b0b8-a7fcae1b06b9; the previous basis DEC 4a3b078a-852c-4a4e-87b5-816e17dd0a44 is superseded. Deciding DEC: DEC ad34e8d1-ba76-4176-affc-31f843d94961 (draft, awaiting owner acceptance).
+- 2026-12-22, owner decision (FEAT feat-4-spike-cmp, Phase 135): DEC ad34e8d1-ba76-4176-affc-31f843d94961 (Write Concurrency: Single Writer) was accepted on 2026-12-22. Statement unchanged.

@@ -1,0 +1,65 @@
+---
+classification: null
+created: '2026-12-22T18:47:37.932+01:00'
+id: 5bd9544e-02d2-4f99-a96b-452c584a99c8
+status: draft
+type: vcr
+updated: '2026-12-22T18:47:37.932+01:00'
+version: 1.0.0
+---
+
+# Verification of Edge Type Endpoint Constraints
+
+## Verifies
+
+REQ dbf313a2-9d40-4d7b-9938-2ebb4b43d816: Edge Type Endpoint Constraints
+
+This record defines how the endpoint type constraints of edge types are verified: a proposed edge whose src or dst node has a type that the edge type's definition does not allow at that end is rejected, for edge types defined by a JSON Schema envelope and by a C# class.
+
+## Coverage
+
+full
+
+## Acceptance Criteria
+
+### AC-001 (Test): A JSON edge type rejects a src or dst node of a type it does not allow
+
+For a JSON edge type whose envelope declares `allowedSrcTypes: [P]` and `allowedDstTypes: [Q]`, an edge from a P node to a Q node is accepted; an edge whose src is not of type P, or whose dst is not of type Q, is rejected with an error that names the end and the type, and no shard file changes.
+
+#### Test Steps
+
+1. Define node types P and Q and the JSON edge type E with the envelope above; start GraphMgr.
+2. Create nodes p (type P) and q (type Q).
+3. Create E from p to q; assert that it is accepted.
+4. Record the bytes of all shard files; attempt E from q to q and E from p to p.
+5. Assert that both are rejected, that the errors name the src end and the dst end with the offending type, and that all shard files are byte-identical to step 4.
+
+### AC-002 (Test): A C# edge type rejects a src or dst node of a type it does not allow
+
+The same behaviour holds for a C# edge type that declares its allowed src and dst node types with attributes on its class.
+
+#### Test Steps
+
+1. Load a C# edge type F with attributes that allow src type P and dst type Q (REQ 8500785d-3cc5-4e9b-ba0b-f4fd43f4d8ff).
+2. Repeat steps 2 to 5 of AC-001 with F.
+
+### AC-003 (Test): The constraint check is separate from the existence check
+
+A rejection for a disallowed type happens although both endpoints exist, and its error differs from the error for a missing endpoint (REQ c7f59a15-31f8-4f10-adc4-becd73deb675).
+
+#### Test Steps
+
+1. Attempt E from q to q (both exist) and E from p to a missing id.
+2. Assert that both are rejected with different error codes.
+
+## More Information
+
+Deciding DEC: DEC 39d5bf8d-8be2-4cd9-8f9b-4c463225b28d (JSON envelope with `allowedSrcTypes` and `allowedDstTypes`, C# attributes; owner decision K4 of 2026-12-21). Related REQs: REQ c7f59a15-31f8-4f10-adc4-becd73deb675, REQ 3d4b0381-c825-474b-acaf-3ada75a0ee56, REQ 2026f706-e8cd-42c7-be67-db7746c16374 (node type immutable, so a constraint keeps holding), REQ d20e1a61-7dad-4978-812b-53f35287acf4 (an edge line that violates its constraints is an invalid line; verified in VCR 414c04ff-838f-4680-9a34-2192f8d545ec). The REQ does not say what an edge type without declared constraints allows; this record does not test that case.
+
+## Updates
+
+<!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-22 18:46:47.679+01:00 - Created
+
+Created for the new REQ dbf313a2-9d40-4d7b-9938-2ebb4b43d816 from the REQ walkthrough of 2026-12-21 (FEAT feat-4-spike-cmp, Task 135.120).
