@@ -1,0 +1,17 @@
+cell: {"size": "s1m", "series": {"cache": null, "changes": null}, "run": 1} config: {"lib": "none", "measurement": "M3", "variant": "st", "ratio": 10, "shard_chars": 3, "sizes": ["s1m", "s12m"]}
+job_id: 212b7e52-cef1-43f6-9d92-d648e10c833e; batch: 20261215T025225Z-cs-write; started: 2026-12-15T03:38:44.313Z
+machine_load: {'load1': 2.79, 'load5': 3.77, 'load15': 3.69}
+cached_share: None
+command: /home/user/graphmgr-spike-data/checkout/d84fe465670d2738ee2391592262872768ca5297/spike/perf/dotnet/bin/Release/net10.0/spike-bench run /home/user/graphmgr-spike-data/tmp/run-212b7e52-cef1-43f6-9d92-d648e10c833e/job.json
+extra env: {'DOTNET_PROCESSOR_COUNT': '8', 'DOTNET_GCNoAffinitize': '1'}
+t0_ns: 495844051603008; limit_bytes: 54398540596 (job start)
+exit: 0 (code)
+ready_ns: 495845824005043; received_ns: 495845824363115; end_ns: 495848112399131
+t1_ms (ready - t0): 1772.402; receive delay ms: 0.358
+wall ms (t0 to exit seen): 4060.796
+watchdog: {"limit_bytes": 54398540596, "peak_pss_bytes": 334836736, "peak_rss_bytes": 339607552, "peak_hwm_bytes": 339599360, "reason": null, "polls": 41, "pss_polls": 41, "last_pss_ms": 6.812, "max_procs": 1}
+stderr (last 50 lines):
+  M3 byte identity: 64 sample shards, 2194697 bytes byte-identical
+  M3 write check m3-nofsync: first 10 shards written, 10 writes equal the expected bytes; 500 old checks passed
+  M3 write check m3-fsync: first 10 shards written, 10 writes equal the expected bytes; 500 old checks passed
+outcome: ok; reason: None

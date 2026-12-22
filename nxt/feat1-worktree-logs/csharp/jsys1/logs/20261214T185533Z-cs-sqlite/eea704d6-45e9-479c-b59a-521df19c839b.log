@@ -1,0 +1,16 @@
+cell: {"size": "s10k", "series": {"cache": "cold", "changes": 1}, "run": 3} config: {"lib": "none", "measurement": "M6c-o", "variant": "sqlite-file", "ratio": 5, "shard_chars": 3, "sizes": ["s10k", "s100k", "s1m", "s12m"], "series": [{"cache": "cold", "changes": 1}, {"cache": "cold", "changes": 10}, {"cache": "cold", "changes": 100}, {"cache": "warm", "changes": 1}, {"cache": "warm", "changes": 10}, {"cache": "warm", "changes": 100}]}
+job_id: eea704d6-45e9-479c-b59a-521df19c839b; batch: 20261214T185533Z-cs-sqlite; started: 2026-12-15T03:50:18.408Z
+machine_load: {'load1': 1.67, 'load5': 1.48, 'load15': 1.27}
+cached_share: 0.0
+command: /work/graphmgr-spike-data/checkout/d84fe465670d2738ee2391592262872768ca5297/spike/perf/dotnet/bin/Release/net10.0/spike-bench run /work/graphmgr-spike-data/tmp/run-eea704d6-45e9-479c-b59a-521df19c839b/job.json
+extra env: {}
+t0_ns: 889068896713686; limit_bytes: 219842542592 (job start)
+exit: 0 (code)
+ready_ns: 889069044636314; received_ns: 889069044852067; end_ns: 889069075125463
+t1_ms (ready - t0): 147.923; receive delay ms: 0.216
+wall ms (t0 to exit seen): 178.412
+watchdog: {"limit_bytes": 219842542592, "peak_pss_bytes": 54489088, "peak_rss_bytes": 60510208, "peak_hwm_bytes": 60510208, "reason": null, "polls": 2, "pss_polls": 2, "last_pss_ms": 0.707, "max_procs": 1}
+stderr (last 50 lines):
+  M6c-o check after ready: changed_shards 1 = changes 1 (the shards of writes/m6c-1.jsonl); first 10 ids of start/neighbours.txt equal expected/visited.jsonl
+t1 record 147.923 ms, ready line gives 147.923 ms
+outcome: ok; reason: None
