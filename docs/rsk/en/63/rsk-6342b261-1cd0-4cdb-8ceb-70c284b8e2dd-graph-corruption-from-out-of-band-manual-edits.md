@@ -4,7 +4,7 @@ created: '2026-10-13T04:03:49.232+02:00'
 id: 6342b261-1cd0-4cdb-8ceb-70c284b8e2dd
 status: open
 type: rsk
-updated: '2026-12-22T20:56:51.593+01:00'
+updated: '2026-12-22T21:48:17.458+01:00'
 version: 1.0.0
 ---
 
@@ -80,3 +80,5 @@ See DEC 1aa08a7f-1dce-4b15-a1ba-ca2367ad2da5: Change Detection: Throttled Stat S
 - REQ c555b7c1-c3ab-4f28-a38c-ec1bb1003e53: Sharded JSONL Storage Layout
 
 Reassessment on 2026-12-22 (FEAT feat-4-spike-cmp, RSK walkthrough with the owner): mitigation rewritten for the accepted design; the dangling-edge issue resolved; the wide-but-isolated aspect of a bad merge added to cause and consequence; initial assessment changed from Probability 2, Impact 3 to Probability 3, Impact 3 (owner decision); strategy reduce and residual Probability 1, Impact 2 unchanged; status stays open because the mitigation is designed, not implemented.
+
+Reason for the raised initial assessment (2026-12-22, FEAT feat-4-spike-cmp, Phase 140; values unchanged, under owner review): with sharded JSONL a shard file holds many entities, about 1 500 at 12 million entities (12 000 000 / 8 192 shard files). Hand edits and git merges therefore touch files that are shared with other entities far more often than with one file per entity, which raises the probability from 2 to 3. One bad merge (for example conflict markers left in the files) can make many shards read-only at once: the failure stays isolated per line and per shard, but it is wide.
