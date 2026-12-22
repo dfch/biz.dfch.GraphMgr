@@ -4,7 +4,7 @@ created: '2026-12-13T11:59:45.189+01:00'
 id: feat-4-spike-cmp
 status: planning
 type: feat
-updated: '2026-12-22T22:00:14.836+01:00'
+updated: '2026-12-22T22:16:28.815+01:00'
 version: 1.0.0
 ---
 
@@ -245,6 +245,11 @@ DEC 2c4a32c5 stays accepted with an `## Updates` entry (REQ-005). The storage-pr
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+#### 2026-12-22 22:15:55.828+01:00 - RSK 6342b261 residual corrected; pull request opened
+
+- RSK 6342b261-1cd0-4cdb-8ceb-70c284b8e2dd: residual Probability 2, Impact 2 (was 1, 2), with the reason in its `## More Information` (Decisions Made of 2026-12-22 22:15).
+- Task 140.120: pull request into `dev` opened ("Closes #4"); to be merged with a merge commit.
+
 #### 2026-12-22 21:59:33.850+01:00 - Follow-up issue #22; issues #11 and #17 closed (Tasks 140.110, 140.115)
 
 - Task 140.110: follow-up [issue #22](https://github.com/dfch/biz.dfch.GraphMgr/issues/22) created with a brief description and a reference to TSK 066a53fa-5f53-4b60-9476-a990cf646b0d (owner decision of 2026-12-22: brief issue, the TSK holds the list). ACC-007 met.
@@ -504,6 +509,12 @@ Plan drafted from the 2026-12-13 planning session (decision 8: create the compar
 ### Decisions Made
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-22 22:15:55.828+01:00 - RSK 6342b261 residual, host data, pull request (owner decisions)
+
+1. RSK 6342b261-1cd0-4cdb-8ceb-70c284b8e2dd: the residual assessment is corrected from Probability 1, Impact 2 to Probability 2, Impact 2. The mitigations reduce the damage (isolated per line and shard) but not the frequency of bad merges and faulty hand edits.
+2. Host data (Task 140.100): the spike data directory and `~/.graphmgr-spike` are deleted on `nxt`, `jsys0`, `jsys1` and `dgx2` after the merge of the pull request, with the commands shown to the owner; `~/.dotnet` stays; on `nxt` the staging folder `~/graphmgr-spike-archive-staging` is deleted too.
+3. Task 140.120: open the pull request into `dev` ("Closes #4"), to be merged with a merge commit.
 
 #### 2026-12-22 21:47:21.436+01:00 - Close-out: `spike/` removed, host data, follow-up TSK, final statuses, RSK 6342b261 reason (owner decisions; Phase 140, REQ-006, REQ-007)
 
