@@ -3,6 +3,10 @@
 Read-only, standard library only (the record checker needs ``jsonschema``, see below), deterministic. It changes no
 file and prints a markdown report to stdout; ``completeness.md`` in this folder is its committed output.
 
+Frozen: ``spike/`` was removed from ``dev`` in Task 140.100 (REQ-006). This tool runs only on a checkout of the
+annotated tag ``spike-perf-results`` (commit 83f1e28b); the comparison it feeds is frozen in TXT
+477c41a8-79fb-4fb5-8334-fbe3e7ea702d (Perf Spike: Comparison).
+
 It wraps the existing tools and adds only what they do not report:
 
 - ``spike/perf/scripts/check_results.py`` (FEAT feat-3-spike-base): schema and RM 12 rules of every record;

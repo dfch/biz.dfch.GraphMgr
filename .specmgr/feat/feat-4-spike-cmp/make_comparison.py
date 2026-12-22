@@ -9,6 +9,10 @@ does not), ``completeness.md`` of this folder (Task 110.100), the hash-check rec
 of generated tables, so regenerating the tables never loses the prose. Output: ``comparison.md`` of this folder, a
 TXT body (Task 120.140 stores it as the TXT "Perf Spike: Comparison").
 
+Frozen: ``spike/`` was removed from ``dev`` in Task 140.100 (REQ-006). This tool runs only on a checkout of the
+annotated tag ``spike-perf-results`` (commit 83f1e28b); its output is frozen in TXT
+477c41a8-79fb-4fb5-8334-fbe3e7ea702d (Perf Spike: Comparison).
+
 Verdicts and thresholds are those of RM 14, computed the way the report generators compute them, and formatted with
 their own formatters (C#: ``dotnet/results_report.py``; Python: ``python/make_results.py``; M7:
 ``scripts/make_results.py``), which are imported read-only. Self-check (fails loudly, exit 1, nothing written):
