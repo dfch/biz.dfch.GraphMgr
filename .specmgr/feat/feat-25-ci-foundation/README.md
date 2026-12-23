@@ -1,0 +1,247 @@
+---
+classification: null
+created: '2026-12-23T12:34:50.789+01:00'
+id: feat-25-ci-foundation
+status: planning
+type: feat
+updated: '2026-12-23T12:34:50.789+01:00'
+version: 1.0.0
+---
+
+# Feature: CI Foundation: .NET 10 Scaffold, Gates, Python 3.14 Tooling and Branch Protection
+
+## Plan
+
+### Overview
+
+DEC 1b5181b9-4156-49a3-9b55-92d25b6348ff (implementation language C# / .NET 10) left an open question: "Second toolchain: the .NET SDK next to uv; the repository scaffold (Python, uv) is replaced in the follow-up feature". This feature answers it. It builds the CI foundation of GraphMgr before any product code (GitHub issue #25):
+
+- **.NET:** a .NET 10 solution scaffold (SDK pinned by `global.json`, central package management, NuGet lock files, analyzers, warnings as errors, a test project, an architecture test project).
+- **Python:** only CI tooling and specmgr remain in Python. The hello-world package `biz_dfch_graphmgr` is removed and Python is pinned to 3.14.
+- **Gates:** each gate is one `just` recipe that runs the same locally and in CI. The design is taken from the sibling repositories (Design Notes, "Reuse").
+- **GitHub:** rulesets for `dev` and `main` with the gates as required checks, plus the security settings of the repository.
+
+The GitHub state on 2026-12-23 (read with `gh api`, GET only): `dev` and `main` have no rulesets and no classic branch protection. All three merge methods are allowed, and pull requests have been merged with merge commits so far. Actions allows all actions and does not require SHA pinning. The CodeQL default setup is `not-configured`, the Dependabot alerts are off, and `dfch` is the only collaborator (admin).
+
+### Requirements
+
+- REQ-001: The repository shall contain a .NET 10 solution: `global.json` (SDK version from `tools/versions.env`, `rollForward` `latestPatch`), `Directory.Build.props` (nullable enabled, `TreatWarningsAsErrors`, .NET analyzers at the level the owner chooses, deterministic and CI builds), `Directory.Packages.props` (central package management), and NuGet lock files restored in locked mode in CI.
+- REQ-002: The solution shall contain an empty core library project (the future single write path), one unit test project, and one architecture test project. The architecture test project shall contain at least one rule that the REST and MCP wrappers must depend on the core library and not the other way round (AGENTS.md, "Planned architecture"). Until those projects exist, the rule shall be written so that it applies to them once they are added.
+- REQ-003: Python shall be used only for CI tooling and specmgr. `.python-version` and `requires-python` shall be 3.14, the `biz_dfch_graphmgr` package and its console script shall be removed, `pyproject.toml` shall describe a non-package tools project (`[tool.uv] package = false`) with ruff configured, and `uv.lock` shall be committed.
+- REQ-004: `tools/versions.env` shall be the single source of truth for the tool versions: .NET SDK, uv, Python, just, pre-commit, specmgr, actionlint, zizmor, gitleaks, reuse, and the container images by digest. `just check-pins` shall fail when a workflow input, `global.json`, `.python-version` or a pinned script differs from it.
+- REQ-005: Each gate shall be one recipe of the `justfile`, implemented by a script in `scripts/gates/`. Each CI job shall run exactly one `just <recipe>`, and the job name shall be the gate name.
+- REQ-006: The gates shall be at least:
+  - `validate`: specmgr lint of the tracked specmgr documents, without `docs/history/`.
+  - `commit-check`: the commit-message rules of the owner decision.
+  - `check-pins`: every action pinned to a full SHA with a version comment, and the versions equal to `tools/versions.env`.
+  - `check-sudo`.
+  - `check-workflows`: actionlint with shellcheck.
+  - `workflow-scan`: zizmor.
+  - `secret-scan`: gitleaks over the full history.
+  - `lint-python`: ruff check and format.
+  - `format-dotnet`: `dotnet format --verify-no-changes`.
+  - `build`: restore in locked mode, then build with warnings as errors.
+  - `test-unit`.
+  - `test-architecture`.
+  - `test-gates`: every own gate passes on good examples and fails on bad ones.
+  - `reuse-lint` and `diagrams`, if the owner decisions include them.
+- REQ-007: Every `uses:` in `.github/` shall be pinned to a full commit SHA with the action name and release tag in a comment. Workflows shall set `permissions: contents: read` at the top level, and checkout shall use `persist-credentials: false` where no push is needed.
+- REQ-008: `.github/CODEOWNERS` shall cover `.github/`, the `justfile`, `scripts/`, `tools/`, `.pre-commit-config.yaml`, `global.json`, the `Directory.*.props` files, `docs/dec/` and `AGENTS.md`.
+- REQ-009: The commit-msg hooks in `.pre-commit-config.yaml` shall enforce the same rules as the `commit-check` gate.
+- REQ-010: `dev` and `main` shall be protected by rulesets with the settings of the owner decisions: pull request required, the gates as required status checks, deletion and non-fast-forward blocked, the allowed merge methods, and the bypass actors and mode. A required check shall be added to a ruleset only after the workflow job exists on the branch the ruleset protects.
+- REQ-011: The repository settings shall be as the owner decides: allowed actions, required SHA pinning, CodeQL default setup (C#, actions, Python) with a `code_scanning` rule in the rulesets, Dependabot alerts, and `.github/dependabot.yml` for `github-actions`, `nuget` and `uv`.
+- REQ-012: Every change to a GitHub setting shall be made only after the owner approves it. The command and the state before and after (read with `gh api` GET) shall be recorded in Updates. `branch-protection.md` in this feature folder shall hold the procedure and the target state.
+- REQ-013: `AGENTS.md` and `README.md` shall describe the new toolchain: the .NET SDK, uv, just and pre-commit, the gate recipes, and that Python is used only for CI tooling. The bullet in `AGENTS.md` "Project state" that says there are no tests, no lint and no CI shall be replaced.
+
+### Acceptance Criteria
+
+- [ ] ACC-001: On a clean clone with the pinned tools installed, `just build`, `just test-unit`, `just test-architecture`, `just format-dotnet`, `just lint-python` and `just validate` pass. `dotnet restore --locked-mode` succeeds.
+- [ ] ACC-002: `uv run` uses CPython 3.14.x, `src/biz_dfch_graphmgr/` and the console script `biz-dfch-graphmgr` no longer exist, and `uv lock --check` passes.
+- [ ] ACC-003: `just test-gates` shows that `check-pins`, `check-sudo` and `commit-check` pass on their good fixtures and fail on their bad fixtures, and that the architecture rule of REQ-002 fails on a bad fixture.
+- [ ] ACC-004: A change of one version in `tools/versions.env` alone (without the matching change in the workflow, `global.json` or `.python-version`) makes `just check-pins` fail (REQ-004).
+- [ ] ACC-005: The pull request of this feature runs every gate of REQ-006 as its own green CI job, with the job name equal to the gate name.
+- [ ] ACC-006: After the merge into `dev` and the owner's approval, the `dev` ruleset is `active` with the agreed settings (REQ-010). `gh api repos/dfch/biz.dfch.GraphMgr/rulesets/<id>` shows the same values as the target state in `branch-protection.md`, and a throwaway pull request with a failing gate cannot be merged.
+- [ ] ACC-007: The `main` ruleset is applied after the first merge of the workflow into `main`, with the same check (REQ-010).
+- [ ] ACC-008: The repository settings of REQ-011 match the owner decisions and are recorded in Updates as before/after GET output.
+- [ ] ACC-009: `AGENTS.md` and `README.md` describe the toolchain and the gates (REQ-013), and specmgr lint passes on every changed specmgr document.
+
+### Scope
+
+#### Included
+
+- The .NET 10 solution scaffold: an empty core library, a unit test project and an architecture test project, with no product logic.
+- Conversion of the Python scaffold into a CI-tools project, pinned to Python 3.14.
+- `tools/versions.env`, the `justfile`, `scripts/gates/` with fixtures, `.github/actions/setup`, `.github/workflows/ci.yml`, `.github/zizmor.yml`, CODEOWNERS, `.gitattributes`, `.editorconfig`, the commit-msg hooks in `.pre-commit-config.yaml`, and `.github/dependabot.yml`.
+- `REUSE.toml` and SPDX headers, if the owner decides so (Q3).
+- Branch protection rulesets for `dev` and `main`, and the security settings of the repository (owner-applied or owner-approved).
+- Updates to `AGENTS.md` and `README.md` for the toolchain.
+
+#### Explicitly Out Of Scope
+
+- Product code: storage, change detection, git handling, REST, MCP, embeddings. These wait for the implementation features (AGENTS.md).
+- The specification follow-up of GitHub issue #22 (TSK 066a53fa-5f53-4b60-9476-a990cf646b0d). This includes the missing renders of `diagrams/uc/*.puml`; if the `diagrams` gate is chosen, it stays a report until #22 is merged.
+- SBOM, license, vulnerability and mutation gates (SpecMgrDemo feat-8 style). They are a follow-up once there are dependencies to scan.
+- Coverage and mutation thresholds. With no product code there is no baseline.
+- Release and publish workflows.
+
+### Dependencies
+
+#### Depends On
+
+- DEC 1b5181b9-4156-49a3-9b55-92d25b6348ff (accepted): C# / .NET 10.
+- The owner decisions Q1 to Q8 (Design Notes, "Open questions for the owner") before Phase 110.
+- Admin rights on `dfch/biz.dfch.GraphMgr` for Phase 160 (owner).
+
+#### Blocks
+
+- Every implementation feature of the core library, REST API and MCP server. They need the scaffold and the gates.
+
+### Design Notes
+
+#### Reuse
+
+| Source | Status | What this feature takes |
+|---|---|---|
+| dfensgmbh/biz.dfch.SpecVwr | Base template; small, current, 11 gates | `justfile` + `scripts/gates/*.sh` (validate, check-commit-messages, check-pins, check-sudo, check-workflows, workflow-scan, secret-scan, reuse-lint, test-gates with `fixtures/`), `.github/actions/setup` (uv, just and pre-commit, pinned), the `ci.yml` job shape (`persist-credentials: false`, one recipe per job), `zizmor.yml`, CODEOWNERS, `.gitattributes` (LF), the commit-msg hooks, `REUSE.toml` |
+| dfch/biz.dfch.SpecMgrDemo | Large (21 jobs, Java + Node), mature rulesets | `tools/versions.env` with `check-pins` comparing it with the workflows and pinned files; the procedure and ruleset shape in `.specmgr/feat/feat-5-foundation-monorepo-ci/branch-protection.md` (PUT replaces the whole ruleset; a check can be required only after it ran once; `strict` differs between `dev` and `main` there); CodeQL `code_scanning` rule (`high_or_higher`); later the SBOM/license/vuln gates |
+| dfch/biz.dfch.SpecMgr | Older style (inline steps, Python matrix 3.11–3.13, checkout v5) | Only the `[tool.ruff]` and `[tool.pytest]` settings; its ruleset requires one check only, with bypass `always` for admins |
+| dfch/biz.dfch.LlmOps | No CI | Nothing |
+
+The new .NET gates have no template in the sibling repositories:
+
+- `format-dotnet`: `dotnet format --verify-no-changes`.
+- `build`: `dotnet restore --locked-mode`, then `dotnet build -warnaserror`.
+- `test-unit` and `test-architecture`: `dotnet test` with the test framework and architecture library the owner chooses (Q8).
+
+`check-pins` is extended for `global.json`, the `actions/setup-dotnet` input (`global-json-file`) and `.python-version`.
+
+#### Python version
+
+From devguide.python.org/versions, read on 2026-12-23:
+
+- **3.13:** security fixes only since 2026-10; EOL 2029-10.
+- **3.14:** bug fixes until about 2027-10; EOL 2030-10.
+- **3.15:** released 2026-10-09; EOL 2031-10.
+
+The recommendation is 3.14. A new project should not start on a version that receives only security fixes. 3.14 is the system Python of the workstation (3.14.4), and the spike already pinned CPython 3.14.11 with uv 0.13.15. specmgr's own CI tests only 3.11 to 3.13, so 3.15 is a risk until specmgr covers it, and the local uv 0.12.1 knows only `3.15.0b4`. Python here runs only CI scripts, so a later move to 3.15 means changing `tools/versions.env` and `.python-version` and nothing else. An optional, non-required `lint-python` job on 3.15 can show early when that move is safe.
+
+#### Branch protection target (recommendation; final values in `branch-protection.md` after Q1, Q5 and Q6)
+
+| Setting | `dev` (default branch) | `main` |
+|---|---|---|
+| Pull request required | yes | yes |
+| Required approvals / code owner review | per Q5 | per Q5 |
+| Required status checks | the gates of REQ-006 that are blocking (integration id 15368, GitHub Actions) | same |
+| Require branch up to date (`strict`) | yes | yes (SpecMgrDemo has `false` on `main`; this repository makes them equal) |
+| Allowed merge methods | per Q1 | merge |
+| Deletion, non-fast-forward | blocked | blocked |
+| Bypass | admin role in mode `pull_request` (not `always`) | same |
+| `code_scanning` (CodeQL) | `high_or_higher` / `none` per Q6 | same |
+
+Order:
+
+1. Merge the PR of this feature into `dev`. Its run creates the check names.
+2. Create the `dev` ruleset.
+3. Open a throwaway PR to verify ACC-006.
+4. At the first release to `main`, create the `main` ruleset.
+
+Adding a required check before its job exists on the branch blocks every pull request.
+
+#### Open questions for the owner
+
+| Q | Question | Options | Recommendation |
+|---|---|---|---|
+| Q1 | Merge method into `dev` | (a) merge commit only (current practice; keeps task-level commits); (b) squash only (SpecMgrDemo); (c) both | (a): feature branches here carry task-numbered commits that the plans cite |
+| Q2 | Commit-message rule | (a) SpecVwr: `type(feat-N): subject` or no scope; (b) Conventional Commits type with any scope, e.g. the current `docs(feat): … (feat-4-spike-cmp, Task …)`; (c) (b) plus a required feature reference in the subject | (b): it matches the current history; (a) would reject most past messages |
+| Q3 | REUSE / SPDX headers (AGPL-3.0-only) | yes now / later / never | yes now: cheapest while the repository is small |
+| Q4 | .NET SDK band in `global.json` | (a) 10.0.1xx (workstation has Ubuntu's 10.0.116); (b) 10.0.4xx (the spike pinned 10.0.405 in `~/.dotnet`) | (a) unless a 4xx-only feature is needed; one SDK on the workstation |
+| Q5 | Reviews | (a) PR + checks, 0 approvals (a sole maintainer cannot approve their own PR); (b) 1 approval + code owner review, admin bypass in mode `pull_request` (SpecMgrDemo) | (a) now; (b) when a second maintainer joins |
+| Q6 | Security settings | CodeQL default setup (C#, actions, Python) + `code_scanning` rule; Dependabot alerts; `dependabot.yml`; allowed actions "selected" + SHA pinning required | all on |
+| Q7 | Python version | 3.14 / 3.15 | 3.14 (see "Python version") |
+| Q8 | Test stack | xUnit v3 / NUnit / MSTest; architecture: NetArchTest / ArchUnitNET | xUnit v3 + ArchUnitNET |
+
+### Related Decisions
+
+- DEC 1b5181b9-4156-49a3-9b55-92d25b6348ff: Implementation Language: C# / .NET 10 (the open question "second toolchain" is answered here).
+- DEC 2c4a32c5-c9a7-4ad7-8740-53288b3ff15b: bespoke system following the specmgr pattern.
+- DEC ad34e8d1-ba76-4176-affc-31f843d94961: write concurrency (single writer); the architecture test seam of REQ-002 protects the single write path.
+
+### Task List
+
+#### Phase 100: Preparation
+
+- [ ] Task 100.100: Owner answers Q1 to Q8; record them in Decisions Made and update the REQs, ACCs and the branch protection target.
+- [ ] Task 100.110: Fill `tools/versions.env` with the chosen versions (SDK band, uv 0.13.x, Python 3.14.x, just, pre-commit, specmgr 0.40.0, actionlint, zizmor, gitleaks, reuse, container digests) and update the local uv.
+
+#### Phase 110: Repository Basics
+
+- [ ] Task 110.100: Add `.gitattributes` (LF), `.editorconfig` (C# and Python rules), `.github/CODEOWNERS` (REQ-008).
+- [ ] Task 110.110: Add `.pre-commit-config.yaml` with the commit-msg hooks of Q2 (REQ-009).
+- [ ] Task 110.120: If Q3 is yes: add `REUSE.toml`, `LICENSES/AGPL-3.0-only.txt`, and SPDX headers to the files that can hold one.
+
+#### Phase 120: Python Tooling
+
+- [ ] Task 120.100: Remove `src/biz_dfch_graphmgr/` and the console script, convert `pyproject.toml` to a non-package tools project with ruff (and pytest if gate scripts get tests), set `.python-version` to 3.14, and commit `uv.lock` (REQ-003).
+
+#### Phase 130: .NET Scaffold
+
+- [ ] Task 130.100: Add `global.json`, `Directory.Build.props`, `Directory.Packages.props`, and the solution file (REQ-001).
+- [ ] Task 130.110: Add the empty core library, the unit test project and the architecture test project with the rule of REQ-002, and enable NuGet lock files.
+
+#### Phase 140: Gates
+
+- [ ] Task 140.100: Port the SpecVwr gate scripts and the `justfile` (validate without `docs/history/`, commit-check, check-pins, check-sudo, check-workflows, workflow-scan, secret-scan, reuse-lint, diagrams per scope) and their fixtures.
+- [ ] Task 140.110: Extend `check-pins` for `tools/versions.env`, `global.json`, `.python-version` and the setup action inputs (REQ-004, ACC-004).
+- [ ] Task 140.120: Add the gates lint-python, format-dotnet, build, test-unit and test-architecture, plus their bad fixtures in test-gates (ACC-003).
+
+#### Phase 150: CI Workflow
+
+- [ ] Task 150.100: Add `.github/actions/setup` (uv, just, pre-commit, .NET SDK from `global.json`), `.github/workflows/ci.yml` (one job per gate, `permissions: contents: read`, concurrency group), `.github/zizmor.yml` and `.github/dependabot.yml` (REQ-005, REQ-007).
+- [ ] Task 150.110: Update `AGENTS.md` and `README.md` (REQ-013); run all gates locally; open the pull request and get every job green (ACC-001, ACC-002, ACC-005, ACC-009).
+
+#### Phase 160: GitHub Settings
+
+- [ ] Task 160.100: Write `branch-protection.md` in this feature folder: the target state, the `gh api` commands (POST for a new ruleset, PUT replaces a whole ruleset), and the before state.
+- [ ] Task 160.110: After the merge into `dev` and with owner approval: create the `dev` ruleset, apply the settings of Q6, and record the before/after GET output (REQ-010 to REQ-012, ACC-006, ACC-008).
+- [ ] Task 160.120: Throwaway pull request with a failing gate; confirm that it is blocked; close it.
+- [ ] Task 160.130: At the first merge of the workflow into `main`: create the `main` ruleset (ACC-007).
+
+#### Phase 170: Close-Out
+
+- [ ] Task 170.100: Set the status, link the PRs, and close issue #25 after the merge.
+
+## Progress
+
+### Current Status
+
+**As of 2026-12-23**: Planned. Issue #25 is open, and the worktree `biz.dfch.GraphMgr.tree/feat-25-ci-foundation` is on branch `feat-25-ci-foundation` from `dev` at a6d1d73b0. Waiting for the owner decisions Q1 to Q8.
+
+### Blockers
+
+- Owner decisions Q1 to Q8 (Design Notes, "Open questions for the owner").
+
+### Updates
+
+<!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-23 12:32:29.606+01:00 - Created
+
+Plan created from the analysis of the CI tooling of SpecMgr, SpecMgrDemo, LlmOps and SpecVwr and of the GitHub state of this repository (Overview, Design Notes).
+
+Baseline: specmgr 0.40.0 lints the 109 tracked specmgr documents of `dev`, excluding `docs/history/` and skipping 3 non-spec Markdown files of `.specmgr/feat/feat-4-spike-cmp/`, with 0 failures. So the `validate` gate starts green; its script needs `--skip-unrecognized` or an explicit file list.
+
+### Decisions Made
+
+<!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-23 12:32:29.606+01:00 - Python only for CI tooling
+
+The owner decided on 2026-12-23 that the repository contains a C# application and that CI tooling continues to use Python.
+
+### Related PRs / Commits
+
+- GitHub issue #25.
+
+### More Information
+
+The sibling repositories that were read (branch `dev`, 2026-12-23): dfch/biz.dfch.SpecMgr, dfch/biz.dfch.SpecMgrDemo, dfch/biz.dfch.LlmOps, dfensgmbh/biz.dfch.SpecVwr.
