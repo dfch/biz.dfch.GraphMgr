@@ -4,7 +4,7 @@ created: '2026-12-23T12:34:50.789+01:00'
 id: feat-25-ci-foundation
 status: planning
 type: feat
-updated: '2026-12-23T12:34:50.789+01:00'
+updated: '2026-12-23T12:40:29.710+01:00'
 version: 1.0.0
 ---
 
@@ -25,14 +25,14 @@ The GitHub state on 2026-12-23 (read with `gh api`, GET only): `dev` and `main` 
 
 ### Requirements
 
-- REQ-001: The repository shall contain a .NET 10 solution: `global.json` (SDK version from `tools/versions.env`, `rollForward` `latestPatch`), `Directory.Build.props` (nullable enabled, `TreatWarningsAsErrors`, .NET analyzers at the level the owner chooses, deterministic and CI builds), `Directory.Packages.props` (central package management), and NuGet lock files restored in locked mode in CI.
-- REQ-002: The solution shall contain an empty core library project (the future single write path), one unit test project, and one architecture test project. The architecture test project shall contain at least one rule that the REST and MCP wrappers must depend on the core library and not the other way round (AGENTS.md, "Planned architecture"). Until those projects exist, the rule shall be written so that it applies to them once they are added.
+- REQ-001: The repository shall contain a .NET 10 solution: `global.json` (SDK version of the 10.0.1xx feature band from `tools/versions.env`, `rollForward` `latestPatch`; Q4), `Directory.Build.props` (nullable enabled, `TreatWarningsAsErrors`, .NET analyzers enabled, deterministic and CI builds), `Directory.Packages.props` (central package management), and NuGet lock files restored in locked mode in CI.
+- REQ-002: The solution shall contain an empty core library project (the future single write path), one unit test project (xUnit v3), and one architecture test project (ArchUnitNET; Q8). The architecture test project shall contain at least one rule that the REST and MCP wrappers must depend on the core library and not the other way round (AGENTS.md, "Planned architecture"). Until those projects exist, the rule shall be written so that it applies to them once they are added.
 - REQ-003: Python shall be used only for CI tooling and specmgr. `.python-version` and `requires-python` shall be 3.14, the `biz_dfch_graphmgr` package and its console script shall be removed, `pyproject.toml` shall describe a non-package tools project (`[tool.uv] package = false`) with ruff configured, and `uv.lock` shall be committed.
 - REQ-004: `tools/versions.env` shall be the single source of truth for the tool versions: .NET SDK, uv, Python, just, pre-commit, specmgr, actionlint, zizmor, gitleaks, reuse, and the container images by digest. `just check-pins` shall fail when a workflow input, `global.json`, `.python-version` or a pinned script differs from it.
 - REQ-005: Each gate shall be one recipe of the `justfile`, implemented by a script in `scripts/gates/`. Each CI job shall run exactly one `just <recipe>`, and the job name shall be the gate name.
 - REQ-006: The gates shall be at least:
   - `validate`: specmgr lint of the tracked specmgr documents, without `docs/history/`.
-  - `commit-check`: the commit-message rules of the owner decision.
+  - `commit-check`: every commit subject follows Conventional Commits 1.0.0: `type(scope)!: subject` or `type!: subject`, with the type one of `feat`, `fix`, `docs`, `chore`, `ci`, `build`, `refactor`, `test`, `perf`, `style`, `revert`, an optional free-form scope, and an optional `!`. A subject without a scope is permitted, but a scope is preferred (Q2). The gate does not fail on a missing scope; `AGENTS.md` states the preference.
   - `check-pins`: every action pinned to a full SHA with a version comment, and the versions equal to `tools/versions.env`.
   - `check-sudo`.
   - `check-workflows`: actionlint with shellcheck.
@@ -44,12 +44,13 @@ The GitHub state on 2026-12-23 (read with `gh api`, GET only): `dev` and `main` 
   - `test-unit`.
   - `test-architecture`.
   - `test-gates`: every own gate passes on good examples and fails on bad ones.
-  - `reuse-lint` and `diagrams`, if the owner decisions include them.
+  - `reuse-lint`: the repository complies with the REUSE Specification 3.3, with every file licensed `AGPL-3.0-only` (Q3).
+  - `diagrams`: the committed PlantUML renders are complete and up to date. It is a report and not a required check until GitHub issue #22 has rendered `diagrams/uc/*.puml`.
 - REQ-007: Every `uses:` in `.github/` shall be pinned to a full commit SHA with the action name and release tag in a comment. Workflows shall set `permissions: contents: read` at the top level, and checkout shall use `persist-credentials: false` where no push is needed.
 - REQ-008: `.github/CODEOWNERS` shall cover `.github/`, the `justfile`, `scripts/`, `tools/`, `.pre-commit-config.yaml`, `global.json`, the `Directory.*.props` files, `docs/dec/` and `AGENTS.md`.
 - REQ-009: The commit-msg hooks in `.pre-commit-config.yaml` shall enforce the same rules as the `commit-check` gate.
-- REQ-010: `dev` and `main` shall be protected by rulesets with the settings of the owner decisions: pull request required, the gates as required status checks, deletion and non-fast-forward blocked, the allowed merge methods, and the bypass actors and mode. A required check shall be added to a ruleset only after the workflow job exists on the branch the ruleset protects.
-- REQ-011: The repository settings shall be as the owner decides: allowed actions, required SHA pinning, CodeQL default setup (C#, actions, Python) with a `code_scanning` rule in the rulesets, Dependabot alerts, and `.github/dependabot.yml` for `github-actions`, `nuget` and `uv`.
+- REQ-010: `dev` and `main` shall be protected by rulesets: pull request required with 0 approvals (Q5), the blocking gates as required status checks with `strict` on, deletion and non-fast-forward blocked, merge commit as the only allowed merge method (no squash, no rebase; Q1), and the admin role as the only bypass actor, in mode `pull_request`. A required check shall be added to a ruleset only after the workflow job exists on the branch the ruleset protects.
+- REQ-011: The repository settings shall be (Q6): allowed actions "selected" (GitHub-owned actions plus the actions in the workflows) with SHA pinning required; CodeQL default setup for C#, actions and Python, with a `code_scanning` rule in both rulesets (`security_alerts_threshold` `high_or_higher`, `alerts_threshold` `none`); Dependabot alerts on; and `.github/dependabot.yml` for `github-actions`, `nuget` and `uv`. The repository merge settings shall allow merge commits only.
 - REQ-012: Every change to a GitHub setting shall be made only after the owner approves it. The command and the state before and after (read with `gh api` GET) shall be recorded in Updates. `branch-protection.md` in this feature folder shall hold the procedure and the target state.
 - REQ-013: `AGENTS.md` and `README.md` shall describe the new toolchain: the .NET SDK, uv, just and pre-commit, the gate recipes, and that Python is used only for CI tooling. The bullet in `AGENTS.md` "Project state" that says there are no tests, no lint and no CI shall be replaced.
 
@@ -72,7 +73,7 @@ The GitHub state on 2026-12-23 (read with `gh api`, GET only): `dev` and `main` 
 - The .NET 10 solution scaffold: an empty core library, a unit test project and an architecture test project, with no product logic.
 - Conversion of the Python scaffold into a CI-tools project, pinned to Python 3.14.
 - `tools/versions.env`, the `justfile`, `scripts/gates/` with fixtures, `.github/actions/setup`, `.github/workflows/ci.yml`, `.github/zizmor.yml`, CODEOWNERS, `.gitattributes`, `.editorconfig`, the commit-msg hooks in `.pre-commit-config.yaml`, and `.github/dependabot.yml`.
-- `REUSE.toml` and SPDX headers, if the owner decides so (Q3).
+- `REUSE.toml`, `LICENSES/AGPL-3.0-only.txt` and SPDX headers (`AGPL-3.0-only`; Q3).
 - Branch protection rulesets for `dev` and `main`, and the security settings of the repository (owner-applied or owner-approved).
 - Updates to `AGENTS.md` and `README.md` for the toolchain.
 
@@ -89,7 +90,7 @@ The GitHub state on 2026-12-23 (read with `gh api`, GET only): `dev` and `main` 
 #### Depends On
 
 - DEC 1b5181b9-4156-49a3-9b55-92d25b6348ff (accepted): C# / .NET 10.
-- The owner decisions Q1 to Q8 (Design Notes, "Open questions for the owner") before Phase 110.
+- The owner decisions Q1 to Q8 (answered on 2026-12-23; Decisions Made).
 - Admin rights on `dfch/biz.dfch.GraphMgr` for Phase 160 (owner).
 
 #### Blocks
@@ -125,18 +126,18 @@ From devguide.python.org/versions, read on 2026-12-23:
 
 The recommendation is 3.14. A new project should not start on a version that receives only security fixes. 3.14 is the system Python of the workstation (3.14.4), and the spike already pinned CPython 3.14.11 with uv 0.13.15. specmgr's own CI tests only 3.11 to 3.13, so 3.15 is a risk until specmgr covers it, and the local uv 0.12.1 knows only `3.15.0b4`. Python here runs only CI scripts, so a later move to 3.15 means changing `tools/versions.env` and `.python-version` and nothing else. An optional, non-required `lint-python` job on 3.15 can show early when that move is safe.
 
-#### Branch protection target (recommendation; final values in `branch-protection.md` after Q1, Q5 and Q6)
+#### Branch protection target (owner decisions Q1, Q5 and Q6 of 2026-12-23; `branch-protection.md` holds the commands)
 
 | Setting | `dev` (default branch) | `main` |
 |---|---|---|
 | Pull request required | yes | yes |
-| Required approvals / code owner review | per Q5 | per Q5 |
+| Required approvals / code owner review | 0 / off (Q5) | 0 / off (Q5) |
 | Required status checks | the gates of REQ-006 that are blocking (integration id 15368, GitHub Actions) | same |
 | Require branch up to date (`strict`) | yes | yes (SpecMgrDemo has `false` on `main`; this repository makes them equal) |
-| Allowed merge methods | per Q1 | merge |
+| Allowed merge methods | merge (Q1) | merge |
 | Deletion, non-fast-forward | blocked | blocked |
 | Bypass | admin role in mode `pull_request` (not `always`) | same |
-| `code_scanning` (CodeQL) | `high_or_higher` / `none` per Q6 | same |
+| `code_scanning` (CodeQL) | `high_or_higher` / `none` (Q6) | same |
 
 Order:
 
@@ -147,7 +148,7 @@ Order:
 
 Adding a required check before its job exists on the branch blocks every pull request.
 
-#### Open questions for the owner
+#### Questions for the owner (answered on 2026-12-23; the answers are in Decisions Made)
 
 | Q | Question | Options | Recommendation |
 |---|---|---|---|
@@ -170,14 +171,14 @@ Adding a required check before its job exists on the branch blocks every pull re
 
 #### Phase 100: Preparation
 
-- [ ] Task 100.100: Owner answers Q1 to Q8; record them in Decisions Made and update the REQs, ACCs and the branch protection target.
+- [x] Task 100.100: Owner answers Q1 to Q8; record them in Decisions Made and update the REQs, ACCs and the branch protection target.
 - [ ] Task 100.110: Fill `tools/versions.env` with the chosen versions (SDK band, uv 0.13.x, Python 3.14.x, just, pre-commit, specmgr 0.40.0, actionlint, zizmor, gitleaks, reuse, container digests) and update the local uv.
 
 #### Phase 110: Repository Basics
 
 - [ ] Task 110.100: Add `.gitattributes` (LF), `.editorconfig` (C# and Python rules), `.github/CODEOWNERS` (REQ-008).
 - [ ] Task 110.110: Add `.pre-commit-config.yaml` with the commit-msg hooks of Q2 (REQ-009).
-- [ ] Task 110.120: If Q3 is yes: add `REUSE.toml`, `LICENSES/AGPL-3.0-only.txt`, and SPDX headers to the files that can hold one.
+- [ ] Task 110.120: Add `REUSE.toml`, `LICENSES/AGPL-3.0-only.txt`, and SPDX headers to the files that can hold one.
 
 #### Phase 120: Python Tooling
 
@@ -214,15 +215,19 @@ Adding a required check before its job exists on the branch blocks every pull re
 
 ### Current Status
 
-**As of 2026-12-23**: Planned. Issue #25 is open, and the worktree `biz.dfch.GraphMgr.tree/feat-25-ci-foundation` is on branch `feat-25-ci-foundation` from `dev` at a6d1d73b0. Waiting for the owner decisions Q1 to Q8.
+**As of 2026-12-23**: Phase 100: Task 100.100 is done (owner decisions Q1 to Q8 recorded). Next is Task 100.110 (`tools/versions.env`). Issue #25 is open. The worktree `biz.dfch.GraphMgr.tree/feat-25-ci-foundation` is on branch `feat-25-ci-foundation`, which is not pushed yet.
 
 ### Blockers
 
-- Owner decisions Q1 to Q8 (Design Notes, "Open questions for the owner").
+- None.
 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-23 12:39:47.927+01:00 - Owner decisions Q1 to Q8 recorded (Task 100.100)
+
+The answers to Q1 to Q8 are recorded in Decisions Made. REQ-001, REQ-002, REQ-006, REQ-010, REQ-011, the scope, the branch protection target and Tasks 100.100 and 110.120 are updated to match. The `diagrams` gate is part of REQ-006 as a report (not a required check) until GitHub issue #22 is merged.
 
 #### 2026-12-23 12:32:29.606+01:00 - Created
 
@@ -233,6 +238,17 @@ Baseline: specmgr 0.40.0 lints the 109 tracked specmgr documents of `dev`, exclu
 ### Decisions Made
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-23 12:39:47.927+01:00 - Q1 to Q8 answered (owner decisions; Task 100.100)
+
+- Q1: merge commits into `dev`, not squash. The rulesets allow only `merge` on `dev` and `main`, and the repository merge settings allow merge commits only.
+- Q2: Conventional Commits. A subject without a scope is permitted; a subject with a scope is preferred. `commit-check` and the commit-msg hook accept both, and `AGENTS.md` states the preference.
+- Q3: REUSE (Specification 3.3) with every file licensed `AGPL-3.0-only`.
+- Q4: .NET SDK 10.0.1xx feature band (the workstation SDK is 10.0.116; the exact patch level goes in `tools/versions.env`).
+- Q5: pull request plus required checks, 0 approvals, no code owner review; the admin can bypass only in mode `pull_request`. Revisit when a second maintainer joins.
+- Q6: CodeQL default setup (C#, actions, Python) with the `code_scanning` rule (`high_or_higher` / `none`), Dependabot alerts on, `dependabot.yml` for `github-actions`, `nuget` and `uv`, allowed actions "selected", SHA pinning required.
+- Q7: Python 3.14.
+- Q8: xUnit v3 for unit tests, ArchUnitNET for architecture tests.
 
 #### 2026-12-23 12:32:29.606+01:00 - Python only for CI tooling
 
