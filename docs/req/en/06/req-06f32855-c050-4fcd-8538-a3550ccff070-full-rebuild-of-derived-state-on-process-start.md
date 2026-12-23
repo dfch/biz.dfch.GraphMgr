@@ -4,7 +4,7 @@ created: '2026-10-13T04:14:20.620+02:00'
 id: 06f32855-c050-4fcd-8538-a3550ccff070
 status: draft
 type: req
-updated: '2026-12-21T15:53:22.699+01:00'
+updated: '2026-12-23T11:02:58.030+01:00'
 version: 1.0.0
 ---
 
@@ -53,7 +53,7 @@ First design discussion 2026-10-10/11 (first-conversation.md sections 4.3, 5.7, 
 
 ### Risks
 
-- RSK 8401d706-a3dd-4205-9675-f73daec6d144: Cold-Start Degradation from Full Rebuild and Full Re-Embedding
+- RSK 8401d706-a3dd-4205-9675-f73daec6d144: Cold-Start Degradation from Full Rebuild
 
 ## Notes
 

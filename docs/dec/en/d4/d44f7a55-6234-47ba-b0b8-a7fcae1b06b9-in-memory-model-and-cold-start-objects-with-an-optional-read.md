@@ -4,7 +4,7 @@ created: '2026-12-20T22:11:01.722+01:00'
 id: d44f7a55-6234-47ba-b0b8-a7fcae1b06b9
 status: accepted
 type: dec
-updated: '2026-12-22T18:35:10.779+01:00'
+updated: '2026-12-23T11:03:22.229+01:00'
 version: 1.0.0
 ---
 
@@ -211,6 +211,13 @@ The following parts of DEC 4a3b078a-852c-4a4e-87b5-816e17dd0a44 were not decided
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-23 11:03:03.773+01:00 - Current titles of linked documents (FEAT feat-22-spec-followup)
+
+Linked documents were retitled after acceptance (FEAT feat-4-spike-cmp, Phase 135). The link lines above are as of acceptance and are not changed; the current titles are (TSK 066a53fa-5f53-4b60-9476-a990cf646b0d, items L2 and L3):
+
+- REQ 6d237d5a-0bab-4bce-b331-51d4a2c008c2: Single Writer Lock
+- RSK 8401d706-a3dd-4205-9675-f73daec6d144: Cold-Start Degradation from Full Rebuild (the re-embedding part is now RSK 37596920-945b-46e1-a92b-6dad019d6c15: Cold-Start Cost of Re-Embedding)
 
 ### 2026-12-22 18:34:54.000+01:00 - Listed REQs rewritten or superseded (FEAT feat-4-spike-cmp Phase 135)
 

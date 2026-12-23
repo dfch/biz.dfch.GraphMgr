@@ -4,7 +4,7 @@ created: '2026-12-20T22:11:04.528+01:00'
 id: 1aa08a7f-1dce-4b15-a1ba-ca2367ad2da5
 status: accepted
 type: dec
-updated: '2026-12-22T18:35:11.495+01:00'
+updated: '2026-12-23T11:03:21.231+01:00'
 version: 1.0.0
 ---
 
@@ -191,6 +191,14 @@ Network filesystems and polling (the spike ran on local ext4 only); the throttle
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-23 11:03:03.773+01:00 - Current titles of linked documents (FEAT feat-22-spec-followup)
+
+Linked documents were retitled after acceptance (FEAT feat-4-spike-cmp, Phase 135). The link lines above are as of acceptance and are not changed; the current titles are (TSK 066a53fa-5f53-4b60-9476-a990cf646b0d, items L2 and L3):
+
+- REQ d20e1a61-7dad-4978-812b-53f35287acf4: Per-Line Parse and Validation Failure Isolation
+- REQ fd11706d-0152-4319-aa9c-d9bb6935abed: Change Detection through Two Directory Watches and a Throttled Sweep
+- RSK 861a5931-fe72-4075-b9fd-372910de624e: Missed Watch Events on Network Filesystems and Watcher Overflow
 
 ### 2026-12-22 18:34:54.000+01:00 - Listed REQs rewritten (FEAT feat-4-spike-cmp Phase 135)
 

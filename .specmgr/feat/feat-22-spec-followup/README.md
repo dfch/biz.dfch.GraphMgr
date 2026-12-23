@@ -1,0 +1,182 @@
+---
+classification: null
+created: '2026-12-23T11:02:23.174+01:00'
+id: feat-22-spec-followup
+status: progress
+type: feat
+updated: '2026-12-23T11:04:17.068+01:00'
+version: 1.0.0
+---
+
+# Feature: Specification Follow-Up after the Perf Spike
+
+## Plan
+
+### Overview
+
+FEAT feat-4-spike-cmp ([issue #4](https://github.com/dfch/biz.dfch.GraphMgr/issues/4)) decided the GraphMgr storage redesign with the perf spike and recorded it in the accepted DECs 1b5181b9, d44f7a55, 0256d6fe, 1aa08a7f, 9bfe464d, 39d5bf8d and ad34e8d1 (DEC 2c4a32c5 kept). It updated the REQs, VCRs, RSKs and GOL 1585066f, and left the other documents out of scope. Those documents still describe the old design (one file per entity, git commits by the API, SQLite and sqlite-vec as the query layer, recursive watch and poll, per-file failure isolation). TSK 066a53fa-5f53-4b60-9476-a990cf646b0d (GraphMgr Specification Follow-Up after the Perf Spike) lists 44 items. This feature ([issue #22](https://github.com/dfch/biz.dfch.GraphMgr/issues/22)) works through all of them, so that the specification is consistent with the accepted DECs before the implementation starts.
+
+Item groups of TSK 066a53fa: U1 to U15 (use cases), G1 to G3 (goals), P1 and P2 (problem statement), Q1 (QA record), D1 to D5 (diagrams), A1 to A6 (AGENTS.md and README.md), L1 to L3 (link lines with old titles), S1 (file names with old slugs), W1 to W5 (stale wording in accepted DECs, low priority), O1 to O3 (other).
+
+### Requirements
+
+- REQ-001: Every item of TSK 066a53fa is resolved: changed as suggested, changed differently with a reason, or accepted unchanged with a reason. The outcome is noted on the item's line in the TSK and in this plan's `### Updates`; the TSK is set to `done` at close-out.
+- REQ-002: specmgr documents are changed only with the specmgr MCP tools; every changed document passes `specmgr lint` and the specmgr `validate` tool. Superseded documents and `docs/history/` are not changed.
+- REQ-003: The body of an accepted DEC stays as of acceptance. A correction to an accepted DEC (current titles in link lines, RSK outcomes, stale wording) is an `## Updates` entry, as in FEAT feat-4-spike-cmp.
+- REQ-004: The five UCs (UC 98135519, UC 0b1ae5ce, UC 044b6e3d, UC 7f0637c2, UC 247fe425) are rewritten to the accepted DECs and the current REQs (U1 to U15): no API git commits, sharded JSONL, the core library (.NET API) as the single write path, the in-memory graph with the optional read-only SQL index, the single writer lock, the change detection of DEC 1aa08a7f with per-line failure isolation, JSON Schema or C# types, attachments by URI, and storage-neutral wording for embeddings until the embedding DEC exists. Open issues that are decided are closed; links point to current documents with current titles.
+- REQ-005: The GOLs 0503a9d2, 86b457d9 and a72b270f and PRB e1dd6083 are aligned with the accepted DECs (G1 to G3, P1, P2). The problem statement itself (prior-art survey of 2026-10) stays.
+- REQ-006: QA 797b22c3 is handled as the owner decides (Q1): the pending questions answered with a pointer to the deciding DEC or REQ, or the record marked as historical and superseded by the DECs; the open questions 4.0040, 6.0010, 7.0020 and 7.0030 are carried forward either way.
+- REQ-007: The diagrams in `diagrams/` match the rewritten UCs (D1 to D5); renders are committed for every diagram that is kept, and AGENTS.md ("diagrams/") states what exists.
+- REQ-008: AGENTS.md and README.md describe the accepted design (A1 to A6). The toolchain lines of A1 change finally when the .NET scaffold replaces the Python placeholder; that is the implementation feature's work, and this feature states the placeholder status.
+- REQ-009: Link lines show current titles (L1 to L3), `spike/perf` references name the tag `spike-perf-results` (O1), and `first-conversation.md` is cited with its path `docs/history/` (O2). The file names with old slugs are renamed or accepted as the owner decides (S1).
+- REQ-010: The items that need an owner decision are decided before the work that depends on them, and recorded in Decisions Made: the term "edge" versus "link" (O3), the QA (Q1), the slugs (S1), the DEC wording (W1 to W5), the diagram scope (D4, D5), and the UC open points that the DECs leave open (U11: RSK 8401d706 in UC 044b6e3d; U13: read consistency during a reload).
+
+### Acceptance Criteria
+
+- [ ] ACC-001: All 44 items of TSK 066a53fa are ticked with their outcome, and the TSK is `done` (REQ-001).
+- [ ] ACC-002: `specmgr lint` and `validate` pass on every document changed in this feature; no superseded document and nothing in `docs/history/` is changed (REQ-002).
+- [ ] ACC-003: No accepted DEC has a body change outside `## Updates` and `## Related Artifacts` additions recorded in `## Updates` (REQ-003).
+- [ ] ACC-004: No UC, GOL or PRB names an API git commit, a node folder or per-entity file, sqlite-vec or SQLite as the query engine, networkx, the ABI, a recursive watch or poll, per-file isolation or a type-level lock as current design, and none links a superseded DEC or REQ as current (REQ-004, REQ-005).
+- [ ] ACC-005: The QA is handled as decided (REQ-006).
+- [ ] ACC-006: Every `diagrams/uc/*.puml` matches its UC, every kept diagram has a committed render, and AGENTS.md "diagrams/" is accurate (REQ-007).
+- [ ] ACC-007: AGENTS.md and README.md match the accepted DECs (REQ-008); a search for the old titles of L1 to L3 finds them only in superseded documents, the QA, `## Notes` and `## Updates` history, and DEC bodies as of acceptance (REQ-009).
+- [ ] ACC-008: Every owner decision of REQ-010 is in Decisions Made.
+
+### Scope
+
+#### Included
+
+- All 44 items of TSK 066a53fa, including the owner decisions they need.
+- AGENTS.md and README.md.
+- Closing TSK 066a53fa and issue #22.
+
+#### Explicitly Out Of Scope
+
+- New decisions on the design (for example the embedding DEC, the watcher library, a .NET graph library); the documents name them as open.
+- REQ, VCR and RSK content (done in FEAT feat-4-spike-cmp), except link lines with old titles (L1 to L3) and `spike/perf` references (O1).
+- The .NET scaffold and the implementation of GraphMgr.
+- Superseded documents and `docs/history/`.
+
+### Dependencies
+
+#### Depends On
+
+- FEAT feat-4-spike-cmp (done): the accepted DECs and the updated REQs, VCRs and RSKs.
+
+#### Blocks
+
+- The implementation feature should start from the specification as aligned here (not a hard block).
+
+### Design Notes
+
+Order of work: the small, independent items first (Phase 110), then the owner decisions (Phase 120), because the term "edge" (O3) and the UC open points affect the UC rewrite. The UCs are rewritten before the GOLs, the PRB and the diagrams that depend on them; UC 247fe425 (Manage the GraphMgr Graph) last, because it summarizes the other four.
+
+Conventions, carried over from FEAT feat-4-spike-cmp: accepted DECs keep their body as of acceptance and get `## Updates` entries; a REQ change is recorded in the REQ's `## Notes`; a superseded document keeps its text, including old titles; link lines use the form `<TYPE> <uuid>: <current title>`.
+
+### Related Decisions
+
+- DEC 2c4a32c5-c9a7-4ad7-8740-53288b3ff15b: Overall Approach: Bespoke System Following the specmgr Pattern
+- DEC 1b5181b9-4156-49a3-9b55-92d25b6348ff: Implementation Language: C# / .NET 10
+- DEC 0256d6fe-e130-4d77-a48c-2201ef13b856: Storage Layout: Sharded JSONL with 3-Character Id-Prefix Shards
+- DEC d44f7a55-6234-47ba-b0b8-a7fcae1b06b9: In-Memory Model and Cold Start: Objects with an Optional Read-Only SQLite Index, Full Rebuild on Every Start
+- DEC 1aa08a7f-1dce-4b15-a1ba-ca2367ad2da5: Change Detection: Throttled Stat Sweep plus Filesystem Watcher, Failure Isolation per Line
+- DEC 9bfe464d-7e78-42f9-8a59-c8467cfcb92f: Git Workflow: Commits at Stable States by the User, Feasible with Limits
+- DEC 39d5bf8d-8be2-4cd9-8f9b-4c463225b28d: Type Definitions: JSON Schema or C# Class per Type, Never Both
+- DEC ad34e8d1-ba76-4176-affc-31f843d94961: Write Concurrency: Single Writer
+
+### Task List
+
+#### Phase 100: Preparation
+
+- [x] Task 100.100: Create branch `feat-22-spec-followup` from `origin/dev` at a6d1d73b0 (PR #24) in the worktree `biz.dfch.GraphMgr.tree/feat-22-spec-followup`. Done on 2026-12-23.
+- [x] Task 100.110: Write this plan. Done on 2026-12-23.
+
+#### Phase 110: Small Items
+
+- [x] Task 110.100: AGENTS.md (A1 to A5; the diagram statement of D4). Done on 2026-12-23 in commit 019680c2a.
+- [x] Task 110.110: README.md (A6). Done on 2026-12-23.
+- [x] Task 110.120: Current titles in link lines (L1 to L3): in place in current REQs and UCs; as one `## Updates` entry in each affected accepted DEC (REQ-003); superseded documents and the QA unchanged. Done on 2026-12-23: 8 REQs and 4 UCs in place, 5 accepted DECs by `## Updates` entry (Updates of 2026-12-23 11:05).
+- [x] Task 110.130: Tick the done items in TSK 066a53fa with their outcome. Done on 2026-12-23: A1 to A6 and L1 to L3 (9 of 44).
+
+#### Phase 120: Owner Decisions
+
+- [ ] Task 120.100: Term "edge" versus "link" (O3; QA question 7.0030).
+- [ ] Task 120.110: QA 797b22c3: answer with pointers or mark historical (Q1).
+- [ ] Task 120.120: File names with old slugs: rename or accept (S1).
+- [ ] Task 120.130: Stale wording in accepted DECs: `## Updates` entries or accept, per item (W1 to W5).
+- [ ] Task 120.140: Diagram scope: diagrams for all five UCs or only the existing three; `diagrams/refs/797b22c3-*` regenerate or label historical; `demo-uc*.png` delete or reference (D4, D5).
+- [ ] Task 120.150: UC open points: RSK 8401d706 in UC 044b6e3d keep or drop (U11); read consistency during a reload decided or re-worded (U13).
+
+#### Phase 130: Use Cases
+
+- [ ] Task 130.100: UC 98135519 (Create a Node and Wire Up Edges): U1 to U5.
+- [ ] Task 130.110: UC 0b1ae5ce (Edit Graph Data Outside the API): U6 to U9.
+- [ ] Task 130.120: UC 044b6e3d (Find Similar Nodes by Name and Description): U10, U11.
+- [ ] Task 130.130: UC 7f0637c2 (Query the Graph with a Multi-Hop Traversal): U12, U13.
+- [ ] Task 130.140: UC 247fe425 (Manage the GraphMgr Graph): U14, U15.
+
+#### Phase 140: Goals, Problem Statement, QA
+
+- [ ] Task 140.100: GOL 0503a9d2, GOL 86b457d9, GOL a72b270f (G1 to G3).
+- [ ] Task 140.110: PRB e1dd6083 (P1, P2).
+- [ ] Task 140.120: QA 797b22c3 as decided in Task 120.110 (Q1).
+
+#### Phase 150: Diagrams
+
+- [ ] Task 150.100: Regenerate the UC diagrams of UC 0b1ae5ce, UC 247fe425 and UC 7f0637c2 (D1 to D3).
+- [ ] Task 150.110: Diagrams and renders as decided in Task 120.140 (D4, D5); update AGENTS.md "diagrams/".
+
+#### Phase 160: Remaining Items
+
+- [ ] Task 160.100: `spike/perf` references in twelve VCRs and five DECs name the tag `spike-perf-results` (O1; DECs per REQ-003).
+- [ ] Task 160.110: `first-conversation.md` cited with its path (O2).
+- [ ] Task 160.120: Slugs as decided in Task 120.120 (S1).
+- [ ] Task 160.130: DEC `## Updates` entries as decided in Task 120.130 (W1 to W5).
+
+#### Phase 170: Close-Out
+
+- [ ] Task 170.100: Lint and validate all changed documents; check ACC-004 and ACC-007 by search.
+- [ ] Task 170.110: TSK 066a53fa `done`; pull request into `dev`.
+- [ ] Task 170.120: After the merge: close issue #22; this plan `done`.
+
+## Progress
+
+### Current Status
+
+**As of 2026-12-23**: Phases 100 and 110 done; 9 of 44 TSK items done (A1 to A6, L1 to L3). Next: the owner decisions of Phase 120.
+
+### Blockers
+
+- None.
+
+### Updates
+
+<!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-23 11:05:00.000+01:00 - Phase 110 done: README.md, link titles, TSK items ticked
+
+- README.md (A6, Task 110.110): plain-text sharded JSONL, GraphMgr runs no git, core library (.NET API) as the single write path, REST and MCP planned as thin wrappers, status line; `docs/txt/` and `.specmgr/feat/` added; the Python package named a placeholder.
+- Link titles (L1 to L3, Task 110.120), in place: REQ 18ddd689, REQ c555b7c1, REQ cbad3818 and UC 247fe425 (GOL 1585066f); UC 0b1ae5ce (REQ fd11706d, REQ d20e1a61) and UC 98135519 (REQ cbad3818); REQ fd11706d and REQ 31526585 (RSK 861a5931); REQ 06f32855, REQ 2d49ee21, REQ 74be7451 and UC 044b6e3d (RSK 8401d706; UC 044b6e3d also links RSK 37596920, because it means re-embedding). No `## Notes` entry in the REQs: a link-title refresh does not change a statement.
+- Link titles in accepted DECs, by `## Updates` entry (REQ-003; Decisions Made of 2026-12-23 11:00): DEC 0256d6fe, DEC 2c4a32c5, DEC 9bfe464d (GOL 1585066f), DEC 1aa08a7f (REQ d20e1a61, REQ fd11706d, RSK 861a5931), DEC d44f7a55 (REQ 6d237d5a, RSK 8401d706 and RSK 37596920).
+- Unchanged, as L1 allows: the superseded DEC a6235507 and DEC 3cccd4cb, the superseded REQ 41498f3b, REQ d851888c and REQ e40ca5ca, and QA 797b22c3.
+- TSK 066a53fa: A1 to A6 and L1 to L3 ticked with their outcome (Task 110.130). A1 is ticked with the final toolchain lines left to the implementation feature (REQ-008).
+
+#### 2026-12-23 11:00:51.875+01:00 - Created
+
+Created from TSK 066a53fa-5f53-4b60-9476-a990cf646b0d (44 items) for [issue #22](https://github.com/dfch/biz.dfch.GraphMgr/issues/22). Branch `feat-22-spec-followup` from `dev` at a6d1d73b0; AGENTS.md (A1 to A5) already done in commit 019680c2a.
+
+### Decisions Made
+
+<!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-23 11:00:51.875+01:00 - Old titles in accepted DECs as `## Updates` entries
+
+L2 leaves the choice open for DEC bodies (an `## Updates` note, or accept as "as of acceptance"). Applied to L1 to L3 alike: each affected accepted DEC gets one `## Updates` entry with the current titles, and its link lines stay as of acceptance, as in FEAT feat-4-spike-cmp ("The titles and the wording above are as of acceptance and are not changed"). Agent default under the owner's instruction "do the small items"; the owner can revise it.
+
+### Related PRs / Commits
+
+- 019680c2a docs(agents): align AGENTS.md with the accepted spike DECs (issue #22, A1-A5, D4)
+
+### More Information
+
+The full checklist with the deciding DEC or REQ and a suggested change per item is TSK 066a53fa-5f53-4b60-9476-a990cf646b0d, `docs/tsk/en/06/`.

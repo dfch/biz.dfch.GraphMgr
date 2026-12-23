@@ -4,7 +4,7 @@ created: '2026-10-13T04:10:03.344+02:00'
 id: cbad3818-4c88-47ae-ba5b-2f5ae9125e86
 status: draft
 type: req
-updated: '2026-12-22T20:54:33.259+01:00'
+updated: '2026-12-23T11:02:57.137+01:00'
 version: 1.0.0
 ---
 
@@ -55,7 +55,7 @@ First design discussion 2026-10-10/11 (first-conversation.md sections 1 and 6); 
 
 ### Goals
 
-- GOL 1585066f-9fc7-44bb-a3be-3c5e6cf91cde: Keep Graph Data Precisely Trackable in Git
+- GOL 1585066f-9fc7-44bb-a3be-3c5e6cf91cde: Keep Graph Data Precisely Trackable in Version Control
 
 ## Notes
 

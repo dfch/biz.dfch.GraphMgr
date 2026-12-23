@@ -4,7 +4,7 @@ created: '2026-10-13T04:24:19.548+02:00'
 id: 044b6e3d-fed2-4eaf-98c2-949ba2e6a0f7
 status: draft
 type: uc
-updated: '2026-10-13T04:24:19.548+02:00'
+updated: '2026-12-23T11:02:58.532+01:00'
 version: 1.0.0
 ---
 
@@ -78,7 +78,8 @@ Occasional; supporting discovery rather than the primary read workload.
 
 - REQ 64d52fab-3260-4d96-aefe-a2e2aa4ad11f: Similarity Search over Name and Description
 - REQ 06f32855-c050-4fcd-8538-a3550ccff070: Full Rebuild of Derived State on Process Start
-- RSK 8401d706-a3dd-4205-9675-f73daec6d144: Cold-Start Degradation from Full Rebuild and Full Re-Embedding
+- RSK 8401d706-a3dd-4205-9675-f73daec6d144: Cold-Start Degradation from Full Rebuild
+- RSK 37596920-945b-46e1-a92b-6dad019d6c15: Cold-Start Cost of Re-Embedding
 - DEC 4a3b078a-852c-4a4e-87b5-816e17dd0a44: Derived State and Query Layer: Full Rebuild on Startup, SQLite with sqlite-vec
 
 ### Assumptions

@@ -4,7 +4,7 @@ created: '2026-12-20T22:11:05.876+01:00'
 id: 9bfe464d-7e78-42f9-8a59-c8467cfcb92f
 status: accepted
 type: dec
-updated: '2026-12-22T18:35:12.695+01:00'
+updated: '2026-12-23T11:03:20.509+01:00'
 version: 1.0.0
 ---
 
@@ -157,6 +157,12 @@ At s1m the rows cover widths 2 and 3; M7 ran s12m at width 3 only. The worst cas
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-23 11:03:03.773+01:00 - Current titles of linked documents (FEAT feat-22-spec-followup)
+
+A linked document was retitled after acceptance (FEAT feat-4-spike-cmp, Phase 135). The link lines above are as of acceptance and are not changed; the current title is (TSK 066a53fa-5f53-4b60-9476-a990cf646b0d, item L1):
+
+- GOL 1585066f-9fc7-44bb-a3be-3c5e6cf91cde: Keep Graph Data Precisely Trackable in Version Control
 
 ### 2026-12-22 18:34:54.000+01:00 - Listed REQ superseded (FEAT feat-4-spike-cmp Phase 135)
 

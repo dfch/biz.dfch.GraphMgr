@@ -4,7 +4,7 @@ created: '2026-10-13T04:25:07.686+02:00'
 id: 0b1ae5ce-bc8e-4e11-beb8-3b75455dfec8
 status: draft
 type: uc
-updated: '2026-10-13T04:25:07.686+02:00'
+updated: '2026-12-23T11:02:57.363+01:00'
 version: 1.0.0
 ---
 
@@ -91,8 +91,8 @@ Supported path, used for manual fixes and bulk operations; most day-to-day write
 ### Notes
 
 - REQ 2fdb2f37-bba8-479a-9bbb-50a2127e7132: Tolerance of Out-of-Band Manual Edits and Git Operations
-- REQ fd11706d-0152-4319-aa9c-d9bb6935abed: Hybrid Watch and Poll Triggers with Bounded Watch Count
-- REQ d20e1a61-7dad-4978-812b-53f35287acf4: Per-File Parse and Validation Failure Isolation
+- REQ fd11706d-0152-4319-aa9c-d9bb6935abed: Change Detection through Two Directory Watches and a Throttled Sweep
+- REQ d20e1a61-7dad-4978-812b-53f35287acf4: Per-Line Parse and Validation Failure Isolation
 - RSK 6342b261-1cd0-4cdb-8ceb-70c284b8e2dd: Graph Corruption from Out-of-Band Manual Edits
 - DEC 3cccd4cb-f488-4a6f-8005-f38d2b5e92ef: Change Detection: Git-Independent Filesystem Manifest with Hybrid Watch and Poll
 

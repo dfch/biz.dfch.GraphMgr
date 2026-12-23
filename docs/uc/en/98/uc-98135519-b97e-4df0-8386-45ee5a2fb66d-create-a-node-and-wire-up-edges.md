@@ -4,7 +4,7 @@ created: '2026-10-13T04:28:22.762+02:00'
 id: 98135519-b97e-4df0-8386-45ee5a2fb66d
 status: draft
 type: uc
-updated: '2026-10-13T04:28:22.762+02:00'
+updated: '2026-12-23T11:02:57.589+01:00'
 version: 1.0.0
 ---
 
@@ -97,7 +97,7 @@ Top
 - REQ 3d4b0381-c825-474b-acaf-3ada75a0ee56: Edge as First-Class Stored Entity
 - REQ c7f59a15-31f8-4f10-adc4-becd73deb675: Referential Integrity at Edge Write Time
 - REQ 427c23c8-e353-43f2-bb06-b361de9e1e1d: Immutability of Edge Type
-- REQ cbad3818-4c88-47ae-ba5b-2f5ae9125e86: Git-Trackable Text Storage for All Entities
+- REQ cbad3818-4c88-47ae-ba5b-2f5ae9125e86: Deterministic Plain-Text Storage of All Entities
 - REQ d851888c-2f99-4f84-b0b9-f9de01b55c9b: One Git Commit per API Write
 - DEC a6235507-22fa-4aed-a45e-d9707c0f13bd: Storage Layout: One File per Entity, 256 Id-Prefix Shards
 
