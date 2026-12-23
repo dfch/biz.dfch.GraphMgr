@@ -4,7 +4,7 @@ created: '2026-12-23T11:02:23.174+01:00'
 id: feat-22-spec-followup
 status: review
 type: feat
-updated: '2026-12-23T13:31:00.332+01:00'
+updated: '2026-12-23T20:28:59.207+01:00'
 version: 1.0.0
 ---
 
@@ -143,7 +143,7 @@ Conventions, carried over from FEAT feat-4-spike-cmp: accepted DECs keep their b
 
 ### Current Status
 
-**As of 2026-12-23**: All 44 TSK items done, TSK 066a53fa `done`, all acceptance criteria met. Open: the pull request into `dev` (Task 170.110), then closing issue #22 after the merge (Task 170.120). Follow-up issues: #26 (search design), #27 (query operations), #28 (authentication and network interfaces), #29 (type evolution); QA questions 0.0060, 0.0070 and 5.0060 (enforcement) have no issue yet.
+**As of 2026-12-23**: All 44 TSK items done, TSK 066a53fa `done`, all acceptance criteria met. Open: the pull request into `dev` (Task 170.110), then closing issue #22 after the merge (Task 170.120). Follow-up issues: #26 (search design), #27 (query operations), #28 (authentication and network interfaces), #29 (type evolution), #31 (single-writer enforcement); QA questions 0.0060 and 0.0070 answered by the owner (Decisions Made of 2026-12-23 20:28).
 
 ### Blockers
 
@@ -176,6 +176,14 @@ Created from TSK 066a53fa-5f53-4b60-9476-a990cf646b0d (44 items) for [issue #22]
 ### Decisions Made
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-23 20:28:32.305+01:00 - Remaining QA questions, dataset generator, PRB title (owner decisions)
+
+- QA 0.0060 (who uses GraphMgr): GraphMgr is a library; an HTTP wrapper and an MCP server are built on it, and other tools and programs use these components. Besides agents (through MCP), users work with GraphMgr through such tools in different environments, for example SysML modelling, mind maps, and a reference TUI application that visualizes the graph. Recorded in QA 797b22c3; input for issues #27 and #28.
+- QA 0.0070 (first-release scope), preliminary: the basic CRUD functions of the library for nodes and edges, and the extensibility ("plugins") for loading additional types; the rest is not decided yet. Recorded in QA 797b22c3.
+- QA 5.0060 (single-writer enforcement): not decided; direction: a mutex on the same system, a lock file across systems that is friendly to file-sync tools such as Seafile (no frequent rewrites). Carried forward as [issue #31](https://github.com/dfch/biz.dfch.GraphMgr/issues/31).
+- O1 (dataset generator): it goes into the same repository as the GraphMgr library. Recorded on item O1 of TSK 066a53fa.
+- P1 (PRB title): the new title "Generic Typed Node/Edge Graph with Plain-Text Storage under Version Control" is confirmed.
 
 #### 2026-12-23 13:15:38.567+01:00 - Phase 120: owner decisions on O3, Q1, S1, W1 to W5, D4, D5, U11, U13 (REQ-010)
 
