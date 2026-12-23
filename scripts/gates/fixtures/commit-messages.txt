@@ -1,0 +1,29 @@
+# Examples for test-gates (commit-check): one commit message subject per line,
+# "pass" or "fail" first, then a tab, then the subject. The rule is the hook
+# conventional-commit of .pre-commit-config.yaml (owner decision Q2).
+pass	docs: add the task list
+pass	docs(feat): record owner decisions Q1-Q8 (feat-25-ci-foundation, Task 100.100)
+pass	docs(req,vcr): align the links
+pass	feat(feat-25)!: change the gate
+pass	feat!: drop the old layout
+pass	chore: add tools/versions.env; record copyright and push decisions
+pass	build(deps): bump ruff
+pass	revert: undo the change
+pass	ci(feat-25-ci-foundation): add the workflow
+pass	perf: faster load
+pass	style: format
+pass	refactor(core): split the loader
+pass	test: add a test
+pass	fix: correct the pin
+fail	Update README
+fail	Initial commit
+fail	Merge pull request #1 from dfch/topic
+fail	docs:no space
+fail	docs : space before the colon
+fail	docs(): empty scope
+fail	docs(a b): scope with a space
+fail	wip(foo): unknown type
+fail	Docs: type in upper case
+fail	docs:
+fail	 docs: leading space
+fail	feat!(scope): bang before the scope

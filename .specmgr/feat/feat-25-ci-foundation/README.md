@@ -4,7 +4,7 @@ created: '2026-12-23T12:34:50.789+01:00'
 id: feat-25-ci-foundation
 status: planning
 type: feat
-updated: '2026-12-23T20:14:45.085+01:00'
+updated: '2026-12-23T20:40:17.525+01:00'
 version: 1.0.0
 ---
 
@@ -191,9 +191,9 @@ Adding a required check before its job exists on the branch blocks every pull re
 
 #### Phase 140: Gates
 
-- [ ] Task 140.100: Port the SpecVwr gate scripts and the `justfile` (validate without `docs/history/`, commit-check, check-pins, check-sudo, check-workflows, workflow-scan, secret-scan, reuse-lint, diagrams per scope) and their fixtures.
-- [ ] Task 140.110: Extend `check-pins` for `tools/versions.env`, `global.json`, `.python-version` and the setup action inputs (REQ-004, ACC-004).
-- [ ] Task 140.120: Add the gates lint-python, format-dotnet, build, test-unit and test-architecture, plus their bad fixtures in test-gates (ACC-003).
+- [x] Task 140.100: Port the SpecVwr gate scripts and the `justfile` (validate without `docs/history/`, commit-check, check-pins, check-sudo, check-workflows, workflow-scan, secret-scan, reuse-lint, diagrams per scope) and their fixtures.
+- [x] Task 140.110: Extend `check-pins` for `tools/versions.env`, `global.json`, `.python-version` and the setup action inputs (REQ-004, ACC-004).
+- [x] Task 140.120: Add the gates lint-python, format-dotnet, build, test-unit and test-architecture, plus their bad fixtures in test-gates (ACC-003).
 
 #### Phase 150: CI Workflow
 
@@ -215,7 +215,7 @@ Adding a required check before its job exists on the branch blocks every pull re
 
 ### Current Status
 
-**As of 2026-12-23**: Phases 100 to 130 are done: the owner decisions are recorded, `tools/versions.env` is written, the repository basics (`.gitattributes`, `.editorconfig`, CODEOWNERS, the commit-msg hook, REUSE) are in place, Python is a non-package tools project on CPython 3.14.11 with ruff 0.17.8 locked in `uv.lock`, and the .NET 10 solution `Biz.Dfch.GraphMgr.slnx` (core library, unit tests, architecture tests with the layer rule of REQ-002, NuGet lock files) restores in locked mode, builds with 0 warnings and passes its 4 tests; `reuse lint` is compliant. Next is Phase 140 (gates). The branch `feat-25-ci-foundation` stays local until the CI workflow exists (Phase 150).
+**As of 2026-12-23**: Phases 100 to 130 are done: the owner decisions are recorded, `tools/versions.env` is written, the repository basics (`.gitattributes`, `.editorconfig`, CODEOWNERS, the commit-msg hook, REUSE) are in place, Python is a non-package tools project on CPython 3.14.11 with ruff 0.17.8 locked in `uv.lock`, and the .NET 10 solution `Biz.Dfch.GraphMgr.slnx` (core library, unit tests, architecture tests with the layer rule of REQ-002, NuGet lock files) restores in locked mode, builds with 0 warnings and passes its 4 tests; `reuse lint` is compliant. Phase 140 is done: the `justfile` has one recipe per gate of REQ-006 (scripts in `scripts/gates/`, versions read from `tools/versions.env`), and every gate passes locally except `diagrams`, which reports the missing `diagrams/uc/*.svg` renders and the out-of-date `refs` render (a report until issue #22); `just test-gates` passes 122 tests. Next is Phase 150 (CI workflow). The branch `feat-25-ci-foundation` stays local until the CI workflow exists (Phase 150).
 
 ### Blockers
 
@@ -224,6 +224,16 @@ Adding a required check before its job exists on the branch blocks every pull re
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-23 20:39:39.452+01:00 - Gates (Tasks 140.100 to 140.120; Phase 140 done)
+
+- `justfile` (just 1.60.0, installed locally with `uv tool install rust-just==1.60.0`): one recipe per gate, exporting `DOTNET_CLI_TELEMETRY_OPTOUT`, `TESTINGPLATFORM_TELEMETRY_OPTOUT`, `DOTNET_NOLOGO` and `PYTHONDONTWRITEBYTECODE`. Gates: `validate`, `commit-check [range]`, `check-pins`, `check-sudo`, `check-workflows`, `workflow-scan`, `secret-scan`, `reuse-lint`, `diagrams` (plus `render-diagrams`, not a gate), `lint-python`, `format-dotnet`, `build`, `test-unit`, `test-architecture`, `test-gates`.
+- `scripts/gates/`: Python gate scripts (`_lib.py`, `validate.py`, `commit_check.py`, `check_pins.py`, `check_sudo.py`, `check_workflows.py`, `workflow_scan.py`, `secret_scan.py`, `reuse_lint.py`, `diagrams.py`), run with `uv run --frozen python`; thin shell wrappers for single tools (`lint-python.sh`, `format-dotnet.sh`, `build.sh`, `test-unit.sh`, `test-architecture.sh`). Every version and image comes from `tools/versions.env`.
+- `check-pins` compares `global.json`, `.python-version`, `minimum_pre_commit_version`, the inputs of the setup actions (`astral-sh/setup-uv`, `actions/setup-dotnet`, `actions/setup-python`, `extractions/setup-just`) and of the local actions (`inputs.*.default`), `<tool>==<version>` text pins (rust-just, pre-commit, biz-dfch-specmgr, reuse, zizmor) in `.github/`, `scripts/`, the `justfile` and `.pre-commit-config.yaml`; it requires 40-hex SHAs with `# <owner>/<name> <tag>`, `docker://` by digest, `*_IMAGE` by digest, and images in `scripts/` by digest. Without `.github/` workflows or actions it says "nothing to compare" and passes.
+- `pyproject.toml`: dev group adds `pytest>=9.2.0,<10` and `pyyaml>=6.0.5,<7` (locked: pytest 9.2.0, PyYAML 6.0.5); `[tool.pytest.ini_options]` with `testpaths = ["scripts/gates/tests"]`; ruff excludes `scripts/gates/fixtures`. `.editorconfig`: `dotnet_diagnostic.IDE1006.severity = warning`; a throwaway field `s_bad` now fails `dotnet build` with IDE1006, and the solution still builds with 0 warnings. `.github/zizmor.yml` ported from SpecVwr (the `self-repository` rule stays disabled for actionlint 1.7.12). `REUSE.toml` annotates `scripts/gates/fixtures/**`.
+- Fixtures (`scripts/gates/fixtures/`): a self-consistent check-pins tree `pins/good/` and 26 bad overlays `pins/bad/<case>/` with `expect.txt`; sudo examples; `commit-messages.txt` (14 pass, 12 fail); workflow examples (good, 13 bad for check-workflows including actionlint and shellcheck findings, 1 bad for zizmor); Python lint/format examples; .NET projects outside the `.slnx`: the architecture bad fixture and its tests, a build-warning fixture and a format fixture, each with a locked `packages.lock.json`.
+- Gate evidence: `just validate`: linted=110 failed=0 skipped=3 (the baseline 109 plus this plan); `just commit-check origin/dev..HEAD`: 6 checked, 0 failed (the full history `HEAD`: 99 checked, 2 failed, the first two commits); `just check-pins`, `check-sudo` (26 files), `check-workflows` and `workflow-scan` ("no workflows") pass; `just secret-scan`: 120 commits, no leaks; `just reuse-lint`: compliant; `just lint-python`, `format-dotnet`, `build` (0 warnings), `test-unit` (2/2), `test-architecture` (2/2) pass; `just test-gates`: 122 passed (ACC-003, ACC-004: a lone bump of each version key fails check-pins, on the fixture tree and on a copy of this repository); `uv lock --check` passes.
+- `just diagrams` fails as expected: the six `diagrams/uc/*.svg` renders are missing, and `diagrams/refs/797b22c3-....svg` is out of date. The committed SVG was rendered with PlantUML 1.2026.6; PLANTUML_IMAGE is 1.2026.10. Renders in the pinned image are byte-identical across runs (checked twice for the `refs` and a `uc` source), so the byte comparison is deterministic. No render was written or committed.
 
 #### 2026-12-23 20:14:16.334+01:00 - .NET scaffold (Tasks 130.100 and 130.110; Phase 130 done)
 
@@ -276,6 +286,17 @@ Baseline: specmgr 0.40.0 lints the 109 tracked specmgr documents of `dev`, exclu
 ### Decisions Made
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-23 20:39:39.452+01:00 - Gate implementation choices (Phase 140)
+
+- Python vs shell: gates with logic are Python scripts (stdlib plus PyYAML from the locked dev group); gates that run one tool (`lint-python`, `format-dotnet`, `build`, `test-unit`, `test-architecture`) are thin bash wrappers. Docker is used directly (`docker`); the `wsl.exe -- docker` fallback of SpecVwr is not ported.
+- PyYAML: added to the dev group (not stdlib) so that `check-pins`, `check-workflows` and `commit-check` read the YAML instead of matching text; a loader rejects duplicate keys.
+- `commit-check`: reads the regex and args of the hook `conventional-commit` from `.pre-commit-config.yaml` and applies them as pygrep does (`--multiline` = MULTILINE|DOTALL, `--negate`); unknown args stop the gate. A test compares the gate with the real hook for every example. Without a range argument in GitHub Actions the range comes from the event payload (`GITHUB_EVENT_PATH`: pull request base..head; push before..after, or `after^!` for a new branch), otherwise `origin/dev..HEAD`. So the Phase 150 job is `run: just commit-check` with no `env:` and no shell, unlike SpecVwr.
+- `check-workflows`: every job has exactly one `run:` step, exactly `just <job id>` for an existing recipe; a job `name:`, if any, equals the id; `run:` steps may have only `name`, `run`, `env`; no `shell:`; top-level `permissions: contents: read`. Then actionlint (with shellcheck) from ACTIONLINT_IMAGE with `--network none`.
+- `check-sudo` and `reuse-lint` also see untracked files that are not ignored, so a local run checks new files before the commit; `validate` lints only tracked files, as specified.
+- Architecture bad fixture (ACC-003): two projects outside `Biz.Dfch.GraphMgr.slnx` in `scripts/gates/fixtures/architecture/`. `...BadFixture` has a `Biz.Dfch.GraphMgr.Core.Fixture` type calling a `Biz.Dfch.GraphMgr.Rest.Fixture` type. `...FixtureTests` compiles `LayerRules.cs` and `SolutionArchitecture.cs` from source (Compile Link), so it tests the same rule code; it does not reference the architecture test project, so the fixture never reaches that output folder or `SolutionArchitecture`. Each test builds an architecture from one assembly: the rule throws `FailedArchRuleException` on the fixture and passes on the core library. test-gates runs it with `dotnet restore --locked-mode` and `dotnet test --project`.
+- Diagrams: the render of `diagrams/<dir>/<name>.puml` is `<name>.svg` next to it; for specmgr reference diagrams (`<uuid>.refs.puml`) the `.refs` part is dropped (`<uuid>.svg`, the existing name). The gate renders with `-tsvg -pipe` in PLANTUML_IMAGE (`--network none`, security profile SANDBOX), compares bytes after CRLF to LF, and reports SVGs without a source. PNG renders are not checked. `render-diagrams` writes the SVGs and removes orphaned SVGs, as in SpecVwr.
+- Extra bad fixtures for Task 140.120: a build-warning project (CS0219 becomes an error), a format project that builds but fails `dotnet format --verify-no-changes`, and Python examples for ruff check and format. No bad fixture for `test-unit`, because it would only test xUnit.
 
 #### 2026-12-23 20:14:16.334+01:00 - Test runner, wrapper namespaces, marker type and ArchUnitNET package (Phase 130)
 

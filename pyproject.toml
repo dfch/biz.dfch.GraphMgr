@@ -17,6 +17,9 @@ dependencies = []
 
 [dependency-groups]
 dev = [
+    # The gate scripts in scripts/gates/ and their tests (feat-25-ci-foundation, Phase 140).
+    "pytest>=9.2.0,<10",
+    "pyyaml>=6.0.5,<7",
     "ruff>=0.17.8,<0.18",
 ]
 
@@ -32,7 +35,8 @@ include = ["*.py", "*.pyi", "pyproject.toml"]
 # The specmgr documents and feature plans (including the frozen spike
 # scripts in .specmgr/feat/) and the diagrams are records, not CI tooling.
 # "*.md" also keeps Markdown files out when they are given on the command line.
-extend-exclude = ["docs", ".specmgr", "diagrams", "*.md"]
+# The examples of the gate tests in scripts/gates/fixtures/ are wrong on purpose.
+extend-exclude = ["docs", ".specmgr", "diagrams", "*.md", "scripts/gates/fixtures"]
 # Apply the excludes also to paths given on the command line (pre-commit, gates).
 force-exclude = true
 
@@ -41,3 +45,9 @@ select = ["E", "F", "W"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**/*.py" = ["E501"]
+
+# The tests of the gate scripts (`just test-gates`). The gate scripts are not
+# a package; conftest.py puts scripts/gates/ on sys.path.
+[tool.pytest.ini_options]
+testpaths = ["scripts/gates/tests"]
+addopts = ["-ra", "--strict-markers", "-p", "no:cacheprovider"]

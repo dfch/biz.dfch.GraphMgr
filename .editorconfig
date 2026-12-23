@@ -77,6 +77,11 @@ csharp_indent_switch_labels = true
 csharp_space_after_cast = false
 csharp_space_after_keywords_in_control_flow_statements = true
 
+# Naming: `dotnet build` reports the naming rules below only with an explicit
+# severity for IDE1006 (EnforceCodeStyleInBuild); with it, the `build` gate
+# fails on a naming violation too, not only `format-dotnet`.
+dotnet_diagnostic.IDE1006.severity = warning
+
 # Naming: symbol groups
 dotnet_naming_symbols.interfaces.applicable_kinds = interface
 dotnet_naming_symbols.types.applicable_kinds = class, struct, enum, delegate, record
