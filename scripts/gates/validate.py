@@ -16,9 +16,7 @@ A run that finds no document fails: a gate that checks nothing protects nothing.
 Usage: uv run --frozen python scripts/gates/validate.py
 """
 
-import os
-
-from _lib import EXIT_ERROR, REPO_ROOT, git_files, main_wrapper, repo_versions, run, version
+from _lib import EXIT_ERROR, REPO_ROOT, UTF8_ENV, git_files, main_wrapper, repo_versions, run, version
 
 # git pathspecs: `*` also matches `/`, so `docs/*.md` is every Markdown file under docs/.
 PATTERNS = ["docs/*.md", ".specmgr/*.md", ":(exclude)docs/history/*"]
@@ -34,11 +32,9 @@ def main(argv: list[str]) -> int:
         print("validate: no tracked specmgr document found")
         return EXIT_ERROR
     print(f"validate: {len(files)} tracked Markdown files, specmgr {specmgr}", flush=True)
-    # specmgr prints symbols that a Windows console code page cannot show.
-    os.environ["PYTHONUTF8"] = "1"
     command = ["uvx", "--quiet", "--from", f"biz-dfch-specmgr[mcp]=={specmgr}", "specmgr", "lint"]
     command.append("--skip-unrecognized")
-    return run([*command, *files], cwd=REPO_ROOT, shown=len(command))
+    return run([*command, *files], cwd=REPO_ROOT, env=UTF8_ENV, shown=len(command))
 
 
 if __name__ == "__main__":

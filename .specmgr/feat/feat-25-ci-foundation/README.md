@@ -4,7 +4,7 @@ created: '2026-12-23T12:34:50.789+01:00'
 id: feat-25-ci-foundation
 status: review
 type: feat
-updated: '2026-12-23T21:05:48.200+01:00'
+updated: '2026-12-23T21:30:11.310+01:00'
 version: 1.0.0
 ---
 
@@ -56,15 +56,15 @@ The GitHub state on 2026-12-23 (read with `gh api`, GET only): `dev` and `main` 
 
 ### Acceptance Criteria
 
-- [ ] ACC-001: On a clean clone with the pinned tools installed, `just build`, `just test-unit`, `just test-architecture`, `just format-dotnet`, `just lint-python` and `just validate` pass. `dotnet restore --locked-mode` succeeds.
-- [ ] ACC-002: `uv run` uses CPython 3.14.x, `src/biz_dfch_graphmgr/` and the console script `biz-dfch-graphmgr` no longer exist, and `uv lock --check` passes.
-- [ ] ACC-003: `just test-gates` shows that `check-pins`, `check-sudo` and `commit-check` pass on their good fixtures and fail on their bad fixtures, and that the architecture rule of REQ-002 fails on a bad fixture.
-- [ ] ACC-004: A change of one version in `tools/versions.env` alone (without the matching change in the workflow, `global.json` or `.python-version`) makes `just check-pins` fail (REQ-004).
-- [ ] ACC-005: The pull request of this feature runs every gate of REQ-006 as its own CI job, with the job name equal to the gate name; every job is green except `diagrams` (a report until issue #22).
+- [x] ACC-001: On a clean clone with the pinned tools installed, `just build`, `just test-unit`, `just test-architecture`, `just format-dotnet`, `just lint-python` and `just validate` pass. `dotnet restore --locked-mode` succeeds. Met: CI run 51426550108 on PR #32 (a fresh checkout of `fdb51cda` with the tools of `.github/actions/setup`) passes the jobs `build` (with `dotnet restore --locked-mode`), `test-unit`, `test-architecture`, `format-dotnet`, `lint-python` and `validate`; the same recipes pass locally after Phase 155.
+- [x] ACC-002: `uv run` uses CPython 3.14.x, `src/biz_dfch_graphmgr/` and the console script `biz-dfch-graphmgr` no longer exist, and `uv lock --check` passes. Met: `uv run --frozen python --version` gives `Python 3.14.11`; `src/` holds only `Biz.Dfch.GraphMgr.Core`, and `pyproject.toml` has no `[project.scripts]`; `uv lock --check` passes (also after `requires-python = ">=3.14,<3.15"` in Phase 155).
+- [x] ACC-003: `just test-gates` shows that `check-pins`, `check-sudo` and `commit-check` pass on their good fixtures and fail on their bad fixtures, and that the architecture rule of REQ-002 fails on a bad fixture. Met: `just test-gates` passes 131 tests (`test_check_pins.py`, `test_check_sudo.py`, `test_commit_check.py`, and `test_architecture_fixture.py`, where both layer rules of REQ-002 throw `FailedArchRuleException` on the bad fixture); job `test-gates` of CI run 51426550108 is green.
+- [x] ACC-004: A change of one version in `tools/versions.env` alone (without the matching change in the workflow, `global.json` or `.python-version`) makes `just check-pins` fail (REQ-004). Met: `test_lone_version_change_fails_on_repository` and the fixture tests of `test_check_pins.py` (part of `just test-gates`) bump each repeated key alone and assert that `check-pins` fails and names each file that repeats it.
+- [x] ACC-005: The pull request of this feature runs every gate of REQ-006 as its own CI job, with the job name equal to the gate name; every job is green except `diagrams` (a report until issue #22). Met: CI run 51426550108 on PR #32 (head `fdb51cda`) has 15 jobs named as the gates; 14 are `success`, and `diagrams` is `failure` (issue #22).
 - [ ] ACC-006: After the merge into `dev` and the owner's approval, the `dev` ruleset is `active` with the agreed settings (REQ-010). `gh api repos/dfch/biz.dfch.GraphMgr/rulesets/<id>` shows the same values as the target state in `branch-protection.md`, and a throwaway pull request with a failing gate cannot be merged.
 - [ ] ACC-007: The `main` ruleset is applied after the first merge of the workflow into `main`, with the same check (REQ-010).
 - [ ] ACC-008: The repository settings of REQ-011 match the owner decisions and are recorded in Updates as before/after GET output.
-- [ ] ACC-009: `AGENTS.md` and `README.md` describe the toolchain and the gates (REQ-013), and specmgr lint passes on every changed specmgr document.
+- [x] ACC-009: `AGENTS.md` and `README.md` describe the toolchain and the gates (REQ-013), and specmgr lint passes on every changed specmgr document. Met: `AGENTS.md` ("Project state", "Commands", and since Phase 155 the specmgr lint command and the wrapper prefixes) and `README.md` ("Development") describe the toolchain and the gates; `just validate` (linted=110, failed=0) and job `validate` of CI run 51426550108 pass, and specmgr 0.40.0 lint of this README passes.
 
 ### Scope
 
@@ -124,7 +124,7 @@ From devguide.python.org/versions, read on 2026-12-23:
 - **3.14:** bug fixes until about 2027-10; EOL 2030-10.
 - **3.15:** released 2026-10-09; EOL 2031-10.
 
-The recommendation is 3.14. A new project should not start on a version that receives only security fixes. 3.14 is the system Python of the workstation (3.14.4), and the spike already pinned CPython 3.14.11 with uv 0.13.15. specmgr's own CI tests only 3.11 to 3.13, so 3.15 is a risk until specmgr covers it, and the local uv 0.12.1 knows only `3.15.0b4`. Python here runs only CI scripts, so a later move to 3.15 means changing `tools/versions.env` and `.python-version` and nothing else. An optional, non-required `lint-python` job on 3.15 can show early when that move is safe.
+The recommendation is 3.14. A new project should not start on a version that receives only security fixes. 3.14 is the system Python of the workstation (3.14.4), and the spike already pinned CPython 3.14.11 with uv 0.13.15. specmgr's own CI tests only 3.11 to 3.13, so 3.15 is a risk until specmgr covers it, and the local uv 0.12.1 knows only `3.15.0b4`. Python here runs only CI scripts, so a later move to 3.15 means changing `tools/versions.env`, `.python-version` and the `requires-python` specifier of `pyproject.toml` (`>=3.14,<3.15` since Phase 155), then `uv lock`. An optional, non-required `lint-python` job on 3.15 can show early when that move is safe (it needs the specifier widened first).
 
 #### Branch protection target (owner decisions Q1, Q5 and Q6 of 2026-12-23; `branch-protection.md` holds the commands)
 
@@ -142,9 +142,10 @@ The recommendation is 3.14. A new project should not start on a version that rec
 Order:
 
 1. Merge the PR of this feature into `dev`. Its run creates the check names.
-2. Create the `dev` ruleset.
-3. Open a throwaway PR to verify ACC-006.
-4. At the first release to `main`, create the `main` ruleset.
+2. Change the repository settings of Q6 first: merge methods, Actions, Dependabot, and the CodeQL default setup. Wait until the first CodeQL analysis of `dev` is finished before the `code_scanning` rule exists.
+3. Create the `dev` ruleset.
+4. Open a throwaway PR to verify ACC-006.
+5. At the first release to `main`, create the `main` ruleset. The first release leaves one red `commit-check` push run on `main`; the mitigation is an open owner decision (`branch-protection.md`, "Points for the owner").
 
 Adding a required check before its job exists on the branch blocks every pull request.
 
@@ -198,14 +199,20 @@ Adding a required check before its job exists on the branch blocks every pull re
 #### Phase 150: CI Workflow
 
 - [x] Task 150.100: Add `.github/actions/setup` (uv, just, pre-commit, .NET SDK from `global.json`), `.github/workflows/ci.yml` (one job per gate, `permissions: contents: read`, concurrency group), `.github/zizmor.yml` and `.github/dependabot.yml` (REQ-005, REQ-007).
-- [ ] Task 150.110: Update `AGENTS.md` and `README.md` (REQ-013); run all gates locally; open the pull request and get every job green (ACC-001, ACC-002, ACC-005, ACC-009).
+- [x] Task 150.110: Update `AGENTS.md` and `README.md` (REQ-013); run all gates locally; open the pull request and get every job green except `diagrams`, a report until issue #22 (ACC-001, ACC-002, ACC-005, ACC-009).
+
+#### Phase 155: Review Follow-Up
+
+- [x] Task 155.100: Fix the review findings E1 and D1–D7 (documentation and plan).
+- [x] Task 155.110: Fix the review findings S1–S5 (code smells).
+- [x] Task 155.120: Implement the review findings G1 and I1–I4.
 
 #### Phase 160: GitHub Settings
 
 - [x] Task 160.100: Write `branch-protection.md` in this feature folder: the target state, the `gh api` commands (POST for a new ruleset, PUT replaces a whole ruleset), and the before state.
-- [ ] Task 160.110: After the merge into `dev` and with owner approval: create the `dev` ruleset, apply the settings of Q6, and record the before/after GET output (REQ-010 to REQ-012, ACC-006, ACC-008).
+- [ ] Task 160.110: After the merge into `dev` and with owner approval, in this order (`branch-protection.md`, "The order"): apply the repository settings of Q6 first; turn on the CodeQL default setup and wait until its first analysis is finished, before the `code_scanning` rule exists; then create the `dev` ruleset. Record the before/after GET output (REQ-010 to REQ-012, ACC-006, ACC-008).
 - [ ] Task 160.120: Throwaway pull request with a failing gate; confirm that it is blocked; close it.
-- [ ] Task 160.130: At the first merge of the workflow into `main`: create the `main` ruleset (ACC-007).
+- [ ] Task 160.130: At the first merge of the workflow into `main`: create the `main` ruleset (ACC-007). Before that, the owner decides how to handle the one red `commit-check` push run on `main` that the first release causes (`branch-protection.md`, "Points for the owner").
 
 #### Phase 170: Close-Out
 
@@ -215,7 +222,7 @@ Adding a required check before its job exists on the branch blocks every pull re
 
 ### Current Status
 
-**As of 2026-12-23**: Phases 100 to 130 are done: the owner decisions are recorded, `tools/versions.env` is written, the repository basics (`.gitattributes`, `.editorconfig`, CODEOWNERS, the commit-msg hook, REUSE) are in place, Python is a non-package tools project on CPython 3.14.11 with ruff 0.17.8 locked in `uv.lock`, and the .NET 10 solution `Biz.Dfch.GraphMgr.slnx` (core library, unit tests, architecture tests with the layer rule of REQ-002, NuGet lock files) restores in locked mode, builds with 0 warnings and passes its 4 tests; `reuse lint` is compliant. Phase 140 is done: the `justfile` has one recipe per gate of REQ-006 (scripts in `scripts/gates/`, versions read from `tools/versions.env`), and every gate passes locally except `diagrams`, which reports the missing `diagrams/uc/*.svg` renders and the out-of-date `refs` render (a report until issue #22); `just test-gates` passes 122 tests. Phase 150: Task 150.100 is done: `.github/actions/setup`, `.github/workflows/ci.yml` (15 jobs, one per gate), `.github/dependabot.yml` and the existing `.github/zizmor.yml` pass `check-pins`, `check-workflows` and `workflow-scan` (which now also scans `dependabot.yml`). In Task 150.110, `AGENTS.md` and `README.md` are updated and every gate passes locally except `diagrams` (`just test-gates`: 126 passed); the push, the pull request and the first CI run are still open: by the owner's run instruction there is no push during the phases, and the orchestrator pushes and opens the pull request after Task 160.100. Phase 160: Task 160.100 is done: `branch-protection.md` holds the before state (read with GET on 2026-12-23), the target state, the order and the commands. What remains: Task 150.110 (the push, the pull request and a green CI run except `diagrams`); Tasks 160.110 to 160.130 (owner-approved, after the merge into `dev`; the `main` ruleset only after the workflow is on `main`); Task 170.100 (close-out after the merge).
+**As of 2026-12-23**: Phases 100 to 155 and Task 160.100 are done. PR #32 (`feat-25-ci-foundation` into `dev`) is open. CI run 51426550108 on PR #32 (head `fdb51cda`) is green in every job except `diagrams`, which stays red as a report until issue #22 (ACC-005). Phase 155 fixed the findings of the post-implementation review (not yet pushed; the orchestrator commits and pushes it): every gate passes locally except `diagrams` (unchanged 7 findings), and `just test-gates` passes 131 tests. ACC-001 to ACC-005 and ACC-009 are met. Waiting for the merge of PR #32. Open: Tasks 160.110 to 160.130 (owner-approved, after the merge into `dev`; the `main` ruleset only after the workflow is on `main`, and the owner decides first how to handle the one red `commit-check` push run of the first release to `main`) and Task 170.100 (close-out after the merge); ACC-006 to ACC-008 depend on them.
 
 ### Blockers
 
@@ -224,6 +231,37 @@ Adding a required check before its job exists on the branch blocks every pull re
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-23 21:29:36.914+01:00 - Review follow-up (Phase 155 done; Task 150.110 done)
+
+Documentation and plan (Task 155.100):
+
+- E1: `branch-protection.md`, "Points for the owner": the first release to `main` is rewritten. Both options, (a) the fast-forward and (b) a release pull request merged with the bypass, leave one red `commit-check` push run on `main`: the push range `2e39694..<dev tip>` holds 92 non-merge commits with `e7c7d12` "Import GraphMgr design and specs from RelMgr" (checked locally: `just commit-check` on `origin/main..origin/dev`: checked 92, failed 1), and `--no-merges` still lists it in (b). The three mitigation options are listed; the choice is an open owner decision for Task 160.130. `commit_check.py` is unchanged (Decisions Made).
+- D1: Current Status rewritten; PR #32 added to Related PRs / Commits.
+- D2: Task 150.110 says "every job green except `diagrams`", as ACC-005 does, and is ticked: CI run 51426550108 on PR #32 (head `fdb51cda`) has 14 jobs `success` and `diagrams` `failure`.
+- D3: Task 160.110 and the order list of the Design Notes now have the order of `branch-protection.md`: repository settings first, the CodeQL default setup with its first analysis finished before the `code_scanning` rule, then the `dev` ruleset.
+- D4: ACC-001 to ACC-005 and ACC-009 ticked, each with its evidence; ACC-006 to ACC-008 stay open.
+- D5: `AGENTS.md` (section "docs/", first bullet): the lint command is now `just validate` for the full check, or `uvx --from 'biz-dfch-specmgr[mcp]==<SPECMGR_VERSION from tools/versions.env>' specmgr lint <files...>` for single files. The rest of the section is unchanged (issue #22).
+- D6: the docstrings of `check_workflows.py`, `workflow_scan.py` and `check_pins.py` say that the "no workflows" pass is for the fixture tests and for a repository without workflows, not "Phase 150 adds them".
+- D7: `pyproject.toml` `requires-python = ">=3.14,<3.15"`; `uv lock` rewrote `uv.lock` (`requires-python = "==3.14.*"`, the cp315 wheels of PyYAML dropped; no package version changed); `uv lock --check` passes. REQ-003 is unchanged.
+
+Code smells (Task 155.110):
+
+- S1: `[tool.ruff.lint.per-file-ignores] "tests/**/*.py" = ["E501"]` removed from `pyproject.toml`; `scripts/gates/tests` needs no E501 ignore (`ruff check` passes).
+- S2: `_lib.py` has `UTF8_ENV = {"PYTHONUTF8": "1"}` with the one comment; `validate.py`, `workflow_scan.py` and `reuse_lint.py` pass `env=UTF8_ENV` to `run()`, which merges it with `os.environ`, and no longer set the global `os.environ`.
+- S3: `secret_scan.py` returns `EXIT_ERROR` for a usage error.
+- S4: `commit_check.py` `message_of` turns `CalledProcessError` into `GateError` (exit 2); new test `test_message_of_an_unknown_commit_is_an_error`.
+- S5: `.editorconfig`: the sections `[*.{cs,py,sh}]` and `[justfile]` with only `indent_size = 4` are removed; `[*]` sets the same value, so the effective settings are unchanged.
+
+Gaps and improvements (Task 155.120):
+
+- G1: new rule `LayerRules.WrappersMustDependOnCore(Assembly coreAssembly)`: every type in the wrapper namespaces (`WrapperNamespacePattern`) must depend on a type of the core assembly. It calls `WithoutRequiringPositiveResults`, so it passes vacuously while no wrapper type exists (without it, ArchUnitNET fails the rule today: "The rule requires positive evaluation", checked); the comment explains why. `CoreMustNotDependOnWrappers` is unchanged. New test `LayerTests.RestAndMcpWrappersDependOnCore`. Bad fixture: `Biz.Dfch.GraphMgr.Mcp.Fixture.McpToolWithoutCore` in `Biz.Dfch.GraphMgr.Architecture.BadFixture`; `LayerRuleFixtureTests` has `WrappersMustDependOnCoreFailsOnBadFixture` and `WrappersMustDependOnCorePassesWithoutWrappers`; `test_architecture_fixture.py` expects 4 succeeded tests.
+- I1: `scripts/gates/test-unit.sh` runs every `tests/*.Tests/*.csproj` except `Biz.Dfch.GraphMgr.Architecture.Tests`, one `dotnet test --project` per project (a loop; `--solution` would also run the architecture tests and need a filter); with `--list` it and `test-architecture.sh` print their projects. New `scripts/gates/tests/test_test_projects.py` (4 tests): every test project of `Biz.Dfch.GraphMgr.slnx` runs in `test-unit` or `test-architecture`, none in both, and none outside the solution. Checked negatively: a project added to the `.slnx` that no gate runs, and a test project outside the `.slnx`, each fail a test.
+- I2: `AGENTS.md`, "Planned architecture": a bullet on the prefixes `Biz.Dfch.GraphMgr.Rest*` / `Biz.Dfch.GraphMgr.Mcp*` and that every new production project must be referenced by the architecture test project.
+- I3: `ci.yml` `concurrency`: `cancel-in-progress: ${{ github.event_name == 'pull_request' }}`, and the group of a push run is the commit SHA (`${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}`), because GitHub also cancels a pending run of the same group when a newer one queues.
+- I4: every job has `timeout-minutes`: 15, `secret-scan` 20, `test-gates` 30. `check-workflows` (shape rules check only steps and `name:`) and zizmor accept I3 and I4, so no gate was changed.
+
+Gate evidence (local, after the changes): `just validate`: linted=110 failed=0 skipped=4 (the fourth is `branch-protection.md`, not a specmgr document); `just commit-check origin/dev..HEAD`: checked 10, failed 0; `just check-pins`: 2 files, 32 `uses:`, failed 0; `just check-sudo`: 30 files, failed 0; `just check-workflows`: 1 workflow, 15 jobs, 0 problems, actionlint exit 0; `just workflow-scan`: no findings (15 suppressed); `just secret-scan`: 125 commits, no leaks; `just reuse-lint`: 525 / 525, compliant; `just diagrams`: exit 1, 7 findings (unchanged: six missing `diagrams/uc/*.svg`, the out-of-date `refs` SVG); `just lint-python`, `just format-dotnet` pass; `just build`: 0 warnings, 0 errors; `just test-unit`: 1 project (`Biz.Dfch.GraphMgr.Core.Tests`), 2/2; `just test-architecture`: 3/3 (with `RestAndMcpWrappersDependOnCore`); `just test-gates`: 131 passed; `uv lock --check` passes.
 
 #### 2026-12-23 21:02:43.501+01:00 - `branch-protection.md` written (Task 160.100 done)
 
@@ -311,6 +349,13 @@ Baseline: specmgr 0.40.0 lints the 109 tracked specmgr documents of `dev`, exclu
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
 
+#### 2026-12-23 21:29:36.914+01:00 - Review follow-up (orchestrator decisions; Phase 155)
+
+- E1: only the documentation is corrected; `commit_check.py` is not changed. `branch-protection.md` states that both ways of the first release to `main` leave one red `commit-check` push run on `main`, and lists the mitigations for the owner: (1) accept and document the one red run; (2) a gate change that skips push ranges starting at a commit outside the protected history; (3) `commit-check` checks only pull request ranges for pushes to `main`. The choice is an open owner decision for Task 160.130.
+- D7: `requires-python` is `>=3.14,<3.15`, so the specifier matches REQ-003 ("3.14"); REQ-003 is unchanged. A later move to 3.15 now also changes this specifier and `uv.lock`, besides `tools/versions.env` and `.python-version`.
+- I3: push runs on `dev` and `main` get their own concurrency group (the commit SHA) besides `cancel-in-progress` only for pull requests, so that no push run is cancelled, also not a pending one.
+- Deferred: the review findings G2, G3 and I5 to I7 go to a follow-up GitHub issue, which the orchestrator creates.
+
 #### 2026-12-23 20:52:13.947+01:00 - CI workflow choices (Phase 150)
 
 - `diagrams` job: a normal CI job without `continue-on-error`. It shows red on the pull request until GitHub issue #22 renders `diagrams/uc/*.puml` (and the `refs` SVG again with PLANTUML_IMAGE), and it is not a required check. ACC-005 is amended: every gate of REQ-006 is its own CI job, and every job except `diagrams` is green. `continue-on-error` would show a failing report as green.
@@ -368,6 +413,7 @@ The owner decided on 2026-12-23 that the repository contains a C# application an
 ### Related PRs / Commits
 
 - GitHub issue #25.
+- PR #32: `feat-25-ci-foundation` into `dev` (open; CI run 51426550108 green except `diagrams`).
 
 ### More Information
 

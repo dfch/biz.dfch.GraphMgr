@@ -29,6 +29,10 @@ EXIT_PASS = 0
 EXIT_FAIL = 1
 EXIT_ERROR = 2
 
+# The environment of a Python tool started with uvx (specmgr, zizmor, reuse): these tools
+# print symbols that a Windows console code page cannot show. run() merges it with os.environ.
+UTF8_ENV = {"PYTHONUTF8": "1"}
+
 
 class GateError(Exception):
     """A file or a tool is missing or wrong, so the gate cannot decide (exit code 2)."""
@@ -146,6 +150,7 @@ def run(
     """Run a command with the output on the console; return its exit code.
 
     The command is echoed first; with shown=N only its first N words (for a long file list).
+    env: variables to set for the command only, on top of os.environ (for example UTF8_ENV).
     """
     words = list(command) if shown is None else [*command[:shown], f"<{len(command) - shown} more>"]
     print(f"+ {' '.join(words)}", flush=True)

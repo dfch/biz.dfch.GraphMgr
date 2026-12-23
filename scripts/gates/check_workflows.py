@@ -18,8 +18,9 @@ Two checks, both must pass:
    tools/versions.env, without network, with the repository mounted read-only. actionlint
    also reads the local actions and checks the `with:` inputs of `uses: ./...` steps.
 
-Without workflow files the gate passes with the message "no workflows": the CI workflow
-is added in Phase 150 of feat-25-ci-foundation.
+Without workflow files the gate passes with the message "no workflows". This path is for
+the fixture tests and for a repository without workflows; it is not a skip of this
+repository, which has .github/workflows/ci.yml.
 
 Usage: uv run --frozen python scripts/gates/check_workflows.py [--justfile FILE] [workflow ...]
   Without workflow files: .github/workflows/*.y(a)ml of the repository. Given files must be

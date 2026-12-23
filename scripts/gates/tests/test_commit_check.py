@@ -110,6 +110,12 @@ def test_unknown_range_is_an_error(repo: Path) -> None:
     assert result.returncode == 2, result.stdout
 
 
+def test_message_of_an_unknown_commit_is_an_error(repo: Path) -> None:
+    """A failing `git log` is a GateError (exit 2), not an unhandled CalledProcessError."""
+    with pytest.raises(GateError, match="git log"):
+        commit_check.message_of("0" * 40, repo)
+
+
 def test_hook_with_other_args_is_an_error(tmp_path: Path) -> None:
     config = tmp_path / ".pre-commit-config.yaml"
     config.write_text(CONFIG.read_text(encoding="utf-8").replace("--negate]", "--negate, --other]"), encoding="utf-8")

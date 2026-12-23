@@ -19,7 +19,7 @@ Usage: uv run --frozen python scripts/gates/secret_scan.py
 import subprocess
 from pathlib import Path
 
-from _lib import REPO_ROOT, GateError, docker_command, main_wrapper, repo_versions, run, version
+from _lib import EXIT_ERROR, REPO_ROOT, GateError, docker_command, main_wrapper, repo_versions, run, version
 
 
 def git_common_dir() -> Path:
@@ -40,7 +40,7 @@ def git_common_dir() -> Path:
 def main(argv: list[str]) -> int:
     if argv:
         print("usage: secret_scan.py")
-        return 2
+        return EXIT_ERROR
     image = version(repo_versions(), "GITLEAKS_IMAGE")
     docker = docker_command()
     mounts = ["-v", f"{REPO_ROOT}:{REPO_ROOT}:ro"]

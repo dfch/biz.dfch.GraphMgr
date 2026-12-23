@@ -122,10 +122,13 @@ def commits(revision_range: str, cwd: Path) -> list[str]:
 
 
 def message_of(sha: str, cwd: Path) -> str:
-    """Return the full message of a commit."""
-    return subprocess.run(
-        ["git", "log", "-1", "--format=%B", sha], cwd=cwd, check=True, capture_output=True, text=True
-    ).stdout
+    """Return the full message of a commit; a git error stops the gate (exit 2)."""
+    try:
+        return subprocess.run(
+            ["git", "log", "-1", "--format=%B", sha], cwd=cwd, check=True, capture_output=True, text=True
+        ).stdout
+    except subprocess.CalledProcessError as error:
+        raise GateError(f"git log {sha} failed: {error.stderr.strip()}") from error
 
 
 def main(argv: list[str]) -> int:

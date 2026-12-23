@@ -16,9 +16,7 @@ inside a new, untracked project folder; it is gone once the folder is tracked).
 Usage: uv run --frozen python scripts/gates/reuse_lint.py
 """
 
-import os
-
-from _lib import EXIT_ERROR, REPO_ROOT, main_wrapper, repo_versions, run, version
+from _lib import EXIT_ERROR, REPO_ROOT, UTF8_ENV, main_wrapper, repo_versions, run, version
 
 
 def main(argv: list[str]) -> int:
@@ -26,9 +24,11 @@ def main(argv: list[str]) -> int:
         print("usage: reuse_lint.py")
         return EXIT_ERROR
     reuse = version(repo_versions(), "REUSE_VERSION")
-    # reuse prints symbols that a Windows console code page cannot show.
-    os.environ["PYTHONUTF8"] = "1"
-    return run(["uvx", "--quiet", "--from", f"reuse[charset-normalizer]=={reuse}", "reuse", "lint"], cwd=REPO_ROOT)
+    return run(
+        ["uvx", "--quiet", "--from", f"reuse[charset-normalizer]=={reuse}", "reuse", "lint"],
+        cwd=REPO_ROOT,
+        env=UTF8_ENV,
+    )
 
 
 if __name__ == "__main__":

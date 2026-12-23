@@ -16,7 +16,7 @@ Files that repeat a version (each must exist)
   * .pre-commit-config.yaml: `minimum_pre_commit_version` is not PRE_COMMIT_VERSION.
 
 .github/workflows/*.y(a)ml and .github/actions/*/action.y(a)ml (none is fine: "nothing to
-compare" until the CI workflow exists)
+compare"; this path is for the fixture trees and for a repository without workflows)
   * a `uses:` that is not a local action (`./...`), not `docker://...@sha256:<64 hex>`, and
     not `<owner>/<name>[/<path>]@<40 hex>` with the comment `# <owner>/<name>[/<path>] <tag>`
     on the same line;

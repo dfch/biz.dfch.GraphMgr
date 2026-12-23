@@ -3,11 +3,14 @@
   SPDX-FileCopyrightText: 2026 Ronald Rink, d-fens GmbH, https://d-fens.ch
 -->
 <!--
-  Bad fixture of `just test-gates` (feat-25-ci-foundation, ACC-003): a type in a
-  Biz.Dfch.GraphMgr.Core namespace depends on a type in a Biz.Dfch.GraphMgr.Rest
-  namespace, which LayerRules.CoreMustNotDependOnWrappers forbids. The project is not
-  in Biz.Dfch.GraphMgr.slnx, and no project of the solution references it, so the
-  solution build and SolutionArchitecture never see it.
+  Bad fixture of `just test-gates` (feat-25-ci-foundation, ACC-003), one violation per
+  layer rule of REQ-002:
+  * a type in a Biz.Dfch.GraphMgr.Core namespace depends on a type in a
+    Biz.Dfch.GraphMgr.Rest namespace, which LayerRules.CoreMustNotDependOnWrappers forbids;
+  * a type in a Biz.Dfch.GraphMgr.Mcp namespace does not depend on the core library,
+    which LayerRules.WrappersMustDependOnCore forbids (the project does not reference it).
+  The project is not in Biz.Dfch.GraphMgr.slnx, and no project of the solution references
+  it, so the solution build and SolutionArchitecture never see it.
 -->
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>

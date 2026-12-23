@@ -9,17 +9,16 @@ injection, too wide permissions and credentials kept after the checkout, and in
 that need no GitHub API. .github/zizmor.yml configures it (given with --config, so that it
 also applies to paths outside .github/).
 
-Without workflows and local actions the gate passes with the message "no workflows": the
-CI workflow is added in Phase 150 of feat-25-ci-foundation.
+Without workflows and local actions the gate passes with the message "no workflows". This
+path is for the fixture tests and for a repository without workflows; it is not a skip of
+this repository, which has .github/workflows/ci.yml.
 
 Usage: uv run --frozen python scripts/gates/workflow_scan.py [path ...]
   Without paths: .github/workflows/, .github/actions/ and .github/dependabot.y(a)ml of the
   repository. zizmor knows a Dependabot file by its name (dependabot.yml or .yaml).
 """
 
-import os
-
-from _lib import EXIT_PASS, REPO_ROOT, action_files, main_wrapper, repo_versions, run, version, workflow_files
+from _lib import EXIT_PASS, REPO_ROOT, UTF8_ENV, action_files, main_wrapper, repo_versions, run, version, workflow_files
 
 DEPENDABOT = (".github/dependabot.yml", ".github/dependabot.yaml")
 
@@ -34,13 +33,11 @@ def main(argv: list[str]) -> int:
         paths = [p for p in (".github/workflows", ".github/actions") if (REPO_ROOT / p).is_dir()]
         paths += [p for p in DEPENDABOT if (REPO_ROOT / p).is_file()]
     zizmor = version(repo_versions(), "ZIZMOR_VERSION")
-    # zizmor prints symbols that a Windows console code page cannot show.
-    os.environ["PYTHONUTF8"] = "1"
     command = ["uvx", "--quiet", f"zizmor=={zizmor}", "--offline"]
     config = REPO_ROOT / ".github" / "zizmor.yml"
     if config.is_file():
         command += ["--config", str(config)]
-    return run([*command, *paths], cwd=REPO_ROOT)
+    return run([*command, *paths], cwd=REPO_ROOT, env=UTF8_ENV)
 
 
 if __name__ == "__main__":

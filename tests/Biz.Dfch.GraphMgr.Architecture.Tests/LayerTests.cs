@@ -15,6 +15,12 @@ public sealed class LayerTests
     }
 
     [Fact]
+    public void RestAndMcpWrappersDependOnCore()
+    {
+        LayerRules.WrappersMustDependOnCore(typeof(CoreAssembly).Assembly).Check(SolutionArchitecture.Solution);
+    }
+
+    [Fact]
     public void SolutionArchitectureContainsCoreAssembly()
     {
         Assert.Contains(

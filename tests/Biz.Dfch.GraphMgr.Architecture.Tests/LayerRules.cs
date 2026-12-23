@@ -10,7 +10,8 @@ namespace Biz.Dfch.GraphMgr.Architecture.Tests;
 /// <summary>
 /// The layer rules of GraphMgr (feat-25-ci-foundation, REQ-002; AGENTS.md, "Planned architecture"): the core
 /// library is the single write path, and the REST API and the MCP server are thin wrappers over it. The wrappers
-/// depend on the core library, never the other way round.
+/// depend on the core library (<see cref="WrappersMustDependOnCore"/>), never the other way round
+/// (<see cref="CoreMustNotDependOnWrappers"/>).
 /// </summary>
 /// <remarks>
 /// <para>
@@ -51,5 +52,28 @@ public static class LayerRules
         return Types().That().ResideInAssembly(coreAssembly)
             .Should().NotDependOnAny(Types().That().ResideInNamespaceMatching(WrapperNamespacePattern))
             .Because("the REST API and the MCP server are thin wrappers over the core library (REQ-002)");
+    }
+
+    /// <summary>
+    /// Every type of the REST API and the MCP server must depend on a type of the core library.
+    /// </summary>
+    /// <param name="coreAssembly">The assembly that holds the core library.</param>
+    /// <returns>The rule; check it against an architecture that contains <paramref name="coreAssembly"/>.</returns>
+    /// <remarks>
+    /// Until the wrappers exist, no type matches <see cref="WrapperNamespacePattern"/>, so the set of checked types is
+    /// empty. Unlike <see cref="CoreMustNotDependOnWrappers"/>, this rule calls <c>WithoutRequiringPositiveResults</c>:
+    /// without it, ArchUnitNET fails a rule whose checked types are empty, so the rule would fail today, although no
+    /// wrapper type can violate it. With it, the rule passes vacuously until the first wrapper project is added and
+    /// referenced by the architecture test project (AGENTS.md, "Planned architecture"); from then on it checks every
+    /// wrapper type. An architecture without <paramref name="coreAssembly"/> still makes ArchUnitNET throw.
+    /// </remarks>
+    public static IArchRule WrappersMustDependOnCore(Assembly coreAssembly)
+    {
+        ArgumentNullException.ThrowIfNull(coreAssembly);
+
+        return Types().That().ResideInNamespaceMatching(WrapperNamespacePattern)
+            .Should().DependOnAny(Types().That().ResideInAssembly(coreAssembly))
+            .Because("the REST API and the MCP server are thin wrappers over the core library (REQ-002)")
+            .WithoutRequiringPositiveResults();
     }
 }

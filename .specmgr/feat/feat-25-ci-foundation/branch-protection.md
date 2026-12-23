@@ -343,12 +343,29 @@ merge; only the admin bypass is offered. Close the pull request with `gh pr clos
 
 ## Points for the owner
 
-- **The first release to `main`.** `main` is only "Initial commit", an ancestor of `dev`. A release pull request
-  `dev` to `main` runs `commit-check` on all commits of `dev` that are not on `main`, and the old commit "Import
-  GraphMgr design and specs from RelMgr" does not follow Conventional Commits, so the gate fails. Options: (a) before
-  the `main` ruleset exists, fast-forward `main` to `dev` (`git push origin origin/dev:refs/heads/main`; no old commit
-  is checked again); (b) open the release pull request and merge it with the admin bypass once. Decide before Task
-  160.130.
+- **The first release to `main` (open owner decision for Task 160.130).** `main` is only "Initial commit"
+  (`2e39694`), an ancestor of `dev`. The old commit "Import GraphMgr design and specs from RelMgr" (`e7c7d12`) is on
+  `dev` and not on `main`, and it does not follow Conventional Commits. Both ways to bring `dev` to `main` leave
+  **one red `commit-check` run on `main`**:
+  - (a) Fast-forward `main` to `dev` before the `main` ruleset exists
+    (`git push origin origin/dev:refs/heads/main`). With the fast-forward, `ci.yml` is on `main`, and
+    `on: push: branches: [dev, main]` starts a push run. `commit_check.py` takes the push range `before..after`
+    from the event, that is `2e39694..<dev tip>`: on 2026-12-23 it held 92 non-merge commits, and the old commit
+    fails (`just commit-check 2e39694..origin/dev`: checked 92, failed 1).
+  - (b) A release pull request `dev` to `main`, merged once with the admin bypass. Its pull request run fails for
+    the same commit, and so does the push run of the merge: `git rev-list --no-merges` skips the merge commit, but
+    still lists the old commit in `before..after`.
+
+  The mitigation options for the owner:
+  1. Accept the one red `commit-check` run on `main` and record it (with its run id) in the plan's Updates. Later
+     push ranges on `main` start at a commit that is already on `main`, so the next runs are green.
+  2. A gate change: `commit-check` skips a push range that starts at a commit outside the protected history, that
+     is, a commit from before the Conventional Commits rule (for example `before` = `2e39694`, the initial commit of
+     `main`). The start of the protected history must then be defined, for example by a fixed commit in the gate.
+  3. `commit-check` checks only the pull request ranges on `main`: for a push to `main` it checks nothing, because
+     every commit came through a pull request that was already checked.
+
+  `commit_check.py` is unchanged until the owner decides; the decision is part of Task 160.130.
 - **`strict` and merge commits.** A release merge commit on `main` is not on `dev`. With `strict` on, the next release
   pull request is "not up to date" until `main` is merged back into `dev` with a pull request.
 - **`allow_update_branch`** is false. With `strict` on, the "Update branch" button in a pull request helps; it is not
