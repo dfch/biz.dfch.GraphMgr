@@ -1,0 +1,57 @@
+@startuml Create a Node and Wire Up Edges
+
+actor "User, through the core library" as p1
+actor "Optional SQL query index" as p2
+participant "GraphMgr, covering the write path of the core library" as p3
+
+note left of p1
+  A type definition for the requested node type and for each requested edge type exists, as a JSON Schema or as a C# class.
+  GraphMgr has reported ready.
+  The user can reach the core library directly or through the REST API or the MCP server.
+end note
+
+p1 -> p3: The user issues a create-node call followed by create-edge calls.
+p1 -> p3: The user requests node creation with a type, a name, an optional description and type-specific attribute values.
+p3 -> p2: GraphMgr takes the single writer lock, validates the node against its type definition (JSON Schema, or C# class including its validation rules and hooks), allocates a UUID, sets `created`, `updated` and `schema_version`, rewrites the node's shard file, updates the in-memory graph and, if enabled, the SQL index row, and releases the lock.
+alt The shard of the new node or edge contains invalid lines
+p3 -> p1: GraphMgr rejects the write with a structured error naming the read-only shard and its invalid lines.
+p3 -> p3: No shard file is changed.
+p1 -> p3: The user (or an operator) fixes the shard outside the API; after change detection has reloaded the shard without invalid lines, the user retries.
+end
+alt The shard was changed outside the API since GraphMgr last read it
+p3 -> p3: GraphMgr reloads that shard before it applies the write, so that the external change is not lost.
+p3 -> p3: Return to the step that requested the write.
+end
+p1 -> p3: The user requests edges from the new node to existing nodes.
+p3 -> p2: For each edge, GraphMgr takes the writer lock, validates that `src` and `dst` resolve to existing nodes and that their types are allowed by the edge type, validates the edge's attributes, allocates a UUID, rewrites the edge's shard file, updates the in-memory graph and the optional SQL index row, and releases the lock.
+alt A proposed edge references a node that does not exist
+p3 -> p1: GraphMgr rejects the edge with a structured, non-raising error naming the unresolved endpoint.
+p3 -> p3: No shard file is changed.
+note right
+  Return to step 3 for a corrected edge proposal.
+end note
+end
+alt The type of an endpoint node is not allowed by the edge type
+p3 -> p1: GraphMgr rejects the edge with a structured error naming the endpoint and the allowed node types (`allowedSrcTypes` or `allowedDstTypes`).
+p3 -> p3: No shard file is changed.
+note right
+  Return to step 3 for a corrected edge proposal.
+end note
+end
+p1 -> p3: The user queries the node and its edges and receives the written state.
+alt The user fixes a mistaken edge
+p1 -> p3: The user deletes the edge through the API; GraphMgr removes its line by rewriting its shard.
+p1 -> p3: The user creates the replacement edge; a type change, or a change of `src` or `dst`, is always delete plus create, never an in-place change.
+note right
+  Return to step 5.
+end note
+end
+
+note left of p1
+  The node is one line in its shard file `nodes/<prefix>.jsonl`, and each requested edge is one line in its shard file `edges/<prefix>.jsonl`, where `<prefix>` is the first three characters of the entity's own id.
+  The node and all edges are in the in-memory graph and are queryable at once; if the optional SQL query index is enabled, its rows are updated too.
+end note
+note left of p1
+  A rejected write (validation failure, missing endpoint node, endpoint type not allowed, read-only shard) produces a structured rejection; no shard file is changed and the in-memory graph is unchanged.
+end note
+@enduml

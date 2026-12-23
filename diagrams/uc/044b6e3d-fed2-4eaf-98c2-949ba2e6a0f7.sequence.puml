@@ -1,0 +1,36 @@
+@startuml Find Similar Nodes by Name and Description
+
+actor "User, through the core library" as p1
+actor "Local embedding model, run in-process by the core library" as p2
+participant "GraphMgr's similarity path in the core library: the in-process computation of embeddings by a local model, the stored embeddings of the entities, the nearest-neighbour search, and the query surface" as p3
+
+note left of p1
+  GraphMgr has reported ready.
+  The embeddings of the entities in scope are available.
+end note
+
+p1 -> p3: The user submits a similarity query (free text, or an existing entity to compare against), a K value, and an optional type filter.
+p1 -> p3: The user submits a similarity query with free text, K, and an optional type filter.
+p3 -> p2: GraphMgr embeds the query text with the local model.
+alt The query references an existing entity instead of free text
+p3 -> p3: GraphMgr reuses the entity's stored embedding instead of recomputing one.
+note right
+  Return to step 3.
+end note
+end
+p3 -> p3: GraphMgr runs a nearest-neighbour search over the stored embeddings.
+alt An entity was written or reloaded after its embedding was computed
+p3 -> p2: GraphMgr computes the embedding of the changed name and description before the entity is searched again.
+note right
+  Return to step 3.
+end note
+end
+p3 -> p1: GraphMgr applies the optional type filter and returns the top-K entities with their similarity scores.
+
+note left of p1
+  The query returns the top-K most similar entities with similarity scores, optionally filtered by entity type.
+end note
+note left of p1
+  If the embeddings are not yet available (for example while they are being built after start), the query surface reports similarity search as not ready rather than returning an empty or partial result silently.
+end note
+@enduml

@@ -40,7 +40,11 @@
 
 ## diagrams/
 
-- PlantUML sources: `uc/*.puml` (usecase + sequence; currently for 3 of the 5 UCs) and `refs/*.puml`. Only `refs/` has committed `.svg`/`.png` renders; the UC diagrams are out of date (issue #22, items D1–D4). When you render a `.puml`, commit the render and keep it in sync.
+- `uc/`: per UC a `<id>.usecase.puml` and a `<id>.sequence.puml`, plus `package.puml` over all UCs, each with committed `.svg` and `.png` renders. When a UC changes, regenerate its diagrams and renders in the same commit.
+  - Usecase and package diagrams are deterministic: `uvx --from 'biz-dfch-specmgr[mcp]' specmgr diagram uc all` (run in the repo root; never touches `*.sequence.puml`).
+  - Sequence diagrams are agent-owned: start from the specmgr `get_uc_sequence_skeleton` tool and replace every `' UNATTRIBUTED` marker line with a message `<sender> -> <receiver>: <text>`.
+- `refs/797b22c3-*`: reference graph of QA 797b22c3 as of 2026-11-22, labelled historical; do not maintain it.
+- Render through stdin/stdout, so each file keeps its own name (PlantUML otherwise names the output after the diagram title, and the usecase and sequence diagrams of a UC share it): `docker run --rm -i -e PLANTUML_LIMIT_SIZE=16384 plantuml/plantuml:1.2026.10 -tsvg -pipe < x.puml > x.svg` (same with `-tpng`). The size limit avoids PNGs clipped at 4096 px.
 
 ## Spike (finished)
 
