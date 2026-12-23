@@ -1,0 +1,32 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# SPDX-FileCopyrightText: 2026 Ronald Rink, d-fens GmbH, https://d-fens.ch
+
+# pre-commit configuration (https://pre-commit.com).
+#
+# Set up once per clone:
+#   uv tool install pre-commit==4.7.0   (the version of tools/versions.env)
+#   pre-commit install
+#
+# `pre-commit install` installs the hook types in
+# `default_install_hook_types`, so the commit-msg hook is active after it.
+
+minimum_pre_commit_version: "4.7.0"
+default_install_hook_types: [commit-msg]
+
+repos:
+  - repo: local
+    hooks:
+      # Conventional Commits 1.0.0 (https://www.conventionalcommits.org/),
+      # owner decision Q2 of feat-25-ci-foundation (REQ-006, REQ-009): the
+      # subject starts with a type, an optional free-form scope in
+      # parentheses (for example `docs(req,vcr): ...` or `docs(feat): ...`),
+      # an optional `!` for a breaking change, ": " and a non-blank
+      # character. A scope is preferred but not required. The `commit-check`
+      # gate enforces the same rule in CI. --negate fails when the first
+      # line does not match.
+      - id: conventional-commit
+        name: Conventional Commits subject
+        language: pygrep
+        entry: '\A(feat|fix|docs|chore|ci|build|refactor|test|perf|style|revert)(\([^()\s]+\))?!?: \S'
+        args: [--multiline, --negate]
+        stages: [commit-msg]

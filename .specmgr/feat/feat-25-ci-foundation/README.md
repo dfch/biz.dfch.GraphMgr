@@ -4,7 +4,7 @@ created: '2026-12-23T12:34:50.789+01:00'
 id: feat-25-ci-foundation
 status: planning
 type: feat
-updated: '2026-12-23T13:18:45.804+01:00'
+updated: '2026-12-23T20:05:35.641+01:00'
 version: 1.0.0
 ---
 
@@ -25,8 +25,8 @@ The GitHub state on 2026-12-23 (read with `gh api`, GET only): `dev` and `main` 
 
 ### Requirements
 
-- REQ-001: The repository shall contain a .NET 10 solution: `global.json` (SDK version of the 10.0.1xx feature band from `tools/versions.env`, `rollForward` `latestPatch`; Q4), `Directory.Build.props` (nullable enabled, `TreatWarningsAsErrors`, .NET analyzers enabled, deterministic and CI builds), `Directory.Packages.props` (central package management), and NuGet lock files restored in locked mode in CI.
-- REQ-002: The solution shall contain an empty core library project (the future single write path), one unit test project (xUnit v3), and one architecture test project (ArchUnitNET; Q8). The architecture test project shall contain at least one rule that the REST and MCP wrappers must depend on the core library and not the other way round (AGENTS.md, "Planned architecture"). Until those projects exist, the rule shall be written so that it applies to them once they are added.
+- REQ-001: The repository shall contain a .NET 10 solution: `global.json` (SDK version of the 10.0.1xx feature band from `tools/versions.env`, `rollForward` `latestPatch`; Q4), `Directory.Build.props` (nullable enabled, `TreatWarningsAsErrors`, .NET analyzers enabled with `AnalysisLevel` `latest-recommended`, deterministic and CI builds), `Directory.Packages.props` (central package management), and NuGet lock files restored in locked mode in CI.
+- REQ-002: The solution (`.slnx`) shall contain an empty core library project `src/Biz.Dfch.GraphMgr.Core` (the future single write path), one unit test project `tests/Biz.Dfch.GraphMgr.Core.Tests` (xUnit v3), and one architecture test project `tests/Biz.Dfch.GraphMgr.Architecture.Tests` (ArchUnitNET; Q8). The root namespaces follow the project names (`Biz.Dfch.GraphMgr.*`). The architecture test project shall contain at least one rule that the REST and MCP wrappers must depend on the core library and not the other way round (AGENTS.md, "Planned architecture"). Until those projects exist, the rule shall be written so that it applies to them once they are added.
 - REQ-003: Python shall be used only for CI tooling and specmgr. `.python-version` and `requires-python` shall be 3.14, the `biz_dfch_graphmgr` package and its console script shall be removed, `pyproject.toml` shall describe a non-package tools project (`[tool.uv] package = false`) with ruff configured, and `uv.lock` shall be committed.
 - REQ-004: `tools/versions.env` shall be the single source of truth for the tool versions: .NET SDK, uv, Python, just, pre-commit, specmgr, actionlint, zizmor, gitleaks, reuse, and the container images by digest. `just check-pins` shall fail when a workflow input, `global.json`, `.python-version` or a pinned script differs from it.
 - REQ-005: Each gate shall be one recipe of the `justfile`, implemented by a script in `scripts/gates/`. Each CI job shall run exactly one `just <recipe>`, and the job name shall be the gate name.
@@ -176,9 +176,9 @@ Adding a required check before its job exists on the branch blocks every pull re
 
 #### Phase 110: Repository Basics
 
-- [ ] Task 110.100: Add `.gitattributes` (LF), `.editorconfig` (C# and Python rules), `.github/CODEOWNERS` (REQ-008).
-- [ ] Task 110.110: Add `.pre-commit-config.yaml` with the commit-msg hooks of Q2 (REQ-009).
-- [ ] Task 110.120: Add `REUSE.toml`, `LICENSES/AGPL-3.0-only.txt`, and SPDX headers to the files that can hold one.
+- [x] Task 110.100: Add `.gitattributes` (LF), `.editorconfig` (C# and Python rules), `.github/CODEOWNERS` (REQ-008).
+- [x] Task 110.110: Add `.pre-commit-config.yaml` with the commit-msg hooks of Q2 (REQ-009).
+- [x] Task 110.120: Add `REUSE.toml`, `LICENSES/AGPL-3.0-only.txt`, and SPDX headers to the files that can hold one.
 
 #### Phase 120: Python Tooling
 
@@ -215,7 +215,7 @@ Adding a required check before its job exists on the branch blocks every pull re
 
 ### Current Status
 
-**As of 2026-12-23**: Phase 100 is done: the owner decisions are recorded and `tools/versions.env` is written. Next is Phase 110 (repository basics). The branch `feat-25-ci-foundation` stays local until the CI workflow exists (Phase 150).
+**As of 2026-12-23**: Phases 100 and 110 are done: the owner decisions are recorded, `tools/versions.env` is written, and the repository basics (`.gitattributes`, `.editorconfig`, CODEOWNERS, the commit-msg hook, REUSE) are in place; `reuse lint` is compliant. Next is Phase 120 (Python tooling). The branch `feat-25-ci-foundation` stays local until the CI workflow exists (Phase 150).
 
 ### Blockers
 
@@ -224,6 +224,13 @@ Adding a required check before its job exists on the branch blocks every pull re
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-23 20:05:09.187+01:00 - Repository basics (Tasks 110.100 to 110.120; Phase 110 done)
+
+- `.gitattributes` (`* text=auto eol=lf`, binary types), `.editorconfig` (UTF-8, LF, 4 spaces for C#, Python and shell, 2 spaces for JSON, YAML and MSBuild/XML files, moderate C# style and naming rules for `dotnet format`), and `.github/CODEOWNERS` with the paths of REQ-008, all owned by `@dfch`. Some paths do not exist yet. Every tracked file is already stored with LF, so `.gitattributes` changes no file.
+- `.pre-commit-config.yaml`: one local pygrep commit-msg hook `conventional-commit` (Q2), `minimum_pre_commit_version` 4.7.0, `default_install_hook_types: [commit-msg]`, no other hooks. `pre-commit install` was not run. The hook passes `docs: x`, `docs(req,vcr): x`, `feat(feat-25)!: x` and `chore: add tools/versions.env; record ...`, and fails `Update readme`, `docs:x`, `wip(foo): x` and `docs(): x`. Of the 96 non-merge commits on this branch, only the two first commits (`Initial commit`, `Import GraphMgr design and specs from RelMgr`) do not match; the `commit-check` gate (Phase 140) must check only the commits of the pull request.
+- REUSE: `REUSE.toml`, `LICENSES/AGPL-3.0-only.txt` (from `reuse download`; the root `LICENSE` stays), and SPDX headers in `.gitignore`, `.gitattributes`, `.editorconfig`, `.pre-commit-config.yaml`, `REUSE.toml`, CODEOWNERS, `pyproject.toml` and `src/biz_dfch_graphmgr/__init__.py`. Annotations cover `docs/**` (including `docs/history/`, unchanged), `.specmgr/**` (including the spike scripts and logs), `diagrams/**` (sources and renders unchanged), `README.md`, `AGENTS.md`, `.python-version` and `**/*.json`. reuse ignores `LICENSE` by itself. `uvx reuse==6.3.0 lint`: 366 / 366 files with copyright and license information, compliant with REUSE 3.3.
+- `.python-version` is annotated and has no header: uv 0.13.17 ignores comment lines there, but the setup actions and `check-pins` should read the version only.
 
 #### 2026-12-23 13:18:37.293+01:00 - `tools/versions.env` written (Task 100.110; Phase 100 done)
 
@@ -250,6 +257,13 @@ Baseline: specmgr 0.40.0 lints the 109 tracked specmgr documents of `dev`, exclu
 ### Decisions Made
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-23 20:05:09.187+01:00 - .NET project naming, solution format and analysis level (owner decisions for Phase 130)
+
+- Projects and root namespaces are named `Biz.Dfch.GraphMgr.*`: `src/Biz.Dfch.GraphMgr.Core`, `tests/Biz.Dfch.GraphMgr.Core.Tests` and `tests/Biz.Dfch.GraphMgr.Architecture.Tests`.
+- The solution file uses the `.slnx` format.
+- `AnalysisLevel` is `latest-recommended`, with `TreatWarningsAsErrors`.
+- REQ-001 and REQ-002 are updated to match.
 
 #### 2026-12-23 13:18:37.293+01:00 - Copyright holder and push timing (owner decisions)
 

@@ -1,0 +1,47 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# SPDX-FileCopyrightText: 2026 Ronald Rink, d-fens GmbH, https://d-fens.ch
+
+# REUSE annotations (REUSE Specification 3.3; feat-25-ci-foundation, owner
+# decision Q3) for the files that cannot hold a comment, that a tool
+# manages, or that must stay unchanged. Each file that can hold a comment
+# has its own SPDX header instead. A new contributor adds an own line to
+# SPDX-FileCopyrightText (the person who contributes, the year of the
+# contribution).
+version = 1
+
+# The specmgr documents, the feature plans and their attachments (specmgr
+# writes them; a comment before the frontmatter would break them). This
+# includes docs/history/, the verbatim record of the "RelMgr" design
+# discussion, which is never modified (AGENTS.md), and the closed spike
+# scripts and logs in .specmgr/feat/.
+[[annotations]]
+path = ["docs/**", ".specmgr/**"]
+SPDX-FileCopyrightText = "2026 Ronald Rink, d-fens GmbH, https://d-fens.ch"
+SPDX-License-Identifier = "AGPL-3.0-only"
+
+# The PlantUML sources and their committed renders. The sources get no
+# header, so that the renders stay in sync with them.
+[[annotations]]
+path = "diagrams/**"
+SPDX-FileCopyrightText = "2026 Ronald Rink, d-fens GmbH, https://d-fens.ch"
+SPDX-License-Identifier = "AGPL-3.0-only"
+
+# The Markdown files at the root of the repository.
+[[annotations]]
+path = ["README.md", "AGENTS.md"]
+SPDX-FileCopyrightText = "2026 Ronald Rink, d-fens GmbH, https://d-fens.ch"
+SPDX-License-Identifier = "AGPL-3.0-only"
+
+# .python-version: uv ignores comment lines, but other readers of the file
+# (setup actions, the check-pins gate) expect the version only.
+[[annotations]]
+path = ".python-version"
+SPDX-FileCopyrightText = "2026 Ronald Rink, d-fens GmbH, https://d-fens.ch"
+SPDX-License-Identifier = "AGPL-3.0-only"
+
+# JSON cannot hold a comment (for example global.json and the NuGet lock
+# files).
+[[annotations]]
+path = "**/*.json"
+SPDX-FileCopyrightText = "2026 Ronald Rink, d-fens GmbH, https://d-fens.ch"
+SPDX-License-Identifier = "AGPL-3.0-only"
