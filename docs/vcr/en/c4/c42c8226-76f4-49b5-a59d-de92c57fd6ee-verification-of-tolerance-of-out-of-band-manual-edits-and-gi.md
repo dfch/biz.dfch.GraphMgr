@@ -4,7 +4,7 @@ created: '2026-12-22T19:09:39.113+01:00'
 id: c42c8226-76f4-49b5-a59d-de92c57fd6ee
 status: draft
 type: vcr
-updated: '2026-12-22T20:55:20.830+01:00'
+updated: '2026-12-23T13:25:19.613+01:00'
 version: 1.0.0
 ---
 
@@ -97,7 +97,7 @@ GraphMgr works without a `git` executable and does not create commits, stage fil
 
 Deciding DECs: DEC 9bfe464d-7e78-42f9-8a59-c8467cfcb92f (the user commits at stable states; GraphMgr runs no git; git is optional) and DEC 1aa08a7f-1dce-4b15-a1ba-ca2367ad2da5 (filesystem-level change detection with failure isolation per line). Related REQs: REQ 18ddd689-0fac-49dc-acac-1e46bbb31c37 (operation without git; VCR f0ca818c-8881-4636-9e29-53ee746bc75b), REQ 96bbe6fb-e360-4a74-8dc4-2561aa2cd6c5 (git-independent change detection; VCR 60a5c7e2-fda7-420a-a732-3a3ad6037845), REQ 0acf8b18-5a02-4a84-a210-c5f634f91fc7 (detection and reload bound; VCR 7f0c025c-4469-4f99-a310-861fd3239789), REQ fd11706d-0152-4319-aa9c-d9bb6935abed (two watches and the throttled sweep; bulk changes such as a `git pull` are absorbed by one sweep; VCR 494aee61-dcb2-4574-adfe-1d1b6cc2210a), REQ d20e1a61-7dad-4978-812b-53f35287acf4 (invalid lines; VCR 414c04ff-838f-4680-9a34-2192f8d545ec), REQ 3595f46a-0f4e-4a7e-b64b-4c21f0fb460a.
 
-The statement names commit, pull, merge, rebase and checkout (checkout added by owner decision of 2026-12-22); AC-002 verifies checkout. Reference figures, information only (TXT 477c41a8-79fb-4fb5-8334-fbe3e7ea702d, comparison 5.4 and 6.6; `spike/perf/README.md` section 14): the user's own `git status` and `git add -A` plus `git commit` after 100 changes were judged against T7 in the spike; T7 measures git, not GraphMgr, and is no acceptance limit here.
+The statement names commit, pull, merge, rebase and checkout (checkout added by owner decision of 2026-12-22); AC-002 verifies checkout. Reference figures, information only (TXT 477c41a8-79fb-4fb5-8334-fbe3e7ea702d, comparison 5.4 and 6.6; `spike/perf/README.md` section 14 at tag `spike-perf-results`): the user's own `git status` and `git add -A` plus `git commit` after 100 changes were judged against T7 in the spike; T7 measures git, not GraphMgr, and is no acceptance limit here.
 
 ## Updates
 

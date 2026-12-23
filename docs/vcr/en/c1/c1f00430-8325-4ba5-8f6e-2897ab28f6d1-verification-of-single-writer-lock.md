@@ -4,7 +4,7 @@ created: '2026-12-22T19:08:56.634+01:00'
 id: c1f00430-8325-4ba5-8f6e-2897ab28f6d1
 status: draft
 type: vcr
-updated: '2026-12-22T19:09:14.133+01:00'
+updated: '2026-12-23T13:25:19.287+01:00'
 version: 1.0.0
 ---
 
@@ -48,7 +48,7 @@ Reads complete while a write holds the lock, and their latency stays within the 
 
 #### Test Steps
 
-1. Start GraphMgr on the reference data set s1m (synthetic, `spike/perf`, `s1m-r3-c3`) and wait until it is ready.
+1. Start GraphMgr on the reference data set s1m (synthetic, `spike/perf` at tag `spike-perf-results`, `s1m-r3-c3`) and wait until it is ready.
 2. Through the test hook of the write path, hold the write lock inside a write for 5 s.
 3. During those 5 s, run the neighbour and 2-hop queries of the `spike/perf` M5 query lists through the core library.
 4. Assert that all queries complete while the lock is held, with a neighbour p99 of at most 1 ms (T4, s1m) and a 2-hop p99 of at most 50 ms (T5, s1m); repeat on `s12m-r3-c3` with the limits 5 ms (T4) and 500 ms (T5).

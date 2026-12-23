@@ -4,7 +4,7 @@ created: '2026-10-13T04:03:01.303+02:00'
 id: 380eb6dc-eb38-4046-8884-14b4058d6410
 status: closed
 type: rsk
-updated: '2026-12-22T20:52:44.505+01:00'
+updated: '2026-12-23T13:26:35.919+01:00'
 version: 1.0.0
 ---
 
@@ -59,7 +59,7 @@ Deployment/operations lead (to be assigned).
 
 ## Source
 
-First design discussion, 2026-10-10/11 (first-conversation.md section 5.6); reassessed and closed in FEAT feat-4-spike-cmp, RSK walkthrough with the owner on 2026-12-22.
+First design discussion, 2026-10-10/11 (`docs/history/first-conversation.md` section 5.6); reassessed and closed in FEAT feat-4-spike-cmp, RSK walkthrough with the owner on 2026-12-22.
 
 ## More Information
 

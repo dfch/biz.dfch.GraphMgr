@@ -4,7 +4,7 @@ created: '2026-12-20T22:11:04.528+01:00'
 id: 1aa08a7f-1dce-4b15-a1ba-ca2367ad2da5
 status: accepted
 type: dec
-updated: '2026-12-23T11:03:21.231+01:00'
+updated: '2026-12-23T13:25:48.465+01:00'
 version: 1.0.0
 ---
 
@@ -191,6 +191,13 @@ Network filesystems and polling (the spike ran on local ext4 only); the throttle
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-23 13:25:28.516+01:00 - RSK outcome and spike paths (FEAT feat-22-spec-followup)
+
+The body above is as of acceptance and is not changed (TSK 066a53fa-5f53-4b60-9476-a990cf646b0d, items W3 and O1).
+
+- RSK reassessment of 2026-12-22 (FEAT feat-4-spike-cmp, Task 135.130), which `### Consequences` announced for the follow-up feature: RSK 861a5931-fe72-4075-b9fd-372910de624e was retitled "Missed Watch Events on Network Filesystems and Watcher Overflow" (watch exhaustion no longer applies with two non-recursive watches) and stays open; RSK 6342b261-1cd0-4cdb-8ceb-70c284b8e2dd (Graph Corruption from Out-of-Band Manual Edits) was reassessed against per-line isolation and stays open.
+- `spike/perf/README.md` and other `spike/perf` paths cited above resolve only at the tag `spike-perf-results`; `spike/` is no longer on `dev`.
 
 ### 2026-12-23 11:03:03.773+01:00 - Current titles of linked documents (FEAT feat-22-spec-followup)
 

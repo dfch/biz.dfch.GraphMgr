@@ -4,7 +4,7 @@ created: '2026-10-13T04:19:24.124+02:00'
 id: 25767710-01b6-47ce-bc55-1f2d347751ab
 status: draft
 type: vcr
-updated: '2026-12-22T18:45:25.831+01:00'
+updated: '2026-12-23T13:25:16.572+01:00'
 version: 1.0.0
 ---
 
@@ -77,7 +77,7 @@ Source inspection confirms that the in-memory graph, the manifest and the SQL qu
 
 ### AC-006 (Test): Start-up time to ready meets T1
 
-Without validation before ready (validation policy P-c, REQ 2d49ee21-71f5-41a3-9c2a-08a3207b2a9c) and with a cold file cache, the time from process start to ready is at most 10 s on the reference data set s1m and at most 60 s on the reference data set s12m (synthetic, `spike/perf`), on each of the five reference host runs (`nxt`, `nxt-w8`, `jsys0`, `jsys1`, `dgx2`), for every ratio at shard width 3. Threshold T1 of `spike/perf/README.md` section 14; the SQL index fill after ready is not part of T1 for the objects model.
+Without validation before ready (validation policy P-c, REQ 2d49ee21-71f5-41a3-9c2a-08a3207b2a9c) and with a cold file cache, the time from process start to ready is at most 10 s on the reference data set s1m and at most 60 s on the reference data set s12m (synthetic, `spike/perf` at tag `spike-perf-results`), on each of the five reference host runs (`nxt`, `nxt-w8`, `jsys0`, `jsys1`, `dgx2`), for every ratio at shard width 3. Threshold T1 of `spike/perf/README.md` section 14; the SQL index fill after ready is not part of T1 for the objects model.
 
 #### Test Steps
 

@@ -4,7 +4,7 @@ created: '2026-10-13T04:18:28.437+02:00'
 id: 7f0c025c-4469-4f99-a310-861fd3239789
 status: draft
 type: vcr
-updated: '2026-12-22T19:04:51.656+01:00'
+updated: '2026-12-23T13:25:18.477+01:00'
 version: 1.0.0
 ---
 
@@ -78,7 +78,7 @@ A change to one shard reloads that shard only.
 
 ### AC-006 (Test): Watcher staleness stays within the throttle interval plus the reload time on the reference data
 
-With the watcher, the time from an out-of-band change to the start of the reload (event, p99) is at most the configured throttle interval, and the time from the change to the reloaded shard being served (event plus reload, p99) is at most the configured throttle interval plus the reload time of the shard (reload, p99), on the reference data sets s1m and s12m (synthetic, `spike/perf`), at shard width 3, on each of the five reference host runs (`nxt`, `nxt-w8`, `jsys0`, `jsys1`, `dgx2`).
+With the watcher, the time from an out-of-band change to the start of the reload (event, p99) is at most the configured throttle interval, and the time from the change to the reloaded shard being served (event plus reload, p99) is at most the configured throttle interval plus the reload time of the shard (reload, p99), on the reference data sets s1m and s12m (synthetic, `spike/perf` at tag `spike-perf-results`), at shard width 3, on each of the five reference host runs (`nxt`, `nxt-w8`, `jsys0`, `jsys1`, `dgx2`).
 
 #### Test Steps
 

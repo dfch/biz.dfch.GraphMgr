@@ -4,7 +4,7 @@ created: '2026-12-20T22:11:00.195+01:00'
 id: 1b5181b9-4156-49a3-9b55-92d25b6348ff
 status: accepted
 type: dec
-updated: '2026-12-21T09:48:24.209+01:00'
+updated: '2026-12-23T13:25:49.592+01:00'
 version: 1.0.0
 ---
 
@@ -140,6 +140,14 @@ Nothing is carried forward; this DEC supersedes no DEC (FEAT feat-4-spike-cmp, D
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-23 13:25:28.516+01:00 - Spike paths and search design (FEAT feat-22-spec-followup)
+
+The body above is as of acceptance and is not changed (TSK 066a53fa-5f53-4b60-9476-a990cf646b0d, items O1 and W5).
+
+- `spike/perf/README.md` and other `spike/perf` paths cited above resolve only at the tag `spike-perf-results`; `spike/` is no longer on `dev`.
+- AGENTS.md "Project state" was updated in FEAT feat-22-spec-followup; the Python/uv scaffold stays a placeholder until the implementation feature replaces it.
+- Embeddings ("ONNX Runtime or a Python sidecar"): the Python sidecar is rejected (owner decision of 2026-12-23); the search design is tracked in [issue #26](https://github.com/dfch/biz.dfch.GraphMgr/issues/26).
 
 ### 2026-12-21 09:47:00.000+01:00 - Accepted
 

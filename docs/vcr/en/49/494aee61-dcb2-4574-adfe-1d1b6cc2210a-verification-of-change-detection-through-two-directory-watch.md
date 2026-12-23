@@ -4,7 +4,7 @@ created: '2026-12-22T19:08:15.508+01:00'
 id: 494aee61-dcb2-4574-adfe-1d1b6cc2210a
 status: draft
 type: vcr
-updated: '2026-12-22T19:10:08.118+01:00'
+updated: '2026-12-23T13:25:17.151+01:00'
 version: 1.0.0
 ---
 
@@ -28,7 +28,7 @@ While GraphMgr runs, it holds exactly two OS-level watches, one on `nodes/` and 
 
 #### Test Steps
 
-1. Start GraphMgr on the reference data sets s1m and s12m (synthetic, `spike/perf`, `s1m-r3-c3` and `s12m-r3-c3`) in turn, and on an empty data directory.
+1. Start GraphMgr on the reference data sets s1m and s12m (synthetic, `spike/perf` at tag `spike-perf-results`, `s1m-r3-c3` and `s12m-r3-c3`) in turn, and on an empty data directory.
 2. Read the watches of the process (on Linux: the inotify watch entries in `/proc/<pid>/fdinfo`; on Windows and macOS: the watcher list of the core library's diagnostic interface).
 3. Assert that there are exactly two, on `nodes/` and `edges/`, in each case.
 4. Create a subdirectory `nodes/sub/` and write a file into it outside the API; assert that no watch event is delivered for it and that no watch was added.

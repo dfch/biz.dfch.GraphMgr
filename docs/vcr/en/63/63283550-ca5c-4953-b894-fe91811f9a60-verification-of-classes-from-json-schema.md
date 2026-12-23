@@ -4,7 +4,7 @@ created: '2026-12-22T18:48:29.120+01:00'
 id: 63283550-ca5c-4953-b894-fe91811f9a60
 status: draft
 type: vcr
-updated: '2026-12-22T18:48:29.120+01:00'
+updated: '2026-12-23T13:25:18.121+01:00'
 version: 1.0.0
 ---
 
@@ -60,7 +60,7 @@ Source inspection confirms that the classes are generated with Reflection.Emit a
 
 ### AC-005 (Analysis): Memory per entity of the generated classes is compared with the spike objects
 
-The memory per entity of the generated classes is measured at implementation start (M2 `rss` / entities, as in `spike/perf`) on the reference data sets s1m and s12m (synthetic, `spike/perf`) and compared with the 340 to 470 bytes per entity of the perf spike objects (TXT 477c41a8-79fb-4fb5-8334-fbe3e7ea702d, comparison 5.5 and 7.4). A value above 470 bytes per entity is reported to the owner with its effect on the T2 limit (16 GiB at s12m, `spike/perf/README.md` section 14).
+The memory per entity of the generated classes is measured at implementation start (M2 `rss` / entities, as in `spike/perf` at tag `spike-perf-results`) on the reference data sets s1m and s12m (synthetic, `spike/perf`) and compared with the 340 to 470 bytes per entity of the perf spike objects (TXT 477c41a8-79fb-4fb5-8334-fbe3e7ea702d, comparison 5.5 and 7.4). A value above 470 bytes per entity is reported to the owner with its effect on the T2 limit (16 GiB at s12m, `spike/perf/README.md` section 14).
 
 ## More Information
 

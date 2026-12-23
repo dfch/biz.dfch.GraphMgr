@@ -4,7 +4,7 @@ created: '2026-12-20T22:11:05.876+01:00'
 id: 9bfe464d-7e78-42f9-8a59-c8467cfcb92f
 status: accepted
 type: dec
-updated: '2026-12-23T11:03:20.509+01:00'
+updated: '2026-12-23T13:25:49.961+01:00'
 version: 1.0.0
 ---
 
@@ -157,6 +157,10 @@ At s1m the rows cover widths 2 and 3; M7 ran s12m at width 3 only. The worst cas
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-23 13:25:28.516+01:00 - Spike paths (FEAT feat-22-spec-followup)
+
+The body above is as of acceptance and is not changed (TSK 066a53fa-5f53-4b60-9476-a990cf646b0d, item O1): `spike/perf/README.md` and other `spike/perf` paths cited above resolve only at the tag `spike-perf-results`; `spike/` is no longer on `dev`.
 
 ### 2026-12-23 11:03:03.773+01:00 - Current titles of linked documents (FEAT feat-22-spec-followup)
 

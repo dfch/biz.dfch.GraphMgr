@@ -4,7 +4,7 @@ created: '2026-10-13T04:07:10.359+02:00'
 id: c7f59a15-31f8-4f10-adc4-becd73deb675
 status: draft
 type: req
-updated: '2026-12-21T15:52:01.564+01:00'
+updated: '2026-12-23T13:26:34.948+01:00'
 version: 1.0.0
 ---
 
@@ -37,7 +37,7 @@ SRS
 
 ## Source
 
-First design discussion 2026-10-10/11 (first-conversation.md section 3.1); DEC 2c4a32c5-c9a7-4ad7-8740-53288b3ff15b.
+First design discussion 2026-10-10/11 (`docs/history/first-conversation.md` section 3.1); DEC 2c4a32c5-c9a7-4ad7-8740-53288b3ff15b.
 
 ## Related Artifacts
 

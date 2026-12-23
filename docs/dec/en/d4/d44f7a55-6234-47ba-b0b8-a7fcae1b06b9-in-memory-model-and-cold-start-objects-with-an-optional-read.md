@@ -4,7 +4,7 @@ created: '2026-12-20T22:11:01.722+01:00'
 id: d44f7a55-6234-47ba-b0b8-a7fcae1b06b9
 status: accepted
 type: dec
-updated: '2026-12-23T11:03:22.229+01:00'
+updated: '2026-12-23T13:25:47.960+01:00'
 version: 1.0.0
 ---
 
@@ -211,6 +211,14 @@ The following parts of DEC 4a3b078a-852c-4a4e-87b5-816e17dd0a44 were not decided
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-23 13:25:28.516+01:00 - RSK outcome, spike paths and search design (FEAT feat-22-spec-followup)
+
+The body above is as of acceptance and is not changed (TSK 066a53fa-5f53-4b60-9476-a990cf646b0d, items W2 and O1).
+
+- RSK outcome of 2026-12-22 (FEAT feat-4-spike-cmp, Task 135.130): RSK 8401d706-a3dd-4205-9675-f73daec6d144 was split; it now covers only the full rebuild of the object graph and is closed (within the T1 limit on all five host runs). The cold-start cost of re-embedding is RSK 37596920-945b-46e1-a92b-6dad019d6c15 (open).
+- `spike/perf/README.md` and other `spike/perf` paths cited above resolve only at the tag `spike-perf-results`; `spike/` is no longer on `dev`.
+- Embeddings (`## More Information`, open questions): the search design is tracked in [issue #26](https://github.com/dfch/biz.dfch.GraphMgr/issues/26). Owner decisions of 2026-12-23 recorded there: the Python sidecar is rejected; lexical search is the standard search; static embeddings are accepted for similarity search; GPU support and transformer models are deferred.
 
 ### 2026-12-23 11:03:03.773+01:00 - Current titles of linked documents (FEAT feat-22-spec-followup)
 

@@ -2,9 +2,9 @@
 classification: null
 created: '2026-12-23T11:02:23.174+01:00'
 id: feat-22-spec-followup
-status: progress
+status: review
 type: feat
-updated: '2026-12-23T13:15:55.998+01:00'
+updated: '2026-12-23T13:30:28.153+01:00'
 version: 1.0.0
 ---
 
@@ -33,14 +33,14 @@ Item groups of TSK 066a53fa: U1 to U15 (use cases), G1 to G3 (goals), P1 and P2 
 
 ### Acceptance Criteria
 
-- [ ] ACC-001: All 44 items of TSK 066a53fa are ticked with their outcome, and the TSK is `done` (REQ-001).
-- [ ] ACC-002: `specmgr lint` and `validate` pass on every document changed in this feature; no superseded document and nothing in `docs/history/` is changed (REQ-002).
-- [ ] ACC-003: No accepted DEC has a body change outside `## Updates` and `## Related Artifacts` additions recorded in `## Updates` (REQ-003).
-- [ ] ACC-004: No UC, GOL or PRB names an API git commit, a node folder or per-entity file, sqlite-vec or SQLite as the query engine, networkx, the ABI, a recursive watch or poll, per-file isolation or a type-level lock as current design, and none links a superseded DEC or REQ as current (REQ-004, REQ-005).
-- [ ] ACC-005: The QA is handled as decided (REQ-006).
-- [ ] ACC-006: Every `diagrams/uc/*.puml` matches its UC, every kept diagram has a committed render, and AGENTS.md "diagrams/" is accurate (REQ-007).
-- [ ] ACC-007: AGENTS.md and README.md match the accepted DECs (REQ-008); a search for the old titles of L1 to L3 finds them only in superseded documents, the QA, `## Notes` and `## Updates` history, and DEC bodies as of acceptance (REQ-009).
-- [ ] ACC-008: Every owner decision of REQ-010 is in Decisions Made.
+- [x] ACC-001: All 44 items of TSK 066a53fa are ticked with their outcome, and the TSK is `done` (REQ-001). Met on 2026-12-23.
+- [x] ACC-002: `specmgr lint` and `validate` pass on every document changed in this feature; no superseded document and nothing in `docs/history/` is changed (REQ-002). Met on 2026-12-23 (54 documents; the tools validate every write).
+- [x] ACC-003: No accepted DEC has a body change outside `## Updates` and `## Related Artifacts` additions recorded in `## Updates` (REQ-003). Met on 2026-12-23: the six changed accepted DECs differ from `dev` only in `updated` and `## Updates`.
+- [x] ACC-004: No UC, GOL or PRB names an API git commit, a node folder or per-entity file, sqlite-vec or SQLite as the query engine, networkx, the ABI, a recursive watch or poll, per-file isolation or a type-level lock as current design, and none links a superseded DEC or REQ as current (REQ-004, REQ-005). Met on 2026-12-23; remaining hits are the PRB's unchanged problem statement (prior-art survey) and the rewrite notes.
+- [x] ACC-005: The QA is handled as decided (REQ-006). Met on 2026-12-23: marked historical; open questions in issues #26 to #29; three questions without an issue listed.
+- [x] ACC-006: Every `diagrams/uc/*.puml` matches its UC, every kept diagram has a committed render, and AGENTS.md "diagrams/" is accurate (REQ-007). Met on 2026-12-23: generated from the rewritten UCs, rendered with PlantUML 1.2026.10.
+- [x] ACC-007: AGENTS.md and README.md match the accepted DECs (REQ-008); a search for the old titles of L1 to L3 finds them only in superseded documents, the QA, `## Notes` and `## Updates` history, and DEC bodies as of acceptance (REQ-009). Met on 2026-12-23.
+- [x] ACC-008: Every owner decision of REQ-010 is in Decisions Made. Met on 2026-12-23 (Decisions Made of 2026-12-23 13:15).
 
 ### Scope
 
@@ -109,41 +109,41 @@ Conventions, carried over from FEAT feat-4-spike-cmp: accepted DECs keep their b
 
 #### Phase 130: Use Cases
 
-- [ ] Task 130.100: UC 98135519 (Create a Node and Wire Up Edges): U1 to U5.
-- [ ] Task 130.110: UC 0b1ae5ce (Edit Graph Data Outside the API): U6 to U9.
-- [ ] Task 130.120: UC 044b6e3d (Find Similar Nodes by Name and Description): U10, U11.
-- [ ] Task 130.130: UC 7f0637c2 (Query the Graph with a Multi-Hop Traversal): U12, U13.
-- [ ] Task 130.140: UC 247fe425 (Manage the GraphMgr Graph): U14, U15.
+- [x] Task 130.100: UC 98135519 (Create a Node and Wire Up Edges): U1 to U5. Done on 2026-12-23.
+- [x] Task 130.110: UC 0b1ae5ce (Edit Graph Data Outside the API): U6 to U9. Done on 2026-12-23.
+- [x] Task 130.120: UC 044b6e3d (Find Similar Nodes by Name and Description): U10, U11. Done on 2026-12-23.
+- [x] Task 130.130: UC 7f0637c2 (Query the Graph with a Multi-Hop Traversal): U12, U13. Done on 2026-12-23.
+- [x] Task 130.140: UC 247fe425 (Manage the GraphMgr Graph): U14, U15. Done on 2026-12-23.
 
 #### Phase 140: Goals, Problem Statement, QA
 
-- [ ] Task 140.100: GOL 0503a9d2, GOL 86b457d9, GOL a72b270f (G1 to G3).
-- [ ] Task 140.110: PRB e1dd6083 (P1, P2).
-- [ ] Task 140.120: QA 797b22c3 as decided in Task 120.110 (Q1).
+- [x] Task 140.100: GOL 0503a9d2, GOL 86b457d9, GOL a72b270f (G1 to G3). Done on 2026-12-23.
+- [x] Task 140.110: PRB e1dd6083 (P1, P2). Done on 2026-12-23; retitled (term "edge").
+- [x] Task 140.120: QA 797b22c3 as decided in Task 120.110 (Q1). Done on 2026-12-23.
 
 #### Phase 150: Diagrams
 
-- [ ] Task 150.100: Regenerate the UC diagrams of UC 0b1ae5ce, UC 247fe425 and UC 7f0637c2 (D1 to D3).
-- [ ] Task 150.110: Diagrams and renders as decided in Task 120.140 (D4, D5); update AGENTS.md "diagrams/".
+- [x] Task 150.100: Regenerate the UC diagrams of UC 0b1ae5ce, UC 247fe425 and UC 7f0637c2 (D1 to D3). Done on 2026-12-23.
+- [x] Task 150.110: Diagrams and renders as decided in Task 120.140 (D4, D5); update AGENTS.md "diagrams/". Done on 2026-12-23.
 
 #### Phase 160: Remaining Items
 
-- [ ] Task 160.100: `spike/perf` references in twelve VCRs and five DECs name the tag `spike-perf-results` (O1; DECs per REQ-003).
-- [ ] Task 160.110: `first-conversation.md` cited with its path (O2).
-- [ ] Task 160.120: Slugs as decided in Task 120.120 (S1).
-- [ ] Task 160.130: DEC `## Updates` entries as decided in Task 120.130 (W1 to W5).
+- [x] Task 160.100: `spike/perf` references in twelve VCRs and five DECs name the tag `spike-perf-results` (O1; DECs per REQ-003). Done on 2026-12-23.
+- [x] Task 160.110: `first-conversation.md` cited with its path (O2). Done on 2026-12-23 in the current REQs, RSKs and GOLs.
+- [x] Task 160.120: Slugs as decided in Task 120.120 (S1). Nothing to do: the old slugs stay.
+- [x] Task 160.130: DEC `## Updates` entries as decided in Task 120.130 (W1 to W5). Done on 2026-12-23.
 
 #### Phase 170: Close-Out
 
-- [ ] Task 170.100: Lint and validate all changed documents; check ACC-004 and ACC-007 by search.
-- [ ] Task 170.110: TSK 066a53fa `done`; pull request into `dev`.
+- [x] Task 170.100: Lint and validate all changed documents; check ACC-004 and ACC-007 by search. Done on 2026-12-23: `specmgr lint` passes on all 54 changed documents; no superseded document and nothing in `docs/history/` changed; the bodies of the accepted DECs outside `## Updates` are byte-identical to `dev`; the searches of ACC-004 and ACC-007 find only the expected places.
+- [ ] Task 170.110: TSK 066a53fa `done`; pull request into `dev`. TSK `done` on 2026-12-23.
 - [ ] Task 170.120: After the merge: close issue #22; this plan `done`.
 
 ## Progress
 
 ### Current Status
 
-**As of 2026-12-23**: Phases 100 to 120 done; 9 of 44 TSK items done (A1 to A6, L1 to L3); all owner decisions made. Next: the UC rewrite (Phase 130).
+**As of 2026-12-23**: All 44 TSK items done, TSK 066a53fa `done`, all acceptance criteria met. Open: the pull request into `dev` (Task 170.110), then closing issue #22 after the merge (Task 170.120). Follow-up issues: #26 (search design), #27 (query operations), #28 (authentication and network interfaces), #29 (type evolution); QA questions 0.0060, 0.0070 and 5.0060 (enforcement) have no issue yet.
 
 ### Blockers
 
@@ -152,6 +152,14 @@ Conventions, carried over from FEAT feat-4-spike-cmp: accepted DECs keep their b
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-23 13:30:00.000+01:00 - Phases 130 to 170.100 done
+
+- UCs (Phase 130): the five UCs rewritten to the accepted DECs and current REQs; each carries a rewrite note under `### Notes`.
+- GOLs, PRB, QA (Phase 140): GOL 0503a9d2, GOL 86b457d9, GOL a72b270f rewritten in place with `## Notes` and Related Artifacts; PRB e1dd6083 Future State and references, retitled "Generic Typed Node/Edge Graph with Plain-Text Storage under Version Control" (change note under `## More Information`, the PRB format has no `## Notes`); QA 797b22c3 marked historical with a status list of all pending questions. Found while doing so: besides the four questions named in TSK 066a53fa, 0.0060 (who uses GraphMgr), 0.0070 (first-release scope) and the enforcement part of 5.0060 (one process per data directory) are still open; they are listed in the QA, without an issue.
+- Diagrams (Phase 150): `specmgr diagram uc all` for the usecase and package diagrams; sequence diagrams from `get_uc_sequence_skeleton`, every marker attributed; rendered through `plantuml/plantuml:1.2026.10` via stdin/stdout (the title-based output name would make the usecase and sequence renders of a UC collide), PNG with `PLANTUML_LIMIT_SIZE=16384` (the default clips at 4 096 px). Refs diagram labelled historical; demo PNGs deleted; AGENTS.md "diagrams/" rewritten.
+- Remaining items (Phase 160): O1 in twelve VCRs and, by `## Updates` entry, in the five spike DECs; O2 in 14 REQs, 4 RSKs and GOL 1585066f; W2 to W4 `## Updates` entries.
+- Close-out (Task 170.100): lint passes on all 54 changed documents; accepted DEC bodies outside `## Updates` unchanged; TSK 066a53fa `done`.
 
 #### 2026-12-23 11:05:00.000+01:00 - Phase 110 done: README.md, link titles, TSK items ticked
 
@@ -200,6 +208,11 @@ L2 leaves the choice open for DEC bodies (an `## Updates` note, or accept as "as
 ### Related PRs / Commits
 
 - 019680c2a docs(agents): align AGENTS.md with the accepted spike DECs (issue #22, A1-A5, D4)
+- 81775770f docs: FEAT plan feat-22-spec-followup; README.md, current link titles (issue #22, Phase 110)
+- c6df356ba docs(feat): owner decisions: DEC updates OK, search design (issue #26)
+- 90c8b3fdb docs(feat): Phase 120 owner decisions; issues #27-#29 for open QA questions
+- 383fe9ef8 docs: rewrite UCs, GOLs, PRB; mark QA historical (Phases 130-140)
+- 5c1457a31 docs(diagrams): diagrams for all five UCs with renders (D1-D5)
 
 ### More Information
 
