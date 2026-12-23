@@ -4,7 +4,7 @@ created: '2026-12-23T12:34:50.789+01:00'
 id: feat-25-ci-foundation
 status: planning
 type: feat
-updated: '2026-12-23T12:40:29.710+01:00'
+updated: '2026-12-23T13:18:45.804+01:00'
 version: 1.0.0
 ---
 
@@ -172,7 +172,7 @@ Adding a required check before its job exists on the branch blocks every pull re
 #### Phase 100: Preparation
 
 - [x] Task 100.100: Owner answers Q1 to Q8; record them in Decisions Made and update the REQs, ACCs and the branch protection target.
-- [ ] Task 100.110: Fill `tools/versions.env` with the chosen versions (SDK band, uv 0.13.x, Python 3.14.x, just, pre-commit, specmgr 0.40.0, actionlint, zizmor, gitleaks, reuse, container digests) and update the local uv.
+- [x] Task 100.110: Fill `tools/versions.env` with the chosen versions (SDK band, uv 0.13.x, Python 3.14.x, just, pre-commit, specmgr 0.40.0, actionlint, zizmor, gitleaks, reuse, container digests) and update the local uv.
 
 #### Phase 110: Repository Basics
 
@@ -215,7 +215,7 @@ Adding a required check before its job exists on the branch blocks every pull re
 
 ### Current Status
 
-**As of 2026-12-23**: Phase 100: Task 100.100 is done (owner decisions Q1 to Q8 recorded). Next is Task 100.110 (`tools/versions.env`). Issue #25 is open. The worktree `biz.dfch.GraphMgr.tree/feat-25-ci-foundation` is on branch `feat-25-ci-foundation`, which is not pushed yet.
+**As of 2026-12-23**: Phase 100 is done: the owner decisions are recorded and `tools/versions.env` is written. Next is Phase 110 (repository basics). The branch `feat-25-ci-foundation` stays local until the CI workflow exists (Phase 150).
 
 ### Blockers
 
@@ -224,6 +224,18 @@ Adding a required check before its job exists on the branch blocks every pull re
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-23 13:18:37.293+01:00 - `tools/versions.env` written (Task 100.110; Phase 100 done)
+
+Versions read on 2026-12-23:
+
+- .NET SDK 10.0.116: the latest release of the 1xx band, from the 10.0 release metadata of 2026-12-08. The workstation has the same SDK.
+- Python 3.14.11, uv 0.13.17, just 1.60.0, pre-commit 4.7.0, specmgr 0.40.0, reuse 6.3.0, zizmor 1.33.1.
+- Containers: actionlint 1.7.12, gitleaks 8.30.1 and PlantUML 1.2026.10, each with the same digest as dfensgmbh/biz.dfch.SpecVwr. `docker manifest inspect` resolves all three digests.
+
+The local uv was upgraded from 0.12.1 to 0.13.17 with `uv self update 0.13.17`.
+
+uv 0.14.0 (released 2026-12-17) was not taken: it is a new minor release, six days old. 0.13.17 is the last release of the 0.13 line, the line that SpecMgrDemo pins.
 
 #### 2026-12-23 12:39:47.927+01:00 - Owner decisions Q1 to Q8 recorded (Task 100.100)
 
@@ -238,6 +250,11 @@ Baseline: specmgr 0.40.0 lints the 109 tracked specmgr documents of `dev`, exclu
 ### Decisions Made
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-23 13:18:37.293+01:00 - Copyright holder and push timing (owner decisions)
+
+- The copyright line of the SPDX headers and of `REUSE.toml` is `2026 Ronald Rink, d-fens GmbH, https://d-fens.ch`.
+- The branch `feat-25-ci-foundation` is pushed only when the CI workflow exists (Phase 150), so that its first push runs the gates.
 
 #### 2026-12-23 12:39:47.927+01:00 - Q1 to Q8 answered (owner decisions; Task 100.100)
 
