@@ -2,36 +2,46 @@
 
 ## Project state
 
-- Early stage: `src/biz_dfch_graphmgr/` is a hello-world placeholder; the system is **not implemented yet**. The design is specified in `docs/`, but the storage design is under revision (see Spike below).
-- Python >=3.13 (`.python-version`), uv toolchain (`uv_build` backend). No dependencies, no `uv.lock`, no tests, no lint/typecheck config, no CI. Do not assume a test runner or formatter exists.
-- Working branch is `dev` (`origin/HEAD`); `main` also exists. Remote: `github.com/dfch/biz.dfch.GraphMgr`.
+- Design decided, not implemented yet: `src/biz_dfch_graphmgr/` is a hello-world placeholder. The perf spike settled the storage redesign (see "Accepted decisions" below). Issue #22 (TSK `066a53fa`, `docs/tsk/en/06/`) tracks bringing the remaining specs (UCs, GOLs, PRB, QA, diagrams, README.md) in line with the accepted DECs; until that is done, an accepted DEC overrides any UC, GOL, PRB, QA or diagram that contradicts it.
+- Implementation language is C# / .NET 10 (DEC `1b5181b9`). The current Python/uv scaffold (`pyproject.toml`, `.python-version`, `src/biz_dfch_graphmgr/`) is a leftover placeholder; the implementation feature replaces it with a .NET scaffold. No tests, no lint/format config, no CI yet — do not assume a test runner or formatter exists.
+- Working branch is `dev` (`origin/HEAD`); `main` also exists. Changes reach `dev` through PRs from feature branches (`feat-<issue>-<slug>`). Remote: `github.com/dfch/biz.dfch.GraphMgr`.
 
 ## Commands
 
-- Run the entrypoint: `uv run biz-dfch-graphmgr` (console script → `biz_dfch_graphmgr:main`).
-- Add dependencies with `uv add <pkg>`; commit the resulting `uv.lock` (it is not gitignored).
-- `.venv/` is uv-managed (CPython 3.13) and gitignored — never edit it directly.
+- Placeholder only, until the .NET scaffold lands: `uv run biz-dfch-graphmgr` runs the hello-world entrypoint. Do not add Python dependencies or build features on the Python scaffold.
+- specmgr lint: `uvx --from 'biz-dfch-specmgr[mcp]' specmgr lint <files...>` (pass files, not a directory).
 
 ## docs/ — specmgr-managed specs (source of truth)
 
-- Files use the specmgr sharded layout `docs/<type>/<language>/<uuid[:2]>/<type>-<uuid>-<slug>.md` for `<type>` in `{prb,gol,dec,req,rsk,uc,vcr,qa,tsk}` (English sources under `en/`, e.g. `docs/req/en/0a/req-0acf8b18-....md`). TSKs have no type prefix: `docs/tsk/en/<uuid[:2]>/<uuid>-<slug>.md`. Check placement with `uvx --from 'biz-dfch-specmgr[mcp]' specmgr lint <files...>` (pass files, not a directory). Change them via the specmgr MCP tools (`create_*`, `update`, `edit`, `set_status`, ...), not by hand: ids, frontmatter, and `updated` timestamps are tool-managed.
-- `update`/`edit` replace body only (no frontmatter). A document that fails to parse cannot be fixed with the generic `update` tool — use the `repair` skill / doc-repairer agent instead.
-- Accepted decisions: `dec-2c4a32c5` (bespoke system, data-driven JSON Schemas) stays valid. `dec-a6235507` (storage layout), `dec-4a3b078a` (derived state) and `dec-3cccd4cb` (change detection) are under revision and will be superseded by `feat-4-spike-cmp`; do not implement storage, change detection or git handling before then.
+- Types: `{prb,gol,dec,req,rsk,uc,vcr,qa,tsk,txt}`, English sources under `docs/<type>/en/<uuid[:2]>/`. Two file-name forms exist side by side: older files carry a type prefix (`<type>-<uuid>-<slug>.md`, e.g. `docs/rsk/en/63/rsk-6342b261-....md`), newer ones do not (`<uuid>-<slug>.md`; specmgr writes all new documents this way, and all TSKs and TXTs use it). Both are valid; do not rename files just to unify the form. Slugs are not renamed when a title changes, so a slug can be out of date — the H1 is authoritative.
+- Change documents via the specmgr MCP tools (`create_*`, `update`, `edit`, `set_status`, ...), not by hand: ids, frontmatter and `updated` timestamps are tool-managed. `update`/`edit` replace the body only (no frontmatter). A document that fails to parse cannot be fixed with the generic `update` tool — use the `repair` skill / doc-repairer agent instead.
+- `docs/txt/` holds the perf spike reports: the comparison (TXT `477c41a8`) and the RESULTS reports for C#, Python and the shared base.
 - `docs/history/` is a verbatim historical record from the old "RelMgr" working name — do not modify it.
 - `session-first-conversation-ses_ed8c.md` in the repo root is a local-only raw transcript, excluded by `.gitignore` — never commit it.
 - Specs are English only (`en/`); do not create language variants.
 - REQ `## Level` holds the ISO/IEC/IEEE 29148 specification kind, not an RFC 2119 word. All GraphMgr requirements use `SRS`; express obligation in the statement wording ("shall").
 
+## Accepted decisions
+
+- Accepted: `2c4a32c5` (bespoke system, specmgr pattern), `1b5181b9` (C# / .NET 10), `0256d6fe` (storage: sharded JSONL), `d44f7a55` (in-memory model, optional read-only SQLite index, full rebuild on start), `1aa08a7f` (change detection: throttled stat sweep plus watcher, failure isolation per line), `9bfe464d` (git: the user commits at stable states), `39d5bf8d` (type definitions: JSON Schema or C# class per type, never both), `ad34e8d1` (single writer).
+- Superseded — do not implement: `a6235507` (one file per entity), `4a3b078a` (SQLite + sqlite-vec as the query layer, one commit per write), `3cccd4cb` (git-independent manifest with recursive watch and poll).
+- Embeddings / semantic search: design still open (REQ `64d52fab`); no DEC yet.
+
+## Architecture (decided)
+
+- One core library (.NET API) is the single write path. REST API and MCP server are thin, logic-free wrappers over it; they are lower priority and may live in another repository.
+- Storage: one line of UTF-8 JSON per entity in `nodes/<prefix>.jsonl` and `edges/<prefix>.jsonl`, `<prefix>` = first 3 characters of the entity's own id (never sharded by `src`/`dst`), lines sorted by id in ordinal order; a write rewrites only the affected shard. Attachments are URIs into separate storage providers, not files in the data directory.
+- In memory: the graph is held as objects, rebuilt in parallel from the shards on every start (no cache), validated with JsonSchema.Net under a configurable policy (default: validate all before ready). An optional, switchable, read-only SQLite `:memory:` index serves ad-hoc queries; the API queries run on the objects. Write order: validate, rewrite the shard, update the objects, update the SQL row.
+- Writes are serialized by one in-process write lock (including every step of a cascade delete); reads do not take it.
+- Types: each type is defined by a JSON Schema (type file with an envelope; edge types name `allowedSrcTypes`/`allowedDstTypes`) or by a C# class loaded from a configured directory, never both — a duplicate type name stops startup. No Native AOT.
+- Change detection for edits outside the API: two non-recursive watchers on `nodes/` and `edges/`, debounce 100–300 ms, throttled stat sweep, full sweep on watcher overflow/error or bulk change; reload only the changed shard; ignore own writes. A shard with invalid lines (including merge-conflict markers) is read-only for the API until fixed.
+- Git: GraphMgr runs no git commands and makes no commits; the user commits at stable states.
+- Edges are first-class stored entities; referential integrity is enforced at edge write time (a write is rejected if `src`/`dst` does not resolve to an existing node). Deleting a node cascades to its edges (REQ `8e0cf285`); edge endpoints are constrained by the allowed source/target node types (REQ `dbf313a2`).
+
 ## diagrams/
 
-- PlantUML sources: `uc/*.puml` (usecase + sequence per UC), `refs/*.puml`, with committed `.svg`/`.png` renders. Keep renders in sync when a `.puml` changes.
+- PlantUML sources: `uc/*.puml` (usecase + sequence; currently for 3 of the 5 UCs) and `refs/*.puml`. Only `refs/` has committed `.svg`/`.png` renders; the UC diagrams are out of date (issue #22, items D1–D4). When you render a `.puml`, commit the render and keep it in sync.
 
-## Spike
+## Spike (finished)
 
-- The perf spike is complete: the plans in `.specmgr/feat/` (issues #1-#4) evaluated the storage redesign, and `feat-4-spike-cmp` decided it. `spike/` was removed from `dev`; the spike code and the committed results are at the annotated tag `spike-perf-results` (the raw logs outside git are on the orphan branch `archive/spike-perf-raw`). The comparison and the RESULTS reports are TXT documents in `docs/txt/`.
-- `spike/perf/README.md` at tag `spike-perf-results` was the binding contract for `feat-1-spike-cs` and `feat-2-spike-py`. The joint run schedule for `feat-1-spike-cs`, `feat-2-spike-py` and `feat-5-spike-dgx2` was TSK `f4c94fce`.
-
-## Planned architecture (parts not under revision)
-
-- One core library is the single write path (ABI); the REST API and MCP server are thin, logic-free wrappers over it.
-- Edges are first-class stored entities; referential integrity is enforced at edge write time (a write is rejected if `src`/`dst` does not resolve to an existing node).
+- The perf spike (`.specmgr/feat/feat-1` to `feat-5`, all done) is archived at the annotated tag `spike-perf-results` (raw logs on the orphan branch `archive/spike-perf-raw`); `spike/` is not on `dev`. Spec references to `spike/perf/...` resolve only at that tag.
