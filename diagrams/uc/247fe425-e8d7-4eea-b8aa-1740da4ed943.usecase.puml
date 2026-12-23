@@ -1,12 +1,12 @@
 @startuml Manage the GraphMgr Graph
 
-actor "User or developer, through the core library" as actor1
+actor User
 actor Filesystem
-actor "Optional read-only SQL query index" as actor3
-actor "Local embedding model, run in-process" as actor4
+actor "Optional SQL query index" as actor3
+actor "Local embedding model" as actor4
 usecase "Manage the GraphMgr Graph" as uc <<summary>>
 
-actor1 --> uc
+User --> uc
 Filesystem --> uc
 actor3 --> uc
 actor4 --> uc

@@ -1,16 +1,19 @@
-@startuml Find Similar Nodes by Name and Description
+@startuml Find Similar Nodes and Edges by Name and Description
 
-actor "User, through the core library" as p1
-actor "Local embedding model, run in-process by the core library" as p2
+actor User
+actor "Local embedding model" as p2
 participant "GraphMgr's similarity path in the core library: the in-process computation of embeddings by a local model, the stored embeddings of the entities, the nearest-neighbour search, and the query surface" as p3
 
-note left of p1
+note left of User
   GraphMgr has reported ready.
-  The embeddings of the entities in scope are available.
 end note
 
-p1 -> p3: The user submits a similarity query (free text, or an existing entity to compare against), a K value, and an optional type filter.
-p1 -> p3: The user submits a similarity query with free text, K, and an optional type filter.
+User -> p3: The user submits a similarity query (free text, or an existing entity to compare against), a K value, and an optional type filter.
+User -> p3: The user submits a similarity query with free text, K, and an optional type filter.
+alt The embeddings are not yet available
+p3 -> User: GraphMgr reports similarity search as not ready (for example while the embeddings are being built after start), instead of returning an empty or partial result.
+User -> p3: The user retries once the embeddings are available.
+end
 p3 -> p2: GraphMgr embeds the query text with the local model.
 alt The query references an existing entity instead of free text
 p3 -> p3: GraphMgr reuses the entity's stored embedding instead of recomputing one.
@@ -25,12 +28,12 @@ note right
   Return to step 3.
 end note
 end
-p3 -> p1: GraphMgr applies the optional type filter and returns the top-K entities with their similarity scores.
+p3 -> User: GraphMgr applies the optional type filter and returns the top-K entities with their similarity scores.
 
-note left of p1
+note left of User
   The query returns the top-K most similar entities with similarity scores, optionally filtered by entity type.
 end note
-note left of p1
+note left of User
   If the embeddings are not yet available (for example while they are being built after start), the query surface reports similarity search as not ready rather than returning an empty or partial result silently.
 end note
 @enduml

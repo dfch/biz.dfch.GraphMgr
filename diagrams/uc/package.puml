@@ -1,37 +1,33 @@
 @startuml UC Package
 left to right direction
 
-usecase "Find Similar Nodes by Name and Description" as uc1 <<user goal>>
+usecase "Find Similar Nodes and Edges by Name and Description" as uc1 <<user goal>>
 usecase "Edit Graph Data Outside the API" as uc2 <<user goal>>
 usecase "Manage the GraphMgr Graph" as uc3 <<summary>>
 usecase "Query the Graph with a Multi-Hop Traversal" as uc4 <<user goal>>
 usecase "Create a Node and Wire Up Edges" as uc5 <<user goal>>
-actor "User, through the core library" as actor1
-actor "Local embedding model, run in-process by the core library" as actor2
-actor "Developer, with a text editor and optionally git, outside the API." as actor3
+actor User
+actor "Local embedding model" as actor2
+actor Developer
 actor Filesystem
 actor "Optional SQL query index" as actor5
-actor "User or developer, through the core library" as actor6
-actor "Optional read-only SQL query index" as actor7
-actor "Local embedding model, run in-process" as actor8
-actor "User or downstream system, through the core library" as actor9
 
-actor1 --> uc1
+User --> uc1
 actor2 --> uc1
-actor3 --> uc2
+Developer --> uc2
 Filesystem --> uc2
 actor5 --> uc2
-actor6 --> uc3
+User --> uc3
 Filesystem --> uc3
-actor7 --> uc3
-actor8 --> uc3
-actor9 --> uc4
-actor7 --> uc4
-actor1 --> uc5
+actor5 --> uc3
+actor2 --> uc3
+User --> uc4
+actor5 --> uc4
+User --> uc5
 actor5 --> uc5
 uc3 ..> uc5 : <<include>> Create a Node and Wire Up Edges
 uc3 ..> uc2 : <<include>> Edit Graph Data Outside the API
 uc3 ..> uc4 : <<include>> Query the Graph with a Multi-Hop Traversal
-uc3 ..> uc1 : <<include>> Find Similar Nodes by Name and Description
+uc3 ..> uc1 : <<include>> Find Similar Nodes and Edges by Name and Description
 
 @enduml

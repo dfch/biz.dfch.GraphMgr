@@ -1,42 +1,46 @@
 @startuml Manage the GraphMgr Graph
 
-actor "User or developer, through the core library" as p1
+actor User
 actor Filesystem
-actor "Optional read-only SQL query index" as p3
-actor "Local embedding model, run in-process" as p4
+actor "Optional SQL query index" as p3
+actor "Local embedding model" as p4
 participant "GraphMgr as a whole: the write path of the core library, the out-of-band change detection, the in-memory graph with the optional read-only SQL query index, and the similarity search." as p5
 
-note left of p1
+note left of User
   GraphMgr is running and has reported ready: the in-memory graph has been rebuilt from the shard files, and change detection is active.
   A type definition (JSON Schema or C# class) exists for each node and edge type in use.
 end note
 
-p1 -> p5: A user or developer wants to add to, change, or ask a question of the graph, through any of the supported access paths.
-p1 -> p5: The user or developer creates a node and wires up its edges through the API (UC 98135519-b97e-4df0-8386-45ee5a2fb66d).
+User -> p5: A user or developer wants to add to, change, or ask a question of the graph, through any of the supported access paths.
+User -> p5: The user or developer creates a node and wires up its edges through the API (UC 98135519-b97e-4df0-8386-45ee5a2fb66d).
 alt The write is rejected
-p5 -> p1: GraphMgr returns a structured rejection (validation failure, missing endpoint node, endpoint type not allowed, or read-only shard) without changing any shard file.
-p1 -> p5: The user or developer corrects the input (or fixes the read-only shard) and retries the applicable subordinate use case.
+p5 -> User: GraphMgr returns a structured rejection (validation failure, missing endpoint node, endpoint type not allowed, or read-only shard) without changing any shard file.
+User -> p5: The user or developer corrects the input (or fixes the read-only shard) and retries the applicable subordinate use case.
 end
-p1 -> Filesystem: The developer may instead, or additionally, edit shard files directly on disk or bring changes in through git, outside the API (UC 0b1ae5ce-bc8e-4e11-beb8-3b75455dfec8).
+User -> Filesystem: The developer may instead, or additionally, edit shard files directly on disk or bring changes in through git, outside the API (UC 0b1ae5ce-bc8e-4e11-beb8-3b75455dfec8).
 alt An out-of-band edit leaves invalid lines
-p5 -> p1: GraphMgr excludes and reports each invalid line (including merge-conflict markers and edges to missing nodes) and makes its shard read-only for API writes.
-p1 -> Filesystem: The developer fixes the shard; change detection reloads it, and the shard is writable again.
+p5 -> User: GraphMgr excludes and reports each invalid line (including merge-conflict markers and edges to missing nodes) and makes its shard read-only for API writes.
+User -> Filesystem: The developer fixes the shard; change detection reloads it, and the shard is writable again.
 end
 p5 -> p3: GraphMgr's change detection reloads every externally changed shard into the in-memory graph and the optional SQL index, so both write paths converge to the same validated state.
-p1 -> p5: The user queries the graph with a multi-hop traversal to answer reachability and dependency-closure questions (UC 7f0637c2-9989-4d06-b1de-7c8a402aa17b).
-alt The SQL index or the embeddings are not yet available
-p5 -> p1: GraphMgr reports that part as not ready, instead of returning an empty, partial, or stale result; traversals on the in-memory graph are available as soon as GraphMgr has reported ready.
-p1 -> p5: The user retries once the index fill or the embedding build after ready has completed.
+User -> p5: The user queries the graph with a multi-hop traversal to answer reachability and dependency-closure questions (UC 7f0637c2-9989-4d06-b1de-7c8a402aa17b).
+alt The user needs an ad-hoc SQL query and the SQL query index is disabled or not yet filled
+p5 -> User: GraphMgr reports the SQL query index as not enabled, or as not ready while it is being filled after start, instead of returning an empty result; traversals on the in-memory graph are available as soon as GraphMgr has reported ready.
+User -> p5: The user retries after the fill, or uses a traversal (UC 7f0637c2-9989-4d06-b1de-7c8a402aa17b).
 end
-p1 -> p5: The user finds nodes or edges similar to a query by name and description, when exact identifiers are not known (UC 044b6e3d-fed2-4eaf-98c2-949ba2e6a0f7).
-p1 -> Filesystem: The user commits the data directory at a stable state, if it is under version control.
-p1 -> p5: The user repeats any of steps 1, 2, 4, 5 or 6 as the graph and its usage evolve.
+User -> p5: The user finds nodes or edges similar to a query by name and description, when exact identifiers are not known (UC 044b6e3d-fed2-4eaf-98c2-949ba2e6a0f7).
+alt The embeddings are not yet available
+p5 -> User: GraphMgr reports similarity search as not ready, instead of returning an empty or partial result.
+User -> p5: The user retries once the embeddings are available (UC 044b6e3d-fed2-4eaf-98c2-949ba2e6a0f7).
+end
+User -> Filesystem: The user commits the data directory at a stable state, if it is under version control.
+User -> p5: The user repeats any of steps 1, 2, 4, 5 or 6 as the graph and its usage evolve.
 
-note left of p1
+note left of User
   The graph's nodes and edges exist as lines in the shard files of the data directory and are reflected in the in-memory graph (and in the optional SQL query index); the user commits the data directory at stable states, if it is under version control.
   The graph can be queried by multi-hop traversal and by name and description similarity, and returns current, consistent results.
 end note
-note left of p1
+note left of User
   A write is rejected (validation failure, missing endpoint node, endpoint type not allowed, read-only shard) without changing any shard file or the in-memory graph.
   An invalid line from an out-of-band edit is excluded and reported, and only its shard becomes read-only for API writes; the rest of the graph stays available.
   A query reports the system, the SQL index or similarity search as not ready, rather than returning partial results silently, while it is being built.

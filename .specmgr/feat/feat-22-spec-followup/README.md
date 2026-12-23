@@ -4,7 +4,7 @@ created: '2026-12-23T11:02:23.174+01:00'
 id: feat-22-spec-followup
 status: review
 type: feat
-updated: '2026-12-23T20:28:59.207+01:00'
+updated: '2026-12-23T20:51:17.591+01:00'
 version: 1.0.0
 ---
 
@@ -37,7 +37,7 @@ Item groups of TSK 066a53fa: U1 to U15 (use cases), G1 to G3 (goals), P1 and P2 
 - [x] ACC-002: `specmgr lint` and `validate` pass on every document changed in this feature; no superseded document and nothing in `docs/history/` is changed (REQ-002). Met on 2026-12-23 (54 documents; the tools validate every write).
 - [x] ACC-003: No accepted DEC has a body change outside `## Updates` and `## Related Artifacts` additions recorded in `## Updates` (REQ-003). Met on 2026-12-23: the six changed accepted DECs differ from `dev` only in `updated` and `## Updates`.
 - [x] ACC-004: No UC, GOL or PRB names an API git commit, a node folder or per-entity file, sqlite-vec or SQLite as the query engine, networkx, the ABI, a recursive watch or poll, per-file isolation or a type-level lock as current design, and none links a superseded DEC or REQ as current (REQ-004, REQ-005). Met on 2026-12-23; remaining hits are the PRB's unchanged problem statement (prior-art survey) and the rewrite notes.
-- [x] ACC-005: The QA is handled as decided (REQ-006). Met on 2026-12-23: marked historical; open questions in issues #26 to #29; three questions without an issue listed.
+- [x] ACC-005: The QA is handled as decided (REQ-006). Met on 2026-12-23: marked historical; open questions in issues #26 to #29; three questions without an issue listed. Addendum (Decisions Made of 2026-12-23 20:28): 0.0060 and 0.0070 answered by the owner and recorded in the QA; 5.0060 (enforcement) is issue #31.
 - [x] ACC-006: Every `diagrams/uc/*.puml` matches its UC, every kept diagram has a committed render, and AGENTS.md "diagrams/" is accurate (REQ-007). Met on 2026-12-23: generated from the rewritten UCs, rendered with PlantUML 1.2026.10.
 - [x] ACC-007: AGENTS.md and README.md match the accepted DECs (REQ-008); a search for the old titles of L1 to L3 finds them only in superseded documents, the QA, `## Notes` and `## Updates` history, and DEC bodies as of acceptance (REQ-009). Met on 2026-12-23.
 - [x] ACC-008: Every owner decision of REQ-010 is in Decisions Made. Met on 2026-12-23 (Decisions Made of 2026-12-23 13:15).
@@ -133,6 +133,19 @@ Conventions, carried over from FEAT feat-4-spike-cmp: accepted DECs keep their b
 - [x] Task 160.120: Slugs as decided in Task 120.120 (S1). Nothing to do: the old slugs stay.
 - [x] Task 160.130: DEC `## Updates` entries as decided in Task 120.130 (W1 to W5). Done on 2026-12-23.
 
+#### Phase 165: Review Findings
+
+- [x] Task 165.100: AGENTS.md: "Project state" restated as done (E1); the single-writer enforcement across processes open in issue #31 (G3); the embeddings line points to issue #26 and the owner decisions (I1). Done on 2026-12-23.
+- [x] Task 165.110: TSK 066a53fa: Q1 outcome updated to the answers of 2026-12-23 20:28 and issue #31 (E2); Recent Updates entry for the 20:28 changes and issue #31 (G1). Done on 2026-12-23.
+- [x] Task 165.120: This plan: ACC-005 addendum (E3); Related PRs / Commits completed and an `### Updates` entry for the 20:28 changes and this phase (G2). Done on 2026-12-23.
+- [x] Task 165.130: UC actor names harmonised to User, Developer, Optional SQL query index, Local embedding model and Filesystem (D1). Done on 2026-12-23: the package diagram now shows these five actors (was nine). The actor text is in the form `Name (details)`, because the diagram generator cuts the label at the first "(".
+- [x] Task 165.140: UC 98135519: open single-writer enforcement as an assumption with issue #31 (G3); attachments by URI in step 1 (G5); Extension 2a split into fix and retry, Extension 2b returns to a numbered step (D3). Done on 2026-12-23.
+- [x] Task 165.150: UC 7f0637c2: Extension 4a with GraphMgr between the user and the SQL index, new extension for a disabled or not yet filled index (D2, G4); Extension 2a cites the owner decision U13 for shard reloads (D5). Done on 2026-12-23: new Extension 4b; the harder-algorithm extension is now 4c; step 4 drawn as a local action of the user.
+- [x] Task 165.160: UC 0b1ae5ce: Extension 5a worded to REQ d20e1a61; the cross-shard re-validation of edges after a node change raised as an open issue (D4). Done on 2026-12-23 (open issue in the UC, no GitHub issue; owner to decide).
+- [x] Task 165.170: UC 044b6e3d: precondition on available embeddings replaced by an extension (D6); open issue and title aligned with REQ 64d52fab ("nodes and edges"), link lines follow (D7). Done on 2026-12-23: retitled "Find Similar Nodes and Edges by Name and Description"; UC 247fe425 follows.
+- [x] Task 165.180: UC 247fe425: extensions split into 4a (ad-hoc SQL index not available) and 5a (embeddings not available) (D9); open issue for issue #31 (G3). Done on 2026-12-23.
+- [x] Task 165.190: Regenerate and re-render all UC diagrams; lint all changed documents. Done on 2026-12-23: all UC diagrams regenerated and rendered (PlantUML 1.2026.10, 0 failures); lint passes.
+
 #### Phase 170: Close-Out
 
 - [x] Task 170.100: Lint and validate all changed documents; check ACC-004 and ACC-007 by search. Done on 2026-12-23: `specmgr lint` passes on all 54 changed documents; no superseded document and nothing in `docs/history/` changed; the bodies of the accepted DECs outside `## Updates` are byte-identical to `dev`; the searches of ACC-004 and ACC-007 find only the expected places.
@@ -143,7 +156,7 @@ Conventions, carried over from FEAT feat-4-spike-cmp: accepted DECs keep their b
 
 ### Current Status
 
-**As of 2026-12-23**: All 44 TSK items done, TSK 066a53fa `done`, all acceptance criteria met. Open: the pull request into `dev` (Task 170.110), then closing issue #22 after the merge (Task 170.120). Follow-up issues: #26 (search design), #27 (query operations), #28 (authentication and network interfaces), #29 (type evolution), #31 (single-writer enforcement); QA questions 0.0060 and 0.0070 answered by the owner (Decisions Made of 2026-12-23 20:28).
+**As of 2026-12-23**: All 44 TSK items done, TSK 066a53fa `done`, all acceptance criteria met; review findings fixed in Phase 165. Open: the pull request into `dev` (Task 170.110), then closing issue #22 after the merge (Task 170.120). Follow-up issues: #26 (search design), #27 (query operations), #28 (authentication and network interfaces), #29 (type evolution), #31 (single-writer enforcement); QA questions 0.0060 and 0.0070 answered by the owner (Decisions Made of 2026-12-23 20:28).
 
 ### Blockers
 
@@ -152,6 +165,14 @@ Conventions, carried over from FEAT feat-4-spike-cmp: accepted DECs keep their b
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-23 20:52:00.000+01:00 - Phase 165: review findings fixed
+
+The `/review-feature` run of 2026-12-23 over a6d1d73b0..8c2c7c3d1 found 3 errors, 5 gaps, 9 discrepancies, 2 code smells and 6 improvements; it confirmed lint, the unchanged superseded and history documents, the `## Updates`-only changes of the accepted DECs, current link titles, valid references and complete renders. Fixed as recommended (owner instruction): E1 to E3, G1 to G5, D1 to D7, D9 and I1 (Tasks 165.100 to 165.190). D4 is worded to REQ d20e1a61, and the cross-shard re-validation of edges is an open issue in UC 0b1ae5ce for the owner. Not done (owner's choice, not requested): D8 (the 11:03 `## Updates` entry of DEC 2c4a32c5 was extended at 13:20 instead of getting a new entry), S1 and S2 (long participant labels from the Scope paragraphs), I2 to I6.
+
+#### 2026-12-23 20:28:32.305+01:00 - Owner answers to the remaining QA questions; issue #31
+
+QA 797b22c3 records the answers to 0.0060 and 0.0070; [issue #31](https://github.com/dfch/biz.dfch.GraphMgr/issues/31) carries 5.0060 (single-writer enforcement); TSK 066a53fa item O1 records that the dataset generator goes into the library repository (Decisions Made of 2026-12-23 20:28).
 
 #### 2026-12-23 13:30:00.000+01:00 - Phases 130 to 170.100 done
 
@@ -221,6 +242,10 @@ L2 leaves the choice open for DEC bodies (an `## Updates` note, or accept as "as
 - 90c8b3fdb docs(feat): Phase 120 owner decisions; issues #27-#29 for open QA questions
 - 383fe9ef8 docs: rewrite UCs, GOLs, PRB; mark QA historical (Phases 130-140)
 - 5c1457a31 docs(diagrams): diagrams for all five UCs with renders (D1-D5)
+- 0b0720465 docs: O1, O2, W2-W5; TSK 066a53fa done; feat-22 close-out (Phases 160-170)
+- ba5dfaf2e docs(feat): PR #30 opened (Task 170.110)
+- 8c2c7c3d1 docs: owner answers to QA 0.0060 and 0.0070, issue #31 for 5.0060, dataset generator in the library repo
+- [PR #30](https://github.com/dfch/biz.dfch.GraphMgr/pull/30): feat-22-spec-followup into `dev`
 
 ### More Information
 

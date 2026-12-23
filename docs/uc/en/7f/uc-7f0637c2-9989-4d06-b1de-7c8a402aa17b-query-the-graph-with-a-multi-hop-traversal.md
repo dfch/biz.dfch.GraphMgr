@@ -4,7 +4,7 @@ created: '2026-10-13T04:23:48.253+02:00'
 id: 7f0637c2-9989-4d06-b1de-7c8a402aa17b
 status: draft
 type: uc
-updated: '2026-12-23T13:17:51.825+01:00'
+updated: '2026-12-23T20:48:30.206+01:00'
 version: 1.0.0
 ---
 
@@ -38,11 +38,11 @@ User Goal
 
 ### Primary Actor
 
-User or downstream system, through the core library (.NET API), the REST API or the MCP server.
+User (or a downstream system; through the core library, which is the .NET API, or through the REST API or the MCP server).
 
 ### Secondary Actors
 
-- Optional read-only SQL query index (ad-hoc queries only)
+- Optional SQL query index (read-only; ad-hoc queries only)
 
 ### Trigger
 
@@ -67,15 +67,21 @@ Traversal results come from the in-memory graph, not from a re-scan of the shard
 
 ### Extension 2a. A write or a shard reload happens while the query runs
 
-1. The query takes no lock and sees the graph as it was either before or after each complete write or shard reload, never a partial one (DEC ad34e8d1-ba76-4176-affc-31f843d94961).
+1. The query takes no lock and sees the graph as it was either before or after each complete write or shard reload, never a partial one (for writes DEC ad34e8d1-ba76-4176-affc-31f843d94961 and REQ 6d237d5a-0bab-4bce-b331-51d4a2c008c2; for shard reloads the owner decision of 2026-12-23, FEAT feat-22-spec-followup Task 120.150).
 2. A subsequent query reflects the change; an out-of-band change is visible at the latest within the throttle interval plus the time to reload the shard (REQ 0acf8b18-5a02-4a84-a210-c5f634f91fc7).
 
 ### Extension 4a. The user needs an ad-hoc query that the traversal API does not offer
 
-1. IF the optional SQL query index is enabled and filled, the user runs a read-only SQL query over its `nodes` and `edges` tables.
-2. GraphMgr rejects any statement that would modify data and stops queries that exceed the run-time limit.
+1. The user submits a read-only SQL query over the `nodes` and `edges` tables to GraphMgr.
+2. GraphMgr runs the query on the optional SQL query index; it rejects any statement that would modify data and stops a query that exceeds the run-time limit.
+3. GraphMgr returns the result rows to the user.
 
-### Extension 4b. The result set is needed for a harder graph algorithm
+### Extension 4b. The SQL query index is disabled or not yet filled
+
+1. GraphMgr reports the SQL query index as not enabled, or as not ready while it is being filled after start, instead of returning an empty result.
+2. The user retries after the fill, or uses the traversal of the main scenario.
+
+### Extension 4c. The result set is needed for a harder graph algorithm
 
 1. GraphMgr runs the algorithm (for example weighted shortest path or centrality) on the in-memory graph, or on a subgraph of it, with a .NET graph library or its own code (choice open).
 2. Return the algorithm result to the user.
@@ -97,6 +103,7 @@ Traversal results come from the in-memory graph, not from a re-scan of the shard
 - DEC ad34e8d1-ba76-4176-affc-31f843d94961: Write Concurrency: Single Writer
 - DEC 1b5181b9-4156-49a3-9b55-92d25b6348ff: Implementation Language: C# / .NET 10
 - Rewritten on 2026-12-23 (FEAT feat-22-spec-followup, TSK 066a53fa-5f53-4b60-9476-a990cf646b0d items U12 and U13): traversal on the in-memory graph instead of recursive CTEs over the SQLite index; SQL only as the optional ad-hoc path; networkx replaced by a .NET graph library or own code (open); the read-consistency open issue stated as decided (owner decision of 2026-12-23; DEC ad34e8d1, REQ 0acf8b18); "data directory" instead of "git working tree"; the SQL column note moved to the optional index; links to the superseded REQ 4d76e656 and DEC 4a3b078a replaced.
+- Revised on 2026-12-23 after the feature review (FEAT feat-22-spec-followup, Phase 165): actor names harmonised; Extension 4a runs the SQL query through GraphMgr; new Extension 4b for a disabled or not yet filled SQL index (REQ 74be7451); the harder-algorithm extension is now 4c; Extension 2a cites the owner decision for shard reloads.
 
 ### Assumptions
 

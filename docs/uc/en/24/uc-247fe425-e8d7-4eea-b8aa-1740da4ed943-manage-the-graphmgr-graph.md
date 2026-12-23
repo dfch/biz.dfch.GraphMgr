@@ -4,7 +4,7 @@ created: '2026-10-13T05:01:12.748+02:00'
 id: 247fe425-e8d7-4eea-b8aa-1740da4ed943
 status: draft
 type: uc
-updated: '2026-12-23T13:18:17.980+01:00'
+updated: '2026-12-23T20:49:06.989+01:00'
 version: 1.0.0
 ---
 
@@ -42,13 +42,13 @@ Summary
 
 ### Primary Actor
 
-User or developer, through the core library (.NET API), the REST API, the MCP server, a text editor, or git.
+User (or developer; through the core library, which is the .NET API, the REST API, the MCP server, a text editor, or git).
 
 ### Secondary Actors
 
 - Filesystem (watch events and stat sweep, for out-of-band change detection)
-- Optional read-only SQL query index (ad-hoc queries)
-- Local embedding model, run in-process (similarity search)
+- Optional SQL query index (read-only; ad-hoc queries)
+- Local embedding model (run in-process; similarity search)
 
 ### Trigger
 
@@ -67,7 +67,7 @@ Top
 - Subordinate: Create a Node and Wire Up Edges (UC 98135519-b97e-4df0-8386-45ee5a2fb66d)
 - Subordinate: Edit Graph Data Outside the API (UC 0b1ae5ce-bc8e-4e11-beb8-3b75455dfec8)
 - Subordinate: Query the Graph with a Multi-Hop Traversal (UC 7f0637c2-9989-4d06-b1de-7c8a402aa17b)
-- Subordinate: Find Similar Nodes by Name and Description (UC 044b6e3d-fed2-4eaf-98c2-949ba2e6a0f7)
+- Subordinate: Find Similar Nodes and Edges by Name and Description (UC 044b6e3d-fed2-4eaf-98c2-949ba2e6a0f7)
 
 ## Main Success Scenario
 
@@ -93,15 +93,21 @@ Each subordinate use case carries its own extensions and failure handling; see t
 1. GraphMgr excludes and reports each invalid line (including merge-conflict markers and edges to missing nodes) and makes its shard read-only for API writes.
 2. The developer fixes the shard; change detection reloads it, and the shard is writable again.
 
-### Extension 4a. The SQL index or the embeddings are not yet available
+### Extension 4a. The user needs an ad-hoc SQL query and the SQL query index is disabled or not yet filled
 
-1. GraphMgr reports that part as not ready, instead of returning an empty, partial, or stale result; traversals on the in-memory graph are available as soon as GraphMgr has reported ready.
-2. The user retries once the index fill or the embedding build after ready has completed.
+1. GraphMgr reports the SQL query index as not enabled, or as not ready while it is being filled after start, instead of returning an empty result; traversals on the in-memory graph are available as soon as GraphMgr has reported ready.
+2. The user retries after the fill, or uses a traversal (UC 7f0637c2-9989-4d06-b1de-7c8a402aa17b).
+
+### Extension 5a. The embeddings are not yet available
+
+1. GraphMgr reports similarity search as not ready, instead of returning an empty or partial result.
+2. The user retries once the embeddings are available (UC 044b6e3d-fed2-4eaf-98c2-949ba2e6a0f7).
 
 ## Open Issues
 
 - The search design (model, which entities are embedded, where the embeddings are kept, rebuild or cache) is open in issue #26 (see UC 044b6e3d-fed2-4eaf-98c2-949ba2e6a0f7).
 - The query operations offered over REST and MCP are open in issue #27; authentication and network interfaces in issue #28; type evolution and the meaning of `schema_version` in issue #29.
+- How a second GraphMgr process on the same data directory is prevented, on the same system or on another one, is open in issue #31.
 
 ## Related Information
 
@@ -120,6 +126,7 @@ Each subordinate use case carries its own extensions and failure handling; see t
 - DEC 1aa08a7f-1dce-4b15-a1ba-ca2367ad2da5: Change Detection: Throttled Stat Sweep plus Filesystem Watcher, Failure Isolation per Line
 - DEC 39d5bf8d-8be2-4cd9-8f9b-4c463225b28d: Type Definitions: JSON Schema or C# Class per Type, Never Both
 - Rewritten on 2026-12-23 (FEAT feat-22-spec-followup, TSK 066a53fa-5f53-4b60-9476-a990cf646b0d items U14 and U15), aligned with the rewritten subordinate UCs: GraphMgr makes no git commits (the user commits at stable states); the in-memory graph with the optional SQL index instead of the SQLite and sqlite-vec layers; ready after the in-memory rebuild, the SQL index and the embeddings after ready; watches and a throttled sweep instead of a periodic poll; per-line instead of per-file isolation; type definitions by JSON Schema or C# class; the core library instead of the ABI; the decided open issues (dangling edges, read consistency, serialization format, index-file naming) dropped.
+- Revised on 2026-12-23 after the feature review (FEAT feat-22-spec-followup, Phase 165): actor names harmonised; the former Extension 4a split into 4a (ad-hoc SQL index not available) and 5a (embeddings not available), matching the subordinate UCs; open issue for issue #31; current title of UC 044b6e3d.
 
 ### Assumptions
 

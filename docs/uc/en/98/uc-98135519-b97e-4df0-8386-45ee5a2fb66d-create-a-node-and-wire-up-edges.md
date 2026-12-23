@@ -4,7 +4,7 @@ created: '2026-10-13T04:28:22.762+02:00'
 id: 98135519-b97e-4df0-8386-45ee5a2fb66d
 status: draft
 type: uc
-updated: '2026-12-23T13:16:46.243+01:00'
+updated: '2026-12-23T20:48:17.139+01:00'
 version: 1.0.0
 ---
 
@@ -41,7 +41,7 @@ User Goal
 
 ### Primary Actor
 
-User, through the core library (.NET API), the REST API or the MCP server.
+User (through the core library, which is the .NET API, or through the REST API or the MCP server).
 
 ### Secondary Actors
 
@@ -61,7 +61,7 @@ Top
 
 ## Main Success Scenario
 
-1. The user requests node creation with a type, a name, an optional description and type-specific attribute values.
+1. The user requests node creation with a type, a name, an optional description, type-specific attribute values and, optionally, a list of attachment URIs (`attachments`; the attachment content stays with the storage provider of the URI scheme and is not stored in the shard file).
 2. GraphMgr takes the single writer lock, validates the node against its type definition (JSON Schema, or C# class including its validation rules and hooks), allocates a UUID, sets `created`, `updated` and `schema_version`, rewrites the node's shard file, updates the in-memory graph and, if enabled, the SQL index row, and releases the lock.
 3. The user requests edges from the new node to existing nodes.
 4. For each edge, GraphMgr takes the writer lock, validates that `src` and `dst` resolve to existing nodes and that their types are allowed by the edge type, validates the edge's attributes, allocates a UUID, rewrites the edge's shard file, updates the in-memory graph and the optional SQL index row, and releases the lock.
@@ -73,12 +73,13 @@ Top
 
 1. GraphMgr rejects the write with a structured error naming the read-only shard and its invalid lines.
 2. No shard file is changed.
-3. The user (or an operator) fixes the shard outside the API; after change detection has reloaded the shard without invalid lines, the user retries.
+3. The user (or an operator) fixes the shard outside the API (UC 0b1ae5ce-bc8e-4e11-beb8-3b75455dfec8), and change detection reloads it without invalid lines.
+4. Return to step 1.
 
 ### Extension 2b. The shard was changed outside the API since GraphMgr last read it
 
-1. GraphMgr reloads that shard before it applies the write, so that the external change is not lost.
-2. Return to the step that requested the write.
+1. GraphMgr reloads that shard before it applies the write (the same applies to the edge writes of step 4), so that the external change is not lost.
+2. Return to step 2.
 
 ### Extension 4a. A proposed edge references a node that does not exist
 
@@ -124,9 +125,10 @@ Top
 - DEC 39d5bf8d-8be2-4cd9-8f9b-4c463225b28d: Type Definitions: JSON Schema or C# Class per Type, Never Both
 - DEC d44f7a55-6234-47ba-b0b8-a7fcae1b06b9: In-Memory Model and Cold Start: Objects with an Optional Read-Only SQLite Index, Full Rebuild on Every Start
 - Rewritten on 2026-12-23 (FEAT feat-22-spec-followup, TSK 066a53fa-5f53-4b60-9476-a990cf646b0d items U1 to U5): git commit steps and git as secondary actor removed; sharded JSONL instead of node folders and edge files; write path through the core library, updating the in-memory graph and the optional SQL index, instead of change detection picking up the own write; type definition by JSON Schema or C# class; single writer lock instead of a type-level lock; links to the superseded REQ 427c23c8, REQ d851888c and DEC a6235507 replaced; both open issues closed as decided.
+- Revised on 2026-12-23 after the feature review (FEAT feat-22-spec-followup, Phase 165): primary actor named "User"; attachment URIs in step 1 (REQ 48bb3b36-18a3-44b9-808d-057d9da561e6); Extension 2a ends with a return instead of a combined fix-and-retry step; Extension 2b returns to step 2; the open single-writer enforcement (issue #31) in the Assumptions.
 
 ### Assumptions
 
 - Each write goes through the core library; the REST API and the MCP server add no logic of their own.
-- All API writes are serialized by one in-process writer lock; reads do not wait for it and see the state before or after each complete write.
+- All API writes are serialized by one in-process writer lock; reads do not wait for it and see the state before or after each complete write. Only one GraphMgr process writes to a data directory; how a second process on the same system or on another system is prevented is open in issue #31.
 - GraphMgr makes no git commits; the user commits the data directory at stable states, if it is under version control at all.

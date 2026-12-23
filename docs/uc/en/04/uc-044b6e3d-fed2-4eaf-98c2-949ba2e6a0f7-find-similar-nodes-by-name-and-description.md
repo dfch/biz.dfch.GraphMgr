@@ -4,11 +4,11 @@ created: '2026-10-13T04:24:19.548+02:00'
 id: 044b6e3d-fed2-4eaf-98c2-949ba2e6a0f7
 status: draft
 type: uc
-updated: '2026-12-23T13:17:32.889+01:00'
+updated: '2026-12-23T20:48:54.533+01:00'
 version: 1.0.0
 ---
 
-# Find Similar Nodes by Name and Description
+# Find Similar Nodes and Edges by Name and Description
 
 ## Characteristic Information
 
@@ -27,7 +27,6 @@ User Goal
 ### Preconditions
 
 - GraphMgr has reported ready.
-- The embeddings of the entities in scope are available.
 
 ### Success End Condition
 
@@ -39,11 +38,11 @@ User Goal
 
 ### Primary Actor
 
-User, through the core library (.NET API), the REST API or the MCP server.
+User (through the core library, which is the .NET API, or through the REST API or the MCP server).
 
 ### Secondary Actors
 
-- Local embedding model, run in-process by the core library (no external API calls, no separate helper process)
+- Local embedding model (run in-process by the core library; no external API calls, no separate helper process)
 
 ### Trigger
 
@@ -62,6 +61,11 @@ Occasional; supporting discovery rather than the primary read workload.
 
 ## Extensions
 
+### Extension 1a. The embeddings are not yet available
+
+1. GraphMgr reports similarity search as not ready (for example while the embeddings are being built after start), instead of returning an empty or partial result.
+2. The user retries once the embeddings are available.
+
 ### Extension 2a. The query references an existing entity instead of free text
 
 1. GraphMgr reuses the entity's stored embedding instead of recomputing one.
@@ -74,7 +78,7 @@ Occasional; supporting discovery rather than the primary read workload.
 
 ## Open Issues
 
-- The search design is open in issue #26 (owner decisions of 2026-12-23 recorded there: lexical search over name and description as the standard search; static embeddings for similarity search; no Python helper process; GPU support and transformer models deferred). Still to decide in a DEC: the model, which entities are embedded (nodes only, or edges with a description too), where the embeddings are kept, rebuilt at start or cached, and exact versus approximate nearest-neighbour search.
+- The search design is open in issue #26 (owner decisions of 2026-12-23 recorded there: lexical search over name and description as the standard search; static embeddings for similarity search; no Python helper process; GPU support and transformer models deferred). Still to decide in a DEC: the model, whether REQ 64d52fab is narrowed to nodes only or to edges that have a description (it currently names nodes and edges, as this UC does), where the embeddings are kept, rebuilt at start or cached, and exact versus approximate nearest-neighbour search.
 
 ## Related Information
 
@@ -87,6 +91,7 @@ Occasional; supporting discovery rather than the primary read workload.
 - DEC d44f7a55-6234-47ba-b0b8-a7fcae1b06b9: In-Memory Model and Cold Start: Objects with an Optional Read-Only SQLite Index, Full Rebuild on Every Start
 - DEC 1b5181b9-4156-49a3-9b55-92d25b6348ff: Implementation Language: C# / .NET 10
 - Rewritten on 2026-12-23 (FEAT feat-22-spec-followup, TSK 066a53fa-5f53-4b60-9476-a990cf646b0d items U10 and U11): storage-neutral wording instead of sqlite-vec in the shared SQLite database (the SQL index is optional, DEC d44f7a55); embeddings no longer part of the startup rebuild (REQ 06f32855); the embedding computation in-process in the core library; the open issues replaced by the pointer to issue #26; the link to the superseded DEC 4a3b078a replaced by DEC d44f7a55 and DEC 1b5181b9; RSK 8401d706 dropped (it covers only the rebuild of the object graph and is closed; owner decision of 2026-12-23).
+- Revised on 2026-12-23 after the feature review (FEAT feat-22-spec-followup, Phase 165): title changed from "Find Similar Nodes by Name and Description" to match the goal and REQ 64d52fab (nodes and edges); actor names harmonised; the precondition "embeddings available" replaced by Extension 1a, so that the Failed End Condition is reachable; the open issue on which entities are embedded worded against the current REQ.
 
 ### Assumptions
 

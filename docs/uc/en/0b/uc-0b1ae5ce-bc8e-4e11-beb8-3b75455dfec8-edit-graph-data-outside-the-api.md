@@ -4,7 +4,7 @@ created: '2026-10-13T04:25:07.686+02:00'
 id: 0b1ae5ce-bc8e-4e11-beb8-3b75455dfec8
 status: draft
 type: uc
-updated: '2026-12-23T13:17:12.226+01:00'
+updated: '2026-12-23T20:48:39.102+01:00'
 version: 1.0.0
 ---
 
@@ -39,7 +39,7 @@ User Goal
 
 ### Primary Actor
 
-Developer, with a text editor and optionally git, outside the API.
+Developer (with a text editor and optionally git, outside the API).
 
 ### Secondary Actors
 
@@ -90,11 +90,12 @@ Supported path, used for manual fixes and bulk operations; most day-to-day write
 ### Extension 5a. The developer deletes a node line that still has edges
 
 1. The node is removed from the in-memory graph.
-2. Each edge whose `src` or `dst` no longer resolves is an invalid line (Extension 4a): it is excluded and reported, and its shard is read-only for API writes until the developer deletes the edges or restores the node. (A node deletion through the API cascades to its edges instead.)
+2. An edge whose `src` or `dst` no longer resolves is an invalid line (Extension 4a) when its shard is loaded or reloaded: it is excluded and reported, and its shard is read-only for API writes until a later detected change of that edge shard leaves it without invalid lines, for example when the developer deletes those edges. (A node deletion through the API cascades to its edges instead.)
 
 ## Open Issues
 
 - The watcher library is an implementation choice, not yet fixed.
+- Whether the reload of a node shard re-validates the edges in other shards that reference the changed nodes is not specified (REQ d20e1a61-7dad-4978-812b-53f35287acf4, DEC 1aa08a7f-1dce-4b15-a1ba-ca2367ad2da5). Without it, an edge to a node deleted out of band is found only when its own shard is next loaded or reloaded, and restoring the node does not release the edge shard until that shard changes.
 
 ## Related Information
 
@@ -112,6 +113,7 @@ Supported path, used for manual fixes and bulk operations; most day-to-day write
 - DEC 1aa08a7f-1dce-4b15-a1ba-ca2367ad2da5: Change Detection: Throttled Stat Sweep plus Filesystem Watcher, Failure Isolation per Line
 - DEC 0256d6fe-e130-4d77-a48c-2201ef13b856: Storage Layout: Sharded JSONL with 3-Character Id-Prefix Shards
 - Rewritten on 2026-12-23 (FEAT feat-22-spec-followup, TSK 066a53fa-5f53-4b60-9476-a990cf646b0d items U6 to U9): two non-recursive directory watches and a throttled stat sweep instead of shard-level watches and a periodic poll; shard reload into the in-memory graph and the optional SQL index instead of index and embedding upserts; per-line isolation with a read-only shard instead of per-file; merge-conflict markers as invalid lines; the index-file precondition dropped (attachments are URIs, REQ 48bb3b36-18a3-44b9-808d-057d9da561e6); the dangling-edge policy (invalid line, owner decision of 2026-12-22 in RSK 6342b261) and the network-filesystem fallback (the throttled sweep) stated as decided; the link to the superseded DEC 3cccd4cb replaced by DEC 1aa08a7f; "data directory" instead of "repository working tree".
+- Revised on 2026-12-23 after the feature review (FEAT feat-22-spec-followup, Phase 165): primary actor named "Developer"; Extension 5a worded to REQ d20e1a61 (the edge shard is released by a later change of that shard); the cross-shard re-validation of edges added as an open issue.
 
 ### Assumptions
 

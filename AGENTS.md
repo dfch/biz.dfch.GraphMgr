@@ -2,7 +2,7 @@
 
 ## Project state
 
-- Design decided, not implemented yet: `src/biz_dfch_graphmgr/` is a hello-world placeholder. The perf spike settled the storage redesign (see "Accepted decisions" below). Issue #22 (TSK `066a53fa`, `docs/tsk/en/06/`) tracks bringing the remaining specs (UCs, GOLs, PRB, QA, diagrams, README.md) in line with the accepted DECs; until that is done, an accepted DEC overrides any UC, GOL, PRB, QA or diagram that contradicts it.
+- Design decided, not implemented yet: `src/biz_dfch_graphmgr/` is a hello-world placeholder. The perf spike settled the storage redesign (see "Accepted decisions" below). The UCs, GOLs, PRB, diagrams and README.md were aligned with the accepted DECs in `feat-22-spec-followup` (issue #22, TSK `066a53fa`); the QA `797b22c3` is a historical record. If a document still contradicts an accepted DEC, the DEC wins; report the contradiction. Open design questions are GitHub issues (#26 to #29, #31).
 - Implementation language is C# / .NET 10 (DEC `1b5181b9`). The current Python/uv scaffold (`pyproject.toml`, `.python-version`, `src/biz_dfch_graphmgr/`) is a leftover placeholder; the implementation feature replaces it with a .NET scaffold. No tests, no lint/format config, no CI yet — do not assume a test runner or formatter exists.
 - Working branch is `dev` (`origin/HEAD`); `main` also exists. Changes reach `dev` through PRs from feature branches (`feat-<issue>-<slug>`). Remote: `github.com/dfch/biz.dfch.GraphMgr`.
 
@@ -25,14 +25,14 @@
 
 - Accepted: `2c4a32c5` (bespoke system, specmgr pattern), `1b5181b9` (C# / .NET 10), `0256d6fe` (storage: sharded JSONL), `d44f7a55` (in-memory model, optional read-only SQLite index, full rebuild on start), `1aa08a7f` (change detection: throttled stat sweep plus watcher, failure isolation per line), `9bfe464d` (git: the user commits at stable states), `39d5bf8d` (type definitions: JSON Schema or C# class per type, never both), `ad34e8d1` (single writer).
 - Superseded — do not implement: `a6235507` (one file per entity), `4a3b078a` (SQLite + sqlite-vec as the query layer, one commit per write), `3cccd4cb` (git-independent manifest with recursive watch and poll).
-- Embeddings / semantic search: design still open (REQ `64d52fab`); no DEC yet.
+- Search over name and description: no DEC yet; the design is open in issue #26. Owner decisions of 2026-12-23 recorded there: lexical search (base forms, German compound splitting, case and accent folding) is the standard search; similarity search uses static embeddings (Model2Vec class), in-process, CPU only; a Python helper process ("sidecar") is rejected; GPU support and transformer models (bge-small class) are deferred. Do not build the options that REQ `64d52fab` or DEC `1b5181b9` still name (bge-small class, Python sidecar).
 
 ## Architecture (decided)
 
 - One core library (.NET API) is the single write path. REST API and MCP server are thin, logic-free wrappers over it; they are lower priority and may live in another repository.
 - Storage: one line of UTF-8 JSON per entity in `nodes/<prefix>.jsonl` and `edges/<prefix>.jsonl`, `<prefix>` = first 3 characters of the entity's own id (never sharded by `src`/`dst`), lines sorted by id in ordinal order; a write rewrites only the affected shard. Attachments are URIs into separate storage providers, not files in the data directory.
 - In memory: the graph is held as objects, rebuilt in parallel from the shards on every start (no cache), validated with JsonSchema.Net under a configurable policy (default: validate all before ready). An optional, switchable, read-only SQLite `:memory:` index serves ad-hoc queries; the API queries run on the objects. Write order: validate, rewrite the shard, update the objects, update the SQL row.
-- Writes are serialized by one in-process write lock (including every step of a cascade delete); reads do not take it.
+- Writes are serialized by one in-process write lock (including every step of a cascade delete); reads do not take it. Only one GraphMgr process writes to a data directory; how a second process is prevented (a mutex on the same system, a file-sync-friendly lock file across systems) is not decided yet (issue #31).
 - Types: each type is defined by a JSON Schema (type file with an envelope; edge types name `allowedSrcTypes`/`allowedDstTypes`) or by a C# class loaded from a configured directory, never both — a duplicate type name stops startup. No Native AOT.
 - Change detection for edits outside the API: two non-recursive watchers on `nodes/` and `edges/`, debounce 100–300 ms, throttled stat sweep, full sweep on watcher overflow/error or bulk change; reload only the changed shard; ignore own writes. A shard with invalid lines (including merge-conflict markers) is read-only for the API until fixed.
 - Git: GraphMgr runs no git commands and makes no commits; the user commits at stable states.

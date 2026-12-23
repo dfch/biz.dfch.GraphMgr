@@ -1,10 +1,10 @@
-@startuml Find Similar Nodes by Name and Description
+@startuml Find Similar Nodes and Edges by Name and Description
 
-actor "User, through the core library" as actor1
-actor "Local embedding model, run in-process by the core library" as actor2
-usecase "Find Similar Nodes by Name and Description" as uc <<user goal>>
+actor User
+actor "Local embedding model" as actor2
+usecase "Find Similar Nodes and Edges by Name and Description" as uc <<user goal>>
 
-actor1 --> uc
+User --> uc
 actor2 --> uc
 
 @enduml
