@@ -4,7 +4,7 @@ created: '2026-12-23T11:02:23.174+01:00'
 id: feat-22-spec-followup
 status: progress
 type: feat
-updated: '2026-12-23T12:45:34.012+01:00'
+updated: '2026-12-23T13:15:55.998+01:00'
 version: 1.0.0
 ---
 
@@ -100,12 +100,12 @@ Conventions, carried over from FEAT feat-4-spike-cmp: accepted DECs keep their b
 
 #### Phase 120: Owner Decisions
 
-- [ ] Task 120.100: Term "edge" versus "link" (O3; QA question 7.0030).
-- [ ] Task 120.110: QA 797b22c3: answer with pointers or mark historical (Q1).
-- [ ] Task 120.120: File names with old slugs: rename or accept (S1).
-- [ ] Task 120.130: Stale wording in accepted DECs: `## Updates` entries or accept, per item (W1 to W5).
-- [ ] Task 120.140: Diagram scope: diagrams for all five UCs or only the existing three; `diagrams/refs/797b22c3-*` regenerate or label historical; `demo-uc*.png` delete or reference (D4, D5).
-- [ ] Task 120.150: UC open points: RSK 8401d706 in UC 044b6e3d keep or drop (U11); read consistency during a reload decided or re-worded (U13).
+- [x] Task 120.100: Term "edge" versus "link" (O3; QA question 7.0030). Decided on 2026-12-23: "edge" (Decisions Made of 2026-12-23 13:15).
+- [x] Task 120.110: QA 797b22c3: answer with pointers or mark historical (Q1). Decided on 2026-12-23: mark historical; the open questions 4.0040, 6.0010 and 7.0020 become issues #27, #28 and #29; 7.0030 is answered by Task 120.100.
+- [x] Task 120.120: File names with old slugs: rename or accept (S1). Decided on 2026-12-23: keep the old slugs.
+- [x] Task 120.130: Stale wording in accepted DECs: `## Updates` entries or accept, per item (W1 to W5). Decided on 2026-12-23: as TSK 066a53fa suggests (W2 to W4 `## Updates` entries; W1 and W5 accepted unchanged).
+- [x] Task 120.140: Diagram scope: diagrams for all five UCs or only the existing three; `diagrams/refs/797b22c3-*` regenerate or label historical; `demo-uc*.png` delete or reference (D4, D5). Decided on 2026-12-23: usecase and sequence diagrams for all five UCs with committed renders; `demo-uc*.png` deleted; the refs diagram of QA 797b22c3 labelled historical (follows from Task 120.110).
+- [x] Task 120.150: UC open points: RSK 8401d706 in UC 044b6e3d keep or drop (U11); read consistency during a reload decided or re-worded (U13). Decided on 2026-12-23: U11 drop RSK 8401d706; U13 stated as decided.
 
 #### Phase 130: Use Cases
 
@@ -143,7 +143,7 @@ Conventions, carried over from FEAT feat-4-spike-cmp: accepted DECs keep their b
 
 ### Current Status
 
-**As of 2026-12-23**: Phases 100 and 110 done; 9 of 44 TSK items done (A1 to A6, L1 to L3). Next: the owner decisions of Phase 120.
+**As of 2026-12-23**: Phases 100 to 120 done; 9 of 44 TSK items done (A1 to A6, L1 to L3); all owner decisions made. Next: the UC rewrite (Phase 130).
 
 ### Blockers
 
@@ -168,6 +168,18 @@ Created from TSK 066a53fa-5f53-4b60-9476-a990cf646b0d (44 items) for [issue #22]
 ### Decisions Made
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-23 13:15:38.567+01:00 - Phase 120: owner decisions on O3, Q1, S1, W1 to W5, D4, D5, U11, U13 (REQ-010)
+
+All as recommended:
+
+- O3 (Task 120.100): the single term is "edge"; current documents use it; superseded documents, `docs/history/` and the QA keep "link".
+- Q1 (Task 120.110): QA 797b22c3 is marked historical, superseded by the DECs and REQs; its pending questions are not answered one by one. The open questions are carried forward as GitHub issues: 4.0040 (query operations) as [issue #27](https://github.com/dfch/biz.dfch.GraphMgr/issues/27), 6.0010 (authentication, authorization, network interfaces) as [issue #28](https://github.com/dfch/biz.dfch.GraphMgr/issues/28), 7.0020 (type evolution, `schema_version`) as [issue #29](https://github.com/dfch/biz.dfch.GraphMgr/issues/29); 7.0030 is answered by O3.
+- S1 (Task 120.120): the old slugs stay; ids are stable and the H1 is authoritative (AGENTS.md).
+- W1 to W5 (Task 120.130): as TSK 066a53fa suggests: `## Updates` entries for the RSK outcomes in DEC d44f7a55 (W2), DEC 1aa08a7f (W3) and DEC 0256d6fe (W4); W1 and W5 accepted unchanged.
+- D4, D5 (Task 120.140): usecase and sequence diagrams for all five UCs, with committed `.svg` and `.png` renders; `diagrams/refs/demo-uc.png` and `demo-uc-seq.png` deleted; `diagrams/refs/797b22c3-*` labelled historical.
+- U11 (Task 120.150): UC 044b6e3d drops the link to RSK 8401d706 and keeps RSK 37596920.
+- U13 (Task 120.150): UC 7f0637c2 states read consistency as decided: a traversal sees the graph as it was before or after each complete write or shard reload (DEC ad34e8d1, REQ 0acf8b18); the mechanism is an implementation detail.
 
 #### 2026-12-23 12:50:00.000+01:00 - Search design: lexical search and static embeddings (owner decisions; input for the search DEC, [issue #26](https://github.com/dfch/biz.dfch.GraphMgr/issues/26))
 
