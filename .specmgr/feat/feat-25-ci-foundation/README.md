@@ -2,9 +2,9 @@
 classification: null
 created: '2026-12-23T12:34:50.789+01:00'
 id: feat-25-ci-foundation
-status: planning
+status: review
 type: feat
-updated: '2026-12-23T21:03:08.107+01:00'
+updated: '2026-12-23T21:05:48.200+01:00'
 version: 1.0.0
 ---
 
