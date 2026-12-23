@@ -4,7 +4,7 @@ created: '2026-12-23T12:34:50.789+01:00'
 id: feat-25-ci-foundation
 status: planning
 type: feat
-updated: '2026-12-23T20:55:14.476+01:00'
+updated: '2026-12-23T21:03:08.107+01:00'
 version: 1.0.0
 ---
 
@@ -202,7 +202,7 @@ Adding a required check before its job exists on the branch blocks every pull re
 
 #### Phase 160: GitHub Settings
 
-- [ ] Task 160.100: Write `branch-protection.md` in this feature folder: the target state, the `gh api` commands (POST for a new ruleset, PUT replaces a whole ruleset), and the before state.
+- [x] Task 160.100: Write `branch-protection.md` in this feature folder: the target state, the `gh api` commands (POST for a new ruleset, PUT replaces a whole ruleset), and the before state.
 - [ ] Task 160.110: After the merge into `dev` and with owner approval: create the `dev` ruleset, apply the settings of Q6, and record the before/after GET output (REQ-010 to REQ-012, ACC-006, ACC-008).
 - [ ] Task 160.120: Throwaway pull request with a failing gate; confirm that it is blocked; close it.
 - [ ] Task 160.130: At the first merge of the workflow into `main`: create the `main` ruleset (ACC-007).
@@ -215,7 +215,7 @@ Adding a required check before its job exists on the branch blocks every pull re
 
 ### Current Status
 
-**As of 2026-12-23**: Phases 100 to 130 are done: the owner decisions are recorded, `tools/versions.env` is written, the repository basics (`.gitattributes`, `.editorconfig`, CODEOWNERS, the commit-msg hook, REUSE) are in place, Python is a non-package tools project on CPython 3.14.11 with ruff 0.17.8 locked in `uv.lock`, and the .NET 10 solution `Biz.Dfch.GraphMgr.slnx` (core library, unit tests, architecture tests with the layer rule of REQ-002, NuGet lock files) restores in locked mode, builds with 0 warnings and passes its 4 tests; `reuse lint` is compliant. Phase 140 is done: the `justfile` has one recipe per gate of REQ-006 (scripts in `scripts/gates/`, versions read from `tools/versions.env`), and every gate passes locally except `diagrams`, which reports the missing `diagrams/uc/*.svg` renders and the out-of-date `refs` render (a report until issue #22); `just test-gates` passes 122 tests. Phase 150: Task 150.100 is done: `.github/actions/setup`, `.github/workflows/ci.yml` (15 jobs, one per gate), `.github/dependabot.yml` and the existing `.github/zizmor.yml` pass `check-pins`, `check-workflows` and `workflow-scan` (which now also scans `dependabot.yml`). In Task 150.110, `AGENTS.md` and `README.md` are updated and every gate passes locally except `diagrams` (`just test-gates`: 126 passed); the push, the pull request and the first CI run are still open: by the owner's run instruction there is no push during the phases, and the orchestrator pushes and opens the pull request after Task 160.100. Next is Phase 160 (Task 160.100).
+**As of 2026-12-23**: Phases 100 to 130 are done: the owner decisions are recorded, `tools/versions.env` is written, the repository basics (`.gitattributes`, `.editorconfig`, CODEOWNERS, the commit-msg hook, REUSE) are in place, Python is a non-package tools project on CPython 3.14.11 with ruff 0.17.8 locked in `uv.lock`, and the .NET 10 solution `Biz.Dfch.GraphMgr.slnx` (core library, unit tests, architecture tests with the layer rule of REQ-002, NuGet lock files) restores in locked mode, builds with 0 warnings and passes its 4 tests; `reuse lint` is compliant. Phase 140 is done: the `justfile` has one recipe per gate of REQ-006 (scripts in `scripts/gates/`, versions read from `tools/versions.env`), and every gate passes locally except `diagrams`, which reports the missing `diagrams/uc/*.svg` renders and the out-of-date `refs` render (a report until issue #22); `just test-gates` passes 122 tests. Phase 150: Task 150.100 is done: `.github/actions/setup`, `.github/workflows/ci.yml` (15 jobs, one per gate), `.github/dependabot.yml` and the existing `.github/zizmor.yml` pass `check-pins`, `check-workflows` and `workflow-scan` (which now also scans `dependabot.yml`). In Task 150.110, `AGENTS.md` and `README.md` are updated and every gate passes locally except `diagrams` (`just test-gates`: 126 passed); the push, the pull request and the first CI run are still open: by the owner's run instruction there is no push during the phases, and the orchestrator pushes and opens the pull request after Task 160.100. Phase 160: Task 160.100 is done: `branch-protection.md` holds the before state (read with GET on 2026-12-23), the target state, the order and the commands. What remains: Task 150.110 (the push, the pull request and a green CI run except `diagrams`); Tasks 160.110 to 160.130 (owner-approved, after the merge into `dev`; the `main` ruleset only after the workflow is on `main`); Task 170.100 (close-out after the merge).
 
 ### Blockers
 
@@ -224,6 +224,13 @@ Adding a required check before its job exists on the branch blocks every pull re
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-23 21:02:43.501+01:00 - `branch-protection.md` written (Task 160.100 done)
+
+- `.specmgr/feat/feat-25-ci-foundation/branch-protection.md` (plain Markdown, covered by the `.specmgr/**` annotation of `REUSE.toml`; `reuse spdx` shows `AGPL-3.0-only`): who does what, the before state, the target state of both rulesets and of the repository settings (Q1, Q5, Q6), the order, the commands (POST bodies as heredoc files; read-modify-PUT with `jq` for a later change), the checks after each step, and points for the owner. No GitHub setting was changed; only GET calls were run.
+- Before state (GET, 2026-12-23 21:00 +01:00): no rulesets (`[]`), `rules/branches/dev` `[]`, no classic protection on `dev` or `main` (404); merge commit, squash and rebase all allowed, `delete_branch_on_merge` false, `allow_update_branch` false; Actions `allowed_actions` `all`, `sha_pinning_required` false, `selected-actions` 409; workflow token `read`; CodeQL default setup `not-configured` (detected languages `["python"]`, `query_suite` `default`), no analyses (404); Dependabot alerts off (404), automated security fixes off; secret scanning and push protection on; `dfch` the only collaborator (admin); no workflow run yet (`total_count` 0); `main` is "Initial commit", an ancestor of `dev`.
+- Target: rulesets `dev` (`~DEFAULT_BRANCH`) and `main` (`refs/heads/main`) with equal rules: `deletion`, `non_fast_forward`, `pull_request` (0 approvals, no code owner review, stale reviews dismissed, `allowed_merge_methods` `["merge"]`), `required_status_checks` (strict, the 14 jobs of `ci.yml` except `diagrams`, `integration_id` 15368; the list was compared with the job ids of `ci.yml`), `code_scanning` (CodeQL, `high_or_higher` / `none`); bypass `RepositoryRole` `actor_id` 5 (admin; confirmed by GET on `dfch/biz.dfch.SpecMgr` ruleset 30049580 and the Terraform GitHub provider docs) in mode `pull_request`. Settings: merge commits only; Actions `selected` with `sha_pinning_required` true, `github_owned_allowed` true, `verified_allowed` false, `patterns_allowed` `["astral-sh/setup-uv@*"]` (the only non-GitHub action in `.github/`); CodeQL default setup `configured` with `actions`, `csharp`, `python` and `query_suite` `default` (identifiers from the REST docs); Dependabot alerts on, security updates an owner option.
+- `jq empty` passes on both ruleset bodies (`main` is derived from the `dev` body with `jq`, so the rules are equal) and on the three inline bodies.
 
 #### 2026-12-23 20:52:13.947+01:00 - CI workflow (Task 150.100 done; Task 150.110 done except the pull request)
 
