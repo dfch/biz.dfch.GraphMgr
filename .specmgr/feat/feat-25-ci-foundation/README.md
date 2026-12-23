@@ -4,7 +4,7 @@ created: '2026-12-23T12:34:50.789+01:00'
 id: feat-25-ci-foundation
 status: planning
 type: feat
-updated: '2026-12-23T20:07:55.502+01:00'
+updated: '2026-12-23T20:14:45.085+01:00'
 version: 1.0.0
 ---
 
@@ -186,8 +186,8 @@ Adding a required check before its job exists on the branch blocks every pull re
 
 #### Phase 130: .NET Scaffold
 
-- [ ] Task 130.100: Add `global.json`, `Directory.Build.props`, `Directory.Packages.props`, and the solution file (REQ-001).
-- [ ] Task 130.110: Add the empty core library, the unit test project and the architecture test project with the rule of REQ-002, and enable NuGet lock files.
+- [x] Task 130.100: Add `global.json`, `Directory.Build.props`, `Directory.Packages.props`, and the solution file (REQ-001).
+- [x] Task 130.110: Add the empty core library, the unit test project and the architecture test project with the rule of REQ-002, and enable NuGet lock files.
 
 #### Phase 140: Gates
 
@@ -215,7 +215,7 @@ Adding a required check before its job exists on the branch blocks every pull re
 
 ### Current Status
 
-**As of 2026-12-23**: Phases 100 to 120 are done: the owner decisions are recorded, `tools/versions.env` is written, the repository basics (`.gitattributes`, `.editorconfig`, CODEOWNERS, the commit-msg hook, REUSE) are in place, and Python is a non-package tools project on CPython 3.14.11 with ruff 0.17.8 locked in `uv.lock`; `reuse lint` is compliant. Next is Phase 130 (.NET scaffold). The branch `feat-25-ci-foundation` stays local until the CI workflow exists (Phase 150).
+**As of 2026-12-23**: Phases 100 to 130 are done: the owner decisions are recorded, `tools/versions.env` is written, the repository basics (`.gitattributes`, `.editorconfig`, CODEOWNERS, the commit-msg hook, REUSE) are in place, Python is a non-package tools project on CPython 3.14.11 with ruff 0.17.8 locked in `uv.lock`, and the .NET 10 solution `Biz.Dfch.GraphMgr.slnx` (core library, unit tests, architecture tests with the layer rule of REQ-002, NuGet lock files) restores in locked mode, builds with 0 warnings and passes its 4 tests; `reuse lint` is compliant. Next is Phase 140 (gates). The branch `feat-25-ci-foundation` stays local until the CI workflow exists (Phase 150).
 
 ### Blockers
 
@@ -224,6 +224,17 @@ Adding a required check before its job exists on the branch blocks every pull re
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-23 20:14:16.334+01:00 - .NET scaffold (Tasks 130.100 and 130.110; Phase 130 done)
+
+- `global.json`: SDK `10.0.116`, `rollForward` `latestPatch`, `allowPrerelease` false, and `test.runner` `Microsoft.Testing.Platform` (Decisions Made). `nuget.config`: `<clear/>`, nuget.org only, package source mapping `*` to nuget.org.
+- `Directory.Build.props`: `net10.0`, `Nullable`, `ImplicitUsings`, `LangVersion` latest, `TreatWarningsAsErrors`, `EnableNETAnalyzers`, `AnalysisLevel` `latest-recommended`, `EnforceCodeStyleInBuild`, `Deterministic`, `ContinuousIntegrationBuild` when `$(CI)` or `$(GITHUB_ACTIONS)` is `true`, and `RestorePackagesWithLockFile`.
+- `Directory.Packages.props` (central package management), versions read on nuget.org on 2026-12-23, each the latest stable release: `xunit.v3` 4.0.4 (it pulls `xunit.v3.mtp-v2` 4.0.4 and Microsoft.Testing.Platform 2.5.3; no `Microsoft.NET.Test.Sdk` and no `xunit.runner.visualstudio` are needed) and `TngTech.ArchUnitNET.xUnitV3` 0.13.5 (with `TngTech.ArchUnitNET` 0.13.5).
+- `Biz.Dfch.GraphMgr.slnx` with `src/Biz.Dfch.GraphMgr.Core` (only the marker type `CoreAssembly`), `tests/Biz.Dfch.GraphMgr.Core.Tests` (2 tests) and `tests/Biz.Dfch.GraphMgr.Architecture.Tests` (`LayerRules.CoreMustNotDependOnWrappers(Assembly)`, `SolutionArchitecture`, 2 tests). Each project has a committed `packages.lock.json`. `.gitignore` now ignores `bin/`, `obj/`, `TestResults/` and `*.user`. Every new file has an SPDX header, except the JSON files, which the `**/*.json` annotation of `REUSE.toml` covers.
+- Gate evidence: `dotnet --version` gives 10.0.116; `dotnet restore --locked-mode Biz.Dfch.GraphMgr.slnx` succeeds; `dotnet build Biz.Dfch.GraphMgr.slnx -c Release --no-restore`: 0 warnings, 0 errors; `dotnet test --solution Biz.Dfch.GraphMgr.slnx -c Release --no-build`: 4 of 4 passed (in Microsoft.Testing.Platform mode `dotnet test` takes the solution with `--solution`); `dotnet format Biz.Dfch.GraphMgr.slnx --verify-no-changes`: exit 0; `uvx reuse==6.3.0 lint`: 382 / 382 files, compliant; `uv run --frozen ruff check`: all checks passed; specmgr lint of this README: 0 failed.
+- The layer rule bites: a throwaway type `Biz.Dfch.GraphMgr.Rest.ThrowawayController` in the core assembly, used by a type in `Biz.Dfch.GraphMgr.Core`, made `CoreDoesNotDependOnRestOrMcpWrappers` fail with `FailedArchRuleException` ("Biz.Dfch.GraphMgr.Core.ThrowawayCoreUser does depend on Biz.Dfch.GraphMgr.Rest.ThrowawayController"); the same happened with `Biz.Dfch.GraphMgr.RestApi.Controllers`. After the throwaway file was removed, the tests passed again.
+- `reuse lint` reports the `bin/` and `obj/` files of the new, still untracked project folders as unlicensed: `git ls-files --ignored --directory` does not list ignored folders inside an untracked folder. With the files tracked (`git add -N`, reverted after the check) or without build output, the result is compliant. This goes away with the commit.
+- `dotnet build` does not report the naming rule IDE1006 of `.editorconfig` (a field `s_solution` built without a warning); `dotnet format --verify-no-changes` reports it. The `format-dotnet` gate (Phase 140) therefore covers the naming rules.
 
 #### 2026-12-23 20:07:41.668+01:00 - Python tooling (Task 120.100; Phase 120 done)
 
@@ -265,6 +276,14 @@ Baseline: specmgr 0.40.0 lints the 109 tracked specmgr documents of `dev`, exclu
 ### Decisions Made
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-23 20:14:16.334+01:00 - Test runner, wrapper namespaces, marker type and ArchUnitNET package (Phase 130)
+
+- Test runner: Microsoft.Testing.Platform, selected for `dotnet test` with `"test": { "runner": "Microsoft.Testing.Platform" }` in `global.json`. `xunit.v3` 4.x is built on Microsoft.Testing.Platform v2 and needs no VSTest adapter (`Microsoft.NET.Test.Sdk`, `xunit.runner.visualstudio`), so there are fewer packages to pin. The command is `dotnet test --solution Biz.Dfch.GraphMgr.slnx` (or `--project <csproj>`); the test projects are executables (`OutputType` `Exe`).
+- Wrapper namespace convention: the REST API types reside in namespaces that start with `Biz.Dfch.GraphMgr.Rest` and the MCP server types in namespaces that start with `Biz.Dfch.GraphMgr.Mcp` (pattern `^Biz\.Dfch\.GraphMgr\.(Rest|Mcp)[^.]*(\..+)?$`, a prefix match, so `Biz.Dfch.GraphMgr.RestApi.Controllers` matches too). The projects use the same names, and the architecture test project references every production project, so that `SolutionArchitecture` (all `Biz.Dfch.GraphMgr.*.dll` in its output folder) loads them.
+- The rule of REQ-002 is `LayerRules.CoreMustNotDependOnWrappers(Assembly coreAssembly)`: no type of the given core assembly may depend on a type in the wrapper namespaces. It takes the assembly as a parameter, so that the bad fixture of Phase 140 can apply it to a fixture assembly (built with `SolutionArchitecture.Load(...)`). While the wrappers do not exist, the set of forbidden types is empty and the rule passes. `WithoutRequiringPositiveResults` is not used: if the architecture does not contain the core assembly, ArchUnitNET throws and the rule fails instead of passing vacuously.
+- Marker type: `Biz.Dfch.GraphMgr.Core.CoreAssembly`, an empty `public static class` with a doc comment; the tests load the core assembly through it. It holds no product logic.
+- ArchUnitNET package: `TngTech.ArchUnitNET.xUnitV3` (it exists on nuget.org; 0.13.5) for `Check(architecture)` with xUnit v3.
 
 #### 2026-12-23 20:05:09.187+01:00 - .NET project naming, solution format and analysis level (owner decisions for Phase 130)
 
