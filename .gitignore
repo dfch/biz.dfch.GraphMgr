@@ -233,3 +233,8 @@ bin/
 obj/
 TestResults/
 *.user
+
+# The .NET fixtures of the gate tests have no NuGet lock file
+# (scripts/gates/fixtures/Directory.Build.props turns it off); this line
+# keeps one out of git if a restore writes it anyway.
+/scripts/gates/fixtures/**/packages.lock.json

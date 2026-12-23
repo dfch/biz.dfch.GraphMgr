@@ -2,15 +2,22 @@
 
 ## Project state
 
-- Early stage: `src/biz_dfch_graphmgr/` is a hello-world placeholder; the system is **not implemented yet**. The design is specified in `docs/`, but the storage design is under revision (see Spike below).
-- Python >=3.13 (`.python-version`), uv toolchain (`uv_build` backend). No dependencies, no `uv.lock`, no tests, no lint/typecheck config, no CI. Do not assume a test runner or formatter exists.
-- Working branch is `dev` (`origin/HEAD`); `main` also exists. Remote: `github.com/dfch/biz.dfch.GraphMgr`.
+- Early stage: the system is **not implemented yet**. The design is specified in `docs/`, but the storage design is under revision (see Spike below).
+- C# / .NET 10 solution `Biz.Dfch.GraphMgr.slnx`: `src/Biz.Dfch.GraphMgr.Core` (empty core library, the future single write path), `tests/Biz.Dfch.GraphMgr.Core.Tests` (xUnit v3) and `tests/Biz.Dfch.GraphMgr.Architecture.Tests` (ArchUnitNET). SDK pinned in `global.json`; central package management (`Directory.Packages.props`); NuGet lock files restored in locked mode; warnings are errors. The test runner is Microsoft.Testing.Platform: `dotnet test --solution <slnx>` or `dotnet test --project <csproj>`.
+- Python (CPython 3.14.11 via uv, `.python-version`) is only for CI tooling: the gate scripts in `scripts/gates/` and specmgr. `pyproject.toml` is a non-package tools project (`[tool.uv] package = false`, dev group: ruff, pytest, PyYAML); `uv.lock` is committed. There is no Python package.
+- `tools/versions.env` is the single source of the tool versions (.NET SDK, Python, uv, just, pre-commit, specmgr, reuse, zizmor, container images by digest). `global.json`, `.python-version`, `.pre-commit-config.yaml` and `.github/actions/setup` repeat some of them; change a version in all of them in the same commit (`just check-pins` fails otherwise).
+- CI (`.github/workflows/ci.yml`) runs one job per gate; each job runs exactly `just <gate>`, the same command as locally. Every `uses:` is pinned to a full commit SHA with a `# <owner>/<name> <tag>` comment; tools the jobs need go into `.github/actions/setup`.
+- Working branch is `dev` (`origin/HEAD`); `main` also exists. Remote: `github.com/dfch/biz.dfch.GraphMgr`. Merges into `dev` are merge commits, not squash.
 
 ## Commands
 
-- Run the entrypoint: `uv run biz-dfch-graphmgr` (console script → `biz_dfch_graphmgr:main`).
-- Add dependencies with `uv add <pkg>`; commit the resulting `uv.lock` (it is not gitignored).
-- `.venv/` is uv-managed (CPython 3.13) and gitignored — never edit it directly.
+- Install the tools once (versions from `tools/versions.env`): the .NET SDK of `global.json`, uv, `uv tool install rust-just==<JUST_VERSION>`, `uv tool install pre-commit==<PRE_COMMIT_VERSION>`, then `pre-commit install` (installs the commit-msg hook). Docker is needed for `check-workflows`, `secret-scan`, `diagrams` and `test-gates`.
+- `just --list` shows the recipes. Gates: `validate`, `commit-check [range]` (default `origin/dev..HEAD`), `check-pins`, `check-sudo`, `check-workflows`, `workflow-scan`, `secret-scan`, `reuse-lint`, `diagrams`, `lint-python`, `format-dotnet`, `build`, `test-unit`, `test-architecture`, `test-gates`. Run the gates you touched before a commit.
+- `diagrams` is a report, not a required check, and fails until GitHub issue #22 renders `diagrams/uc/*.puml`.
+- Add Python dev dependencies with `uv add --dev <pkg>`; commit `uv.lock`. Add a NuGet package with a `PackageVersion` in `Directory.Packages.props` and a `PackageReference` without a version in the project; commit the updated `packages.lock.json` files.
+- `.venv/` is uv-managed and gitignored; never edit it directly.
+- Commit messages follow Conventional Commits 1.0.0: `type(scope)!: subject` with type `feat`, `fix`, `docs`, `chore`, `ci`, `build`, `refactor`, `test`, `perf`, `style` or `revert`. The scope is optional but preferred (e.g. `docs(feat-25): ...`). The commit-msg hook and the `commit-check` gate enforce it.
+- REUSE: every new file gets an SPDX header (`SPDX-License-Identifier: AGPL-3.0-only`, `SPDX-FileCopyrightText: 2026 Ronald Rink, d-fens GmbH, https://d-fens.ch`) or, if it cannot hold a comment, an annotation in `REUSE.toml`. `just reuse-lint` checks it.
 
 ## docs/ — specmgr-managed specs (source of truth)
 

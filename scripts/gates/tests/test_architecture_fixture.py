@@ -13,7 +13,8 @@ fixtures/architecture/ holds two .NET projects that are not in Biz.Dfch.GraphMgr
   on the core library.
 
 So neither the solution build nor SolutionArchitecture of `just test-architecture` sees the
-bad fixture. The restore is in locked mode (packages.lock.json of the fixtures).
+bad fixture. The fixtures have no NuGet lock file (fixtures/Directory.Build.props), so the
+restore is not in locked mode; the versions come from the root Directory.Packages.props.
 """
 
 import shutil
@@ -39,7 +40,7 @@ def dotnet(*args: str) -> subprocess.CompletedProcess[str]:
 
 
 def test_layer_rule_fails_on_bad_fixture() -> None:
-    restore = dotnet("restore", "--locked-mode", str(PROJECT))
+    restore = dotnet("restore", str(PROJECT))
     assert restore.returncode == 0, restore.stdout
     result = dotnet("test", "--project", str(PROJECT), "-c", "Release", "--no-restore")
     assert result.returncode == 0, result.stdout

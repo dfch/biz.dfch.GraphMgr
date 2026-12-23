@@ -7,4 +7,35 @@ A manager for a generic, typed node/edge graph. The data is stored as git-tracka
 - `docs/`: specification documents (managed with specmgr): problem, goals, decisions, requirements, risks, use cases, verification.
 - `diagrams/`: PlantUML use-case, sequence and reference diagrams.
 - `docs/history/`: the original design discussion (2026-10-10/11), held under the earlier working name "RelMgr". It is a historical record and is left unchanged.
-- `src/biz_dfch_graphmgr/`: the Python package (not implemented yet).
+- `src/`, `tests/`: the C# / .NET 10 solution `Biz.Dfch.GraphMgr.slnx` (the core library and its unit and architecture tests; not implemented yet).
+- `scripts/gates/`, `justfile`, `tools/versions.env`: the CI gates and the pinned tool versions. Python is used only for this CI tooling and for specmgr.
+
+## Development
+
+Prerequisites, with the versions of `tools/versions.env`:
+
+- the .NET SDK of `global.json`;
+- [uv](https://docs.astral.sh/uv/) (it installs the Python of `.python-version`);
+- just: `uv tool install rust-just==<JUST_VERSION>`;
+- pre-commit: `uv tool install pre-commit==<PRE_COMMIT_VERSION>`, then `pre-commit install` (commit-msg hook: Conventional Commits);
+- Docker (for `check-workflows`, `secret-scan`, `diagrams` and `test-gates`).
+
+`just --list` shows the recipes. Each gate is one recipe, and CI (`.github/workflows/ci.yml`) runs each gate as its own job with the same `just <gate>`:
+
+| Gate | Checks |
+|---|---|
+| `validate` | specmgr lint of the specification documents |
+| `commit-check` | the commit messages follow Conventional Commits |
+| `check-pins` | actions pinned to a commit SHA; versions equal to `tools/versions.env` |
+| `check-sudo` | no script uses sudo |
+| `check-workflows` | the workflow shape and actionlint |
+| `workflow-scan` | zizmor |
+| `secret-scan` | gitleaks over the git history |
+| `reuse-lint` | REUSE Specification 3.3 (`AGPL-3.0-only`) |
+| `diagrams` | the PlantUML renders are complete and up to date (a report until issue #22) |
+| `lint-python` | ruff check and format |
+| `format-dotnet` | `dotnet format --verify-no-changes` |
+| `build` | locked restore and build with warnings as errors |
+| `test-unit` | the unit tests |
+| `test-architecture` | the architecture tests |
+| `test-gates` | each gate passes on good and fails on bad examples |

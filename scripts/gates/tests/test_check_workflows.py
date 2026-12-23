@@ -5,10 +5,12 @@
 
 The fixtures are in fixtures/workflows/: good.yml passes both gates; each bad-*.yml fails
 check-workflows with the text in bad-*.expect.txt (the shape check or actionlint with
-shellcheck); scan-bad-*.yml fails workflow-scan (zizmor). actionlint runs in Docker and
-zizmor with uvx, as in the gates.
+shellcheck); scan-bad-*.yml fails workflow-scan (zizmor). fixtures/dependabot/<case>/
+holds a dependabot.yml (zizmor knows it by its name): good/ passes workflow-scan, bad-*/
+fails it. actionlint runs in Docker and zizmor with uvx, as in the gates.
 """
 
+import shutil
 from pathlib import Path
 
 import check_workflows
@@ -17,6 +19,7 @@ import workflow_scan
 from conftest import FIXTURES, run_gate
 
 WORKFLOWS = FIXTURES / "workflows"
+DEPENDABOT = FIXTURES / "dependabot"
 BAD = sorted(WORKFLOWS.glob("bad-*.yml"))
 
 
@@ -60,3 +63,24 @@ def test_no_workflows_passes_zizmor(
     monkeypatch.setattr(workflow_scan, "REPO_ROOT", tmp_path)
     assert workflow_scan.main([]) == 0
     assert "no workflows" in capsys.readouterr().out
+
+
+def test_good_dependabot_passes_zizmor() -> None:
+    result = run_gate("workflow_scan.py", DEPENDABOT / "good" / "dependabot.yml")
+    assert result.returncode == 0, result.stdout
+
+
+def test_dependabot_without_cooldown_fails_zizmor() -> None:
+    result = run_gate("workflow_scan.py", DEPENDABOT / "bad-cooldown" / "dependabot.yml")
+    assert result.returncode != 0, result.stdout
+    assert "dependabot-cooldown" in result.stdout
+
+
+def test_gate_scans_the_dependabot_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Without paths the gate also scans .github/dependabot.yml, next to the workflows."""
+    (tmp_path / ".github" / "workflows").mkdir(parents=True)
+    shutil.copyfile(WORKFLOWS / "good.yml", tmp_path / ".github" / "workflows" / "good.yml")
+    monkeypatch.setattr(workflow_scan, "REPO_ROOT", tmp_path)
+    assert workflow_scan.main([]) == 0
+    shutil.copyfile(DEPENDABOT / "bad-cooldown" / "dependabot.yml", tmp_path / ".github" / "dependabot.yml")
+    assert workflow_scan.main([]) != 0

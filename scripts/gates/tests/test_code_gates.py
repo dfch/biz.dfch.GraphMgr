@@ -12,7 +12,8 @@ settings make the tool fail on bad code:
 * format-dotnet: .editorconfig makes `dotnet format --verify-no-changes` fail on code that
   builds without a warning.
 
-The .NET fixtures in fixtures/dotnet/ are not in Biz.Dfch.GraphMgr.slnx.
+The .NET fixtures in fixtures/dotnet/ are not in Biz.Dfch.GraphMgr.slnx. They have no NuGet
+lock file (fixtures/Directory.Build.props), so the restore is not in locked mode.
 """
 
 import shutil
@@ -69,9 +70,9 @@ def dotnet(*args: str) -> subprocess.CompletedProcess[str]:
 
 
 def project(name: str) -> str:
-    """Restore a fixture project in locked mode; return the path of its project file."""
+    """Restore a fixture project (no lock file); return the path of its project file."""
     path = DOTNET / name / f"{name}.csproj"
-    restore = dotnet("restore", "--locked-mode", str(path))
+    restore = dotnet("restore", str(path))
     assert restore.returncode == 0, restore.stdout
     return str(path)
 

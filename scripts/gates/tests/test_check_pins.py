@@ -115,15 +115,28 @@ def test_repository_passes(tmp_path: Path) -> None:
     assert result.returncode == 0, result.stdout
 
 
-@pytest.mark.parametrize("key", ["DOTNET_SDK_VERSION", "PYTHON_VERSION", "PRE_COMMIT_VERSION", "JUST_VERSION"])
+# The *_VERSION keys that this repository repeats outside tools/versions.env, and each file
+# that repeats it. SPECMGR_VERSION, REUSE_VERSION and ZIZMOR_VERSION have no copy: the gate
+# scripts read them from tools/versions.env.
+REPEATED: dict[str, tuple[str, ...]] = {
+    "DOTNET_SDK_VERSION": ("global.json",),
+    "PYTHON_VERSION": (".python-version",),
+    "UV_VERSION": (".github/actions/setup/action.yml",),
+    "JUST_VERSION": (".github/actions/setup/action.yml", "justfile"),
+    "PRE_COMMIT_VERSION": (".github/actions/setup/action.yml", ".pre-commit-config.yaml"),
+}
+
+
+@pytest.mark.parametrize("key", sorted(REPEATED))
 def test_lone_version_change_fails_on_repository(tmp_path: Path, key: str) -> None:
-    """ACC-004 on the files of this repository: global.json, .python-version, pre-commit, justfile."""
+    """ACC-004 on the files of this repository: each file that repeats the version reports it."""
     root = repo_copy(tmp_path)
     versions = dict(re.findall(r"(?m)^([A-Z_]+)=(.*)$", (root / "tools" / "versions.env").read_text(encoding="utf-8")))
     set_version(root, key, bump(versions[key]))
     result = run_gate("check_pins.py", "--root", root)
     assert result.returncode == 1, result.stdout
-    assert key in result.stdout
+    for where in REPEATED[key]:
+        assert any(where in line and key in line for line in result.stdout.splitlines()), (where, result.stdout)
 
 
 def test_missing_global_json_is_an_error(tmp_path: Path) -> None:

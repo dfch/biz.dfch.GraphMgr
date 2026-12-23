@@ -4,7 +4,7 @@ created: '2026-12-23T12:34:50.789+01:00'
 id: feat-25-ci-foundation
 status: planning
 type: feat
-updated: '2026-12-23T20:40:17.525+01:00'
+updated: '2026-12-23T20:55:14.476+01:00'
 version: 1.0.0
 ---
 
@@ -60,7 +60,7 @@ The GitHub state on 2026-12-23 (read with `gh api`, GET only): `dev` and `main` 
 - [ ] ACC-002: `uv run` uses CPython 3.14.x, `src/biz_dfch_graphmgr/` and the console script `biz-dfch-graphmgr` no longer exist, and `uv lock --check` passes.
 - [ ] ACC-003: `just test-gates` shows that `check-pins`, `check-sudo` and `commit-check` pass on their good fixtures and fail on their bad fixtures, and that the architecture rule of REQ-002 fails on a bad fixture.
 - [ ] ACC-004: A change of one version in `tools/versions.env` alone (without the matching change in the workflow, `global.json` or `.python-version`) makes `just check-pins` fail (REQ-004).
-- [ ] ACC-005: The pull request of this feature runs every gate of REQ-006 as its own green CI job, with the job name equal to the gate name.
+- [ ] ACC-005: The pull request of this feature runs every gate of REQ-006 as its own CI job, with the job name equal to the gate name; every job is green except `diagrams` (a report until issue #22).
 - [ ] ACC-006: After the merge into `dev` and the owner's approval, the `dev` ruleset is `active` with the agreed settings (REQ-010). `gh api repos/dfch/biz.dfch.GraphMgr/rulesets/<id>` shows the same values as the target state in `branch-protection.md`, and a throwaway pull request with a failing gate cannot be merged.
 - [ ] ACC-007: The `main` ruleset is applied after the first merge of the workflow into `main`, with the same check (REQ-010).
 - [ ] ACC-008: The repository settings of REQ-011 match the owner decisions and are recorded in Updates as before/after GET output.
@@ -197,7 +197,7 @@ Adding a required check before its job exists on the branch blocks every pull re
 
 #### Phase 150: CI Workflow
 
-- [ ] Task 150.100: Add `.github/actions/setup` (uv, just, pre-commit, .NET SDK from `global.json`), `.github/workflows/ci.yml` (one job per gate, `permissions: contents: read`, concurrency group), `.github/zizmor.yml` and `.github/dependabot.yml` (REQ-005, REQ-007).
+- [x] Task 150.100: Add `.github/actions/setup` (uv, just, pre-commit, .NET SDK from `global.json`), `.github/workflows/ci.yml` (one job per gate, `permissions: contents: read`, concurrency group), `.github/zizmor.yml` and `.github/dependabot.yml` (REQ-005, REQ-007).
 - [ ] Task 150.110: Update `AGENTS.md` and `README.md` (REQ-013); run all gates locally; open the pull request and get every job green (ACC-001, ACC-002, ACC-005, ACC-009).
 
 #### Phase 160: GitHub Settings
@@ -215,7 +215,7 @@ Adding a required check before its job exists on the branch blocks every pull re
 
 ### Current Status
 
-**As of 2026-12-23**: Phases 100 to 130 are done: the owner decisions are recorded, `tools/versions.env` is written, the repository basics (`.gitattributes`, `.editorconfig`, CODEOWNERS, the commit-msg hook, REUSE) are in place, Python is a non-package tools project on CPython 3.14.11 with ruff 0.17.8 locked in `uv.lock`, and the .NET 10 solution `Biz.Dfch.GraphMgr.slnx` (core library, unit tests, architecture tests with the layer rule of REQ-002, NuGet lock files) restores in locked mode, builds with 0 warnings and passes its 4 tests; `reuse lint` is compliant. Phase 140 is done: the `justfile` has one recipe per gate of REQ-006 (scripts in `scripts/gates/`, versions read from `tools/versions.env`), and every gate passes locally except `diagrams`, which reports the missing `diagrams/uc/*.svg` renders and the out-of-date `refs` render (a report until issue #22); `just test-gates` passes 122 tests. Next is Phase 150 (CI workflow). The branch `feat-25-ci-foundation` stays local until the CI workflow exists (Phase 150).
+**As of 2026-12-23**: Phases 100 to 130 are done: the owner decisions are recorded, `tools/versions.env` is written, the repository basics (`.gitattributes`, `.editorconfig`, CODEOWNERS, the commit-msg hook, REUSE) are in place, Python is a non-package tools project on CPython 3.14.11 with ruff 0.17.8 locked in `uv.lock`, and the .NET 10 solution `Biz.Dfch.GraphMgr.slnx` (core library, unit tests, architecture tests with the layer rule of REQ-002, NuGet lock files) restores in locked mode, builds with 0 warnings and passes its 4 tests; `reuse lint` is compliant. Phase 140 is done: the `justfile` has one recipe per gate of REQ-006 (scripts in `scripts/gates/`, versions read from `tools/versions.env`), and every gate passes locally except `diagrams`, which reports the missing `diagrams/uc/*.svg` renders and the out-of-date `refs` render (a report until issue #22); `just test-gates` passes 122 tests. Phase 150: Task 150.100 is done: `.github/actions/setup`, `.github/workflows/ci.yml` (15 jobs, one per gate), `.github/dependabot.yml` and the existing `.github/zizmor.yml` pass `check-pins`, `check-workflows` and `workflow-scan` (which now also scans `dependabot.yml`). In Task 150.110, `AGENTS.md` and `README.md` are updated and every gate passes locally except `diagrams` (`just test-gates`: 126 passed); the push, the pull request and the first CI run are still open: by the owner's run instruction there is no push during the phases, and the orchestrator pushes and opens the pull request after Task 160.100. Next is Phase 160 (Task 160.100).
 
 ### Blockers
 
@@ -224,6 +224,23 @@ Adding a required check before its job exists on the branch blocks every pull re
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-23 20:52:13.947+01:00 - CI workflow (Task 150.100 done; Task 150.110 done except the pull request)
+
+- Action pins, each the latest stable release on 2026-12-23 (`gh api repos/<repo>/releases/latest`), the SHA read with `gh api repos/<repo>/git/ref/tags/<tag>` and checked with `gh api repos/<repo>/commits/<tag>`. All three tags are lightweight tags (object type `commit`), so no dereference was needed:
+  - `actions/checkout` v7.0.1: `3d3c42e5aac5ba805825da76410c181273ba90b1` (the same as SpecVwr).
+  - `astral-sh/setup-uv` v10.4.2: `36300bab3f61b84e19f32b6bd26b7897f3c7e951` (the same as SpecVwr).
+  - `actions/setup-dotnet` v6.1.0 (released 2026-11-03): `0f4a354dd5547a28c70b7853dbd95d5b67886e73`. Its `global-json-file` input exists in v6.1.0.
+- `.github/actions/setup/action.yml` (composite): setup-uv with `version: "0.13.17"` (UV_VERSION), `uv tool install rust-just==1.60.0` (JUST_VERSION), with input `pre-commit: "true"` `uv tool install pre-commit==4.7.0` (PRE_COMMIT_VERSION), and with input `dotnet: "true"` `actions/setup-dotnet` with `global-json-file: global.json`. Python comes from uv and `.python-version`.
+- `.github/workflows/ci.yml`: `on: pull_request` and `push` to `dev` and `main`, `permissions: contents: read`, concurrency group `${{ github.workflow }}-${{ github.ref }}` with `cancel-in-progress`. 15 jobs on `ubuntu-latest`, the job id equal to the gate name and no `name:`: checkout with `persist-credentials: false` (`fetch-depth: 0` for `commit-check` and `secret-scan`), the setup action (`dotnet` for `format-dotnet`, `build`, `test-unit`, `test-architecture` and `test-gates`; `pre-commit` for `test-gates`), and `run: just <gate>`. `commit-check` is plain `just commit-check` (range from `GITHUB_EVENT_PATH`).
+- `.github/dependabot.yml`: weekly, one group per ecosystem, `cooldown` `default-days: 7`: `github-actions` (`directories` `/` and `/.github/actions/*`), `nuget` at `/` with `exclude-paths: ["scripts/gates/fixtures/**"]` (documented in the Dependabot options reference: glob patterns relative to `directory`), and `uv` at `/`.
+- `.github/zizmor.yml` is unchanged; its rationale still holds: without it, zizmor 1.33.1 reports 15 `self-repository` findings (one per `uses: ./.github/actions/setup`), and with `uses: $/.github/actions/setup` actionlint 1.7.12 fails ("specifying action \"$/.github/actions/setup\" in invalid format because ref is missing").
+- Gate changes: `workflow_scan.py` also scans `.github/dependabot.y(a)ml` (zizmor knows the file by its name; it reported `dependabot-cooldown` at medium before the cooldown was set), with fixtures `scripts/gates/fixtures/dependabot/good/` and `bad-cooldown/` and three tests. `test_lone_version_change_fails_on_repository` now covers every key that the repository repeats (DOTNET_SDK_VERSION, PYTHON_VERSION, UV_VERSION, JUST_VERSION, PRE_COMMIT_VERSION) and asserts that each file that repeats the key reports it (for example UV_VERSION in `.github/actions/setup/action.yml`). `check_pins.py` and `check_workflows.py` needed no change.
+- Negative checks: an unknown input `dotnett` of the setup action makes actionlint (`just check-workflows`) fail.
+- Fixture lock files removed (Decisions Made): new `scripts/gates/fixtures/Directory.Build.props` (imports the root props, `RestorePackagesWithLockFile` false); the four `packages.lock.json` files under `scripts/gates/fixtures/` are deleted; `test_architecture_fixture.py` and `test_code_gates.py` restore without `--locked-mode`; `.gitignore` ignores `/scripts/gates/fixtures/**/packages.lock.json` as a safety net; the comment of the `nuget` entry in `dependabot.yml` is updated. After the gate tests ran, no `packages.lock.json` exists under `scripts/gates/fixtures/`, and the build and format fixtures still fail as before (CS0219, WHITESPACE), so the root settings still apply. Re-run: `just test-gates` 126 passed; `just build` 0 warnings; `just reuse-lint` 522 / 522 compliant; `just check-pins` failed 0; `just lint-python` passes.
+- `AGENTS.md` ("Project state" and "Commands" rewritten: .NET solution and test runner, Python only for CI tooling, `tools/versions.env`, the gates, tool installation, Conventional Commits, REUSE, merge commits) and `README.md` (repository layout, a "Development" section with the prerequisites and the gates) describe the toolchain (REQ-013). The other sections of `AGENTS.md` are unchanged (GitHub issue #22).
+- Gate evidence (local): `just validate`: linted=110 failed=0 skipped=3; `just commit-check origin/dev..HEAD`: checked 7, failed 0; `just check-pins`: 2 workflow/action files, 32 `uses:`, failed 0; `just check-sudo`: 29 files, failed 0; `just check-workflows`: 1 workflow, 15 jobs, 0 problems, actionlint exit 0; `just workflow-scan`: no findings (15 suppressed: `self-repository`); `just secret-scan`: 121 commits, no leaks; `just reuse-lint`: 525 / 525, compliant; `just lint-python`, `format-dotnet`, `build` (0 warnings), `test-unit` (2/2), `test-architecture` (2/2) pass; `just test-gates`: 126 passed; `uv lock --check` passes. `just diagrams` fails as expected with 7 findings (six missing `diagrams/uc/*.svg`, the out-of-date `refs` SVG; issue #22).
+- Open in Task 150.110: the push, the pull request and the first CI run (ACC-005). By the owner's run instruction nothing is pushed during the phases; the orchestrator pushes the branch and opens the pull request after Task 160.100, at the end of the run.
 
 #### 2026-12-23 20:39:39.452+01:00 - Gates (Tasks 140.100 to 140.120; Phase 140 done)
 
@@ -286,6 +303,14 @@ Baseline: specmgr 0.40.0 lints the 109 tracked specmgr documents of `dev`, exclu
 ### Decisions Made
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-23 20:52:13.947+01:00 - CI workflow choices (Phase 150)
+
+- `diagrams` job: a normal CI job without `continue-on-error`. It shows red on the pull request until GitHub issue #22 renders `diagrams/uc/*.puml` (and the `refs` SVG again with PLANTUML_IMAGE), and it is not a required check. ACC-005 is amended: every gate of REQ-006 is its own CI job, and every job except `diagrams` is green. `continue-on-error` would show a failing report as green.
+- Push and pull request deferred (owner's run instruction: no push during the phases): Task 150.110 stays open for the pull request and the first CI run; the orchestrator pushes and opens the pull request after Task 160.100. This replaces the timing "pushed when the CI workflow exists (Phase 150)" of the decision of 2026-12-23 13:18.
+- Dependabot `nuget` excludes `scripts/gates/fixtures/**` (`exclude-paths`), and the .NET fixture projects have no NuGet lock file (orchestrator decision). `scripts/gates/fixtures/Directory.Build.props` imports the root `Directory.Build.props` and sets `RestorePackagesWithLockFile` to false; the four fixture `packages.lock.json` files are removed, and the gate tests restore the fixtures without `--locked-mode`. The fixtures still take their versions from the root `Directory.Packages.props` (`Biz.Dfch.GraphMgr.Architecture.FixtureTests`: `xunit.v3`, `TngTech.ArchUnitNET.xUnitV3`), so a Dependabot update of the real projects applies to the fixtures too, and no fixture lock file can go stale. The projects of `Biz.Dfch.GraphMgr.slnx` keep their lock files and the locked-mode restore. This replaces the "locked `packages.lock.json`" of the fixtures in the Phase 140 decisions.
+- Dependabot `cooldown` `default-days: 7` for every ecosystem: the zizmor audit `dependabot-cooldown` (medium) requires it, and `workflow-scan` now scans `.github/dependabot.yml`.
+- Jobs have no `name:` (the job id is the gate name and the check name); `check-workflows` would accept a `name:` equal to the id.
 
 #### 2026-12-23 20:39:39.452+01:00 - Gate implementation choices (Phase 140)
 

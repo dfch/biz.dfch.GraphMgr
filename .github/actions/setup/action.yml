@@ -1,0 +1,47 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# SPDX-FileCopyrightText: 2026 Ronald Rink, d-fens GmbH, https://d-fens.ch
+
+# Set up the tools for one gate job (feat-25-ci-foundation, REQ-005, REQ-007):
+# uv and just always, pre-commit and the .NET SDK if the job asks for them.
+# Python comes from uv: `uv run` installs the version of .python-version.
+#
+# Each version here is equal to tools/versions.env (UV_VERSION, JUST_VERSION,
+# PRE_COMMIT_VERSION; the .NET SDK comes from global.json, which holds
+# DOTNET_SDK_VERSION). `just check-pins` fails when one of them differs.
+# Change a version in tools/versions.env and here in the same commit.
+name: Set up the gate tools
+description: Install uv, just and, if asked, pre-commit and the .NET SDK, pinned.
+
+inputs:
+  pre-commit:
+    description: Also install pre-commit (for test-gates).
+    required: false
+    default: "false"
+  dotnet:
+    description: Also install the .NET SDK of global.json (for the .NET gates and test-gates).
+    required: false
+    default: "false"
+
+runs:
+  using: composite
+  steps:
+    - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # astral-sh/setup-uv v10.4.2
+      with:
+        version: "0.13.17"
+
+    # setup-uv puts the uv tool folder on the PATH, so the tools below are
+    # found in the next steps without a write to $GITHUB_PATH.
+    - name: Install just
+      shell: bash
+      run: uv tool install rust-just==1.60.0
+
+    - name: Install pre-commit
+      if: inputs.pre-commit == 'true'
+      shell: bash
+      run: uv tool install pre-commit==4.7.0
+
+    - name: Install the .NET SDK
+      if: inputs.dotnet == 'true'
+      uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # actions/setup-dotnet v6.1.0
+      with:
+        global-json-file: global.json
