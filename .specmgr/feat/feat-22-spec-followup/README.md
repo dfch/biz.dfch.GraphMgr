@@ -4,7 +4,7 @@ created: '2026-12-23T11:02:23.174+01:00'
 id: feat-22-spec-followup
 status: review
 type: feat
-updated: '2026-12-23T13:30:28.153+01:00'
+updated: '2026-12-23T13:31:00.332+01:00'
 version: 1.0.0
 ---
 
@@ -136,7 +136,7 @@ Conventions, carried over from FEAT feat-4-spike-cmp: accepted DECs keep their b
 #### Phase 170: Close-Out
 
 - [x] Task 170.100: Lint and validate all changed documents; check ACC-004 and ACC-007 by search. Done on 2026-12-23: `specmgr lint` passes on all 54 changed documents; no superseded document and nothing in `docs/history/` changed; the bodies of the accepted DECs outside `## Updates` are byte-identical to `dev`; the searches of ACC-004 and ACC-007 find only the expected places.
-- [ ] Task 170.110: TSK 066a53fa `done`; pull request into `dev`. TSK `done` on 2026-12-23.
+- [x] Task 170.110: TSK 066a53fa `done`; pull request into `dev`. TSK `done` on 2026-12-23; [PR #30](https://github.com/dfch/biz.dfch.GraphMgr/pull/30) opened on 2026-12-23.
 - [ ] Task 170.120: After the merge: close issue #22; this plan `done`.
 
 ## Progress
