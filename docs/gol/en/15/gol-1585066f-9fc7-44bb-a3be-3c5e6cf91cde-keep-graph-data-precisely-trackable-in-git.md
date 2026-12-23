@@ -4,7 +4,7 @@ created: '2026-10-13T03:49:36.390+02:00'
 id: 1585066f-9fc7-44bb-a3be-3c5e6cf91cde
 status: draft
 type: gol
-updated: '2026-12-22T18:36:09.101+01:00'
+updated: '2026-12-23T13:19:10.770+01:00'
 version: 1.0.0
 ---
 
@@ -48,7 +48,7 @@ First user message of session ses_ed8c0da78ffeLB78W5hsXJNOor (2026-10-10); git w
 
 ## More Information
 
-Raises PRB e1dd6083-cbd6-42da-a285-bf9e80c21d5a: Generic Typed Node/Link Graph with Git-Trackable Text Storage.
+Raises PRB e1dd6083-cbd6-42da-a285-bf9e80c21d5a: Generic Typed Node/Edge Graph with Plain-Text Storage under Version Control.
 
 ## Notes
 

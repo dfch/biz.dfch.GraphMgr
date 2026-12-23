@@ -4,7 +4,7 @@ created: '2026-10-13T05:01:12.748+02:00'
 id: 247fe425-e8d7-4eea-b8aa-1740da4ed943
 status: draft
 type: uc
-updated: '2026-12-23T11:02:56.437+01:00'
+updated: '2026-12-23T13:18:17.980+01:00'
 version: 1.0.0
 ---
 
@@ -14,11 +14,11 @@ version: 1.0.0
 
 ### Goal in Context
 
-As a user or developer, I want to build, keep in sync, and explore a graph of typed nodes and edges in GraphMgr, so that the graph stays accurate, git-trackable, and queryable through direct API writes, out-of-band edits, multi-hop traversal, and similarity search.
+As a user or developer, I want to build, keep in sync, and explore a graph of typed nodes and edges in GraphMgr, so that the graph stays accurate, works with version control such as git, and is queryable through direct API writes, out-of-band edits, multi-hop traversal, and similarity search.
 
 ### Scope
 
-GraphMgr as a whole: the API write path, the out-of-band filesystem change-detection path, and the derived SQLite relational index and sqlite-vec similarity layers.
+GraphMgr as a whole: the write path of the core library, the out-of-band change detection, the in-memory graph with the optional read-only SQL query index, and the similarity search.
 
 ### Level
 
@@ -26,29 +26,29 @@ Summary
 
 ### Preconditions
 
-- GraphMgr is running with its API, change-detection watcher, and derived indexes initialized.
-- JSON Schemas for the node and edge types in use already exist under the schemas directory.
+- GraphMgr is running and has reported ready: the in-memory graph has been rebuilt from the shard files, and change detection is active.
+- A type definition (JSON Schema or C# class) exists for each node and edge type in use.
 
 ### Success End Condition
 
-- The graph's nodes and edges exist as git-committed files and are reflected in the derived indexes.
-- The graph can be queried by multi-hop traversal and by name/description similarity, and returns current, consistent results.
+- The graph's nodes and edges exist as lines in the shard files of the data directory and are reflected in the in-memory graph (and in the optional SQL query index); the user commits the data directory at stable states, if it is under version control.
+- The graph can be queried by multi-hop traversal and by name and description similarity, and returns current, consistent results.
 
 ### Failed End Condition
 
-- A write is rejected (schema-validation failure, dangling edge, or invalid out-of-band file) without corrupting the rest of the graph or leaving a partial commit.
-- A query reports the system as not ready, rather than returning stale or partial results silently, while the index is rebuilding.
+- A write is rejected (validation failure, missing endpoint node, endpoint type not allowed, read-only shard) without changing any shard file or the in-memory graph.
+- An invalid line from an out-of-band edit is excluded and reported, and only its shard becomes read-only for API writes; the rest of the graph stays available.
+- A query reports the system, the SQL index or similarity search as not ready, rather than returning partial results silently, while it is being built.
 
 ### Primary Actor
 
-User or developer, through the ABI, REST API, MCP server, a text editor, or git.
+User or developer, through the core library (.NET API), the REST API, the MCP server, a text editor, or git.
 
 ### Secondary Actors
 
-- Local embedding model (for similarity queries)
-- sqlite-vec and the derived SQLite relational index
-- git (receives one commit per accepted write and carries out-of-band changes)
-- Filesystem watcher and periodic poll (for out-of-band change detection)
+- Filesystem (watch events and stat sweep, for out-of-band change detection)
+- Optional read-only SQL query index (ad-hoc queries)
+- Local embedding model, run in-process (similarity search)
 
 ### Trigger
 
@@ -72,11 +72,12 @@ Top
 ## Main Success Scenario
 
 1. The user or developer creates a node and wires up its edges through the API (UC 98135519-b97e-4df0-8386-45ee5a2fb66d).
-2. The developer may instead, or additionally, edit graph data directly on disk or through git, outside the API (UC 0b1ae5ce-bc8e-4e11-beb8-3b75455dfec8).
-3. GraphMgr's change-detection pipeline reconciles any out-of-band edits with the derived indexes, so both write paths converge to the same consistent state.
+2. The developer may instead, or additionally, edit shard files directly on disk or bring changes in through git, outside the API (UC 0b1ae5ce-bc8e-4e11-beb8-3b75455dfec8).
+3. GraphMgr's change detection reloads every externally changed shard into the in-memory graph and the optional SQL index, so both write paths converge to the same validated state.
 4. The user queries the graph with a multi-hop traversal to answer reachability and dependency-closure questions (UC 7f0637c2-9989-4d06-b1de-7c8a402aa17b).
 5. The user finds nodes or edges similar to a query by name and description, when exact identifiers are not known (UC 044b6e3d-fed2-4eaf-98c2-949ba2e6a0f7).
-6. The user repeats any of steps 1, 2, 4, or 5 as the graph and its usage evolve.
+6. The user commits the data directory at a stable state, if it is under version control.
+7. The user repeats any of steps 1, 2, 4, 5 or 6 as the graph and its usage evolve.
 
 ## Extensions
 
@@ -84,20 +85,23 @@ Each subordinate use case carries its own extensions and failure handling; see t
 
 ### Extension 1a. The write is rejected
 
-1. GraphMgr returns a structured rejection (schema-validation failure, dangling edge endpoint, or per-file validation failure) without a partial write or commit.
-2. The user or developer corrects the input and retries the applicable subordinate use case.
+1. GraphMgr returns a structured rejection (validation failure, missing endpoint node, endpoint type not allowed, or read-only shard) without changing any shard file.
+2. The user or developer corrects the input (or fixes the read-only shard) and retries the applicable subordinate use case.
 
-### Extension 4a. The index or embeddings are not yet available
+### Extension 2a. An out-of-band edit leaves invalid lines
 
-1. GraphMgr reports the system as not ready, instead of returning an empty, partial, or stale result.
-2. The user retries once the startup rebuild or pending synchronization completes.
+1. GraphMgr excludes and reports each invalid line (including merge-conflict markers and edges to missing nodes) and makes its shard read-only for API writes.
+2. The developer fixes the shard; change detection reloads it, and the shard is writable again.
+
+### Extension 4a. The SQL index or the embeddings are not yet available
+
+1. GraphMgr reports that part as not ready, instead of returning an empty, partial, or stale result; traversals on the in-memory graph are available as soon as GraphMgr has reported ready.
+2. The user retries once the index fill or the embedding build after ready has completed.
 
 ## Open Issues
 
-- The dangling-edge policy after an out-of-band node deletion is not yet resolved (see UC 0b1ae5ce-bc8e-4e11-beb8-3b75455dfec8).
-- Read-path consistency semantics while an out-of-band change is mid-sync are not yet resolved (see UC 7f0637c2-9989-4d06-b1de-7c8a402aa17b).
-- The entity file serialization format and node index-file naming convention are not yet decided (see UC 98135519-b97e-4df0-8386-45ee5a2fb66d).
-- The embedding model, vector dimensions, and cold-start re-embedding cost are not yet fixed (see UC 044b6e3d-fed2-4eaf-98c2-949ba2e6a0f7).
+- The search design (model, which entities are embedded, where the embeddings are kept, rebuild or cache) is open in issue #26 (see UC 044b6e3d-fed2-4eaf-98c2-949ba2e6a0f7).
+- The query operations offered over REST and MCP are open in issue #27; authentication and network interfaces in issue #28; type evolution and the meaning of `schema_version` in issue #29.
 
 ## Related Information
 
@@ -108,8 +112,16 @@ Each subordinate use case carries its own extensions and failure handling; see t
 - GOL 0503a9d2-0a80-4369-a295-ed978e3e4bef: Detect and Absorb Changes Made Outside the API
 - GOL a72b270f-2caf-4654-bf72-9dfa750f26ea: Support Multi-Hop and Similarity Queries of the Graph
 - GOL 1585066f-9fc7-44bb-a3be-3c5e6cf91cde: Keep Graph Data Precisely Trackable in Version Control
+- REQ 1676df3d-7581-406f-8367-df24cb780bb6: Core Library as the Single Implementation
+- REQ 18ddd689-0fac-49dc-acac-1e46bbb31c37: Operation Without Git
+- REQ d20e1a61-7dad-4978-812b-53f35287acf4: Per-Line Parse and Validation Failure Isolation
+- DEC 9bfe464d-7e78-42f9-8a59-c8467cfcb92f: Git Workflow: Commits at Stable States by the User, Feasible with Limits
+- DEC d44f7a55-6234-47ba-b0b8-a7fcae1b06b9: In-Memory Model and Cold Start: Objects with an Optional Read-Only SQLite Index, Full Rebuild on Every Start
+- DEC 1aa08a7f-1dce-4b15-a1ba-ca2367ad2da5: Change Detection: Throttled Stat Sweep plus Filesystem Watcher, Failure Isolation per Line
+- DEC 39d5bf8d-8be2-4cd9-8f9b-4c463225b28d: Type Definitions: JSON Schema or C# Class per Type, Never Both
+- Rewritten on 2026-12-23 (FEAT feat-22-spec-followup, TSK 066a53fa-5f53-4b60-9476-a990cf646b0d items U14 and U15), aligned with the rewritten subordinate UCs: GraphMgr makes no git commits (the user commits at stable states); the in-memory graph with the optional SQL index instead of the SQLite and sqlite-vec layers; ready after the in-memory rebuild, the SQL index and the embeddings after ready; watches and a throttled sweep instead of a periodic poll; per-line instead of per-file isolation; type definitions by JSON Schema or C# class; the core library instead of the ABI; the decided open issues (dangling edges, read consistency, serialization format, index-file naming) dropped.
 
 ### Assumptions
 
-- The git working tree of text files remains the sole source of truth; derived indexes (SQLite, sqlite-vec) are rebuildable caches, never authoritative.
-- All write paths funnel through the single shared core library, so API writes and out-of-band edits converge to the same validated, indexed state.
+- The shard files in the data directory are the sole source of truth; the in-memory graph, the SQL index and the embeddings are derived and never authoritative.
+- All API writes go through the core library; out-of-band edits do not, but change detection reloads and validates them with the same rules, so both paths converge to the same validated state.

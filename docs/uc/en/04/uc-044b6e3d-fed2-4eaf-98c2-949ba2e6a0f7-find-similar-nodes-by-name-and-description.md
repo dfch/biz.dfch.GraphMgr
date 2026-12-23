@@ -4,7 +4,7 @@ created: '2026-10-13T04:24:19.548+02:00'
 id: 044b6e3d-fed2-4eaf-98c2-949ba2e6a0f7
 status: draft
 type: uc
-updated: '2026-12-23T11:02:58.532+01:00'
+updated: '2026-12-23T13:17:32.889+01:00'
 version: 1.0.0
 ---
 
@@ -14,11 +14,11 @@ version: 1.0.0
 
 ### Goal in Context
 
-As a user, I want to find nodes or edges that are semantically similar to a query (or to another entity), based on their name and description, so that I can discover related entities without knowing their exact identifiers.
+As a user, I want to find nodes or edges that are semantically similar to a query (or to another entity), based on their name and description, so that I can discover related entities without knowing their exact identifiers or wording.
 
 ### Scope
 
-GraphMgr's vector-similarity path: local embedding computation, the sqlite-vec store inside the shared SQLite database, and the query surface (ABI, REST, or MCP).
+GraphMgr's similarity path in the core library: the in-process computation of embeddings by a local model, the stored embeddings of the entities, the nearest-neighbour search, and the query surface (core library, REST API, MCP server). The search design (model, which entities are embedded, where the embeddings are kept, rebuild or cache) is open in issue #26.
 
 ### Level
 
@@ -26,7 +26,8 @@ User Goal
 
 ### Preconditions
 
-- The process has computed embeddings during its startup rebuild (or after the relevant entities were synced).
+- GraphMgr has reported ready.
+- The embeddings of the entities in scope are available.
 
 ### Success End Condition
 
@@ -34,16 +35,15 @@ User Goal
 
 ### Failed End Condition
 
-- If embeddings are not yet available (startup rebuild in progress), the query surface reports the system as not ready rather than returning an empty or partial result silently.
+- If the embeddings are not yet available (for example while they are being built after start), the query surface reports similarity search as not ready rather than returning an empty or partial result silently.
 
 ### Primary Actor
 
-User, through the ABI, REST API, or MCP server.
+User, through the core library (.NET API), the REST API or the MCP server.
 
 ### Secondary Actors
 
-- Local embedding model (no external API calls)
-- sqlite-vec extension inside the shared SQLite database
+- Local embedding model, run in-process by the core library (no external API calls, no separate helper process)
 
 ### Trigger
 
@@ -57,7 +57,7 @@ Occasional; supporting discovery rather than the primary read workload.
 
 1. The user submits a similarity query with free text, K, and an optional type filter.
 2. GraphMgr embeds the query text with the local model.
-3. GraphMgr runs a nearest-neighbor search over the stored embeddings via sqlite-vec.
+3. GraphMgr runs a nearest-neighbour search over the stored embeddings.
 4. GraphMgr applies the optional type filter and returns the top-K entities with their similarity scores.
 
 ## Extensions
@@ -67,10 +67,14 @@ Occasional; supporting discovery rather than the primary read workload.
 1. GraphMgr reuses the entity's stored embedding instead of recomputing one.
 2. Return to step 3.
 
+### Extension 3a. An entity was written or reloaded after its embedding was computed
+
+1. GraphMgr computes the embedding of the changed name and description before the entity is searched again.
+2. Return to step 3.
+
 ## Open Issues
 
-- Cold-start latency for embedding a large corpus is accepted but not yet benchmarked (tracked as a risk).
-- The embedding model and vector dimensions are implementation choices, not yet fixed.
+- The search design is open in issue #26 (owner decisions of 2026-12-23 recorded there: lexical search over name and description as the standard search; static embeddings for similarity search; no Python helper process; GPU support and transformer models deferred). Still to decide in a DEC: the model, which entities are embedded (nodes only, or edges with a description too), where the embeddings are kept, rebuilt at start or cached, and exact versus approximate nearest-neighbour search.
 
 ## Related Information
 
@@ -78,11 +82,13 @@ Occasional; supporting discovery rather than the primary read workload.
 
 - REQ 64d52fab-3260-4d96-aefe-a2e2aa4ad11f: Similarity Search over Name and Description
 - REQ 06f32855-c050-4fcd-8538-a3550ccff070: Full Rebuild of Derived State on Process Start
-- RSK 8401d706-a3dd-4205-9675-f73daec6d144: Cold-Start Degradation from Full Rebuild
+- REQ 2026f706-e8cd-42c7-be67-db7746c16374: Typed Entity
 - RSK 37596920-945b-46e1-a92b-6dad019d6c15: Cold-Start Cost of Re-Embedding
-- DEC 4a3b078a-852c-4a4e-87b5-816e17dd0a44: Derived State and Query Layer: Full Rebuild on Startup, SQLite with sqlite-vec
+- DEC d44f7a55-6234-47ba-b0b8-a7fcae1b06b9: In-Memory Model and Cold Start: Objects with an Optional Read-Only SQLite Index, Full Rebuild on Every Start
+- DEC 1b5181b9-4156-49a3-9b55-92d25b6348ff: Implementation Language: C# / .NET 10
+- Rewritten on 2026-12-23 (FEAT feat-22-spec-followup, TSK 066a53fa-5f53-4b60-9476-a990cf646b0d items U10 and U11): storage-neutral wording instead of sqlite-vec in the shared SQLite database (the SQL index is optional, DEC d44f7a55); embeddings no longer part of the startup rebuild (REQ 06f32855); the embedding computation in-process in the core library; the open issues replaced by the pointer to issue #26; the link to the superseded DEC 4a3b078a replaced by DEC d44f7a55 and DEC 1b5181b9; RSK 8401d706 dropped (it covers only the rebuild of the object graph and is closed; owner decision of 2026-12-23).
 
 ### Assumptions
 
-- The entity's schema includes name and description fields that feed the embedding.
-- Embeddings are a derived, rebuildable index: they are recomputed on every startup and on detected content changes, and never persisted across restarts.
+- Every entity has a name and may have a description (REQ 2026f706); these feed the embedding.
+- Embeddings are derived data, computed from name and description; whether they are rebuilt at start or cached is decided in the search design (issue #26).
