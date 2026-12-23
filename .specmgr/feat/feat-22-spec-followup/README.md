@@ -4,7 +4,7 @@ created: '2026-12-23T11:02:23.174+01:00'
 id: feat-22-spec-followup
 status: progress
 type: feat
-updated: '2026-12-23T11:04:17.068+01:00'
+updated: '2026-12-23T12:45:34.012+01:00'
 version: 1.0.0
 ---
 
@@ -52,7 +52,7 @@ Item groups of TSK 066a53fa: U1 to U15 (use cases), G1 to G3 (goals), P1 and P2 
 
 #### Explicitly Out Of Scope
 
-- New decisions on the design (for example the embedding DEC, the watcher library, a .NET graph library); the documents name them as open.
+- New decisions on the design (for example the search design of [issue #26](https://github.com/dfch/biz.dfch.GraphMgr/issues/26), the watcher library, a .NET graph library); the documents name them as open.
 - REQ, VCR and RSK content (done in FEAT feat-4-spike-cmp), except link lines with old titles (L1 to L3) and `spike/perf` references (O1).
 - The .NET scaffold and the implementation of GraphMgr.
 - Superseded documents and `docs/history/`.
@@ -169,9 +169,21 @@ Created from TSK 066a53fa-5f53-4b60-9476-a990cf646b0d (44 items) for [issue #22]
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
 
+#### 2026-12-23 12:50:00.000+01:00 - Search design: lexical search and static embeddings (owner decisions; input for the search DEC, [issue #26](https://github.com/dfch/biz.dfch.GraphMgr/issues/26))
+
+Owner decisions of 2026-12-23 on the open embedding design of REQ 64d52fab, DEC 1b5181b9 and DEC d44f7a55. Out of scope for this feature (no new design decisions); the search DEC and the REQ, VCR and RSK changes are tracked in [issue #26](https://github.com/dfch/biz.dfch.GraphMgr/issues/26).
+
+- Lexical search: yes. Word search over `name` and `description` with base forms, German compound splitting, and case and accent folding is the standard search.
+- Static embeddings (Model2Vec class): OK, for similarity search, in-process in C#, CPU only.
+- Python helper process ("sidecar"): rejected.
+- Deferred: GPU support (with CPU fallback), transformer embeddings (bge-small class), entity recognition.
+- No spike at this time. If a measurement is run later, it runs on `nxt` only.
+
+Effect on this feature: UC 044b6e3d and GOL a72b270f (Tasks 130.120 and 140.100) name neither a sidecar nor a vector store; they describe search over `name` and `description` and point to issue #26 for the search design.
+
 #### 2026-12-23 11:00:51.875+01:00 - Old titles in accepted DECs as `## Updates` entries
 
-L2 leaves the choice open for DEC bodies (an `## Updates` note, or accept as "as of acceptance"). Applied to L1 to L3 alike: each affected accepted DEC gets one `## Updates` entry with the current titles, and its link lines stay as of acceptance, as in FEAT feat-4-spike-cmp ("The titles and the wording above are as of acceptance and are not changed"). Agent default under the owner's instruction "do the small items"; the owner can revise it.
+L2 leaves the choice open for DEC bodies (an `## Updates` note, or accept as "as of acceptance"). Applied to L1 to L3 alike: each affected accepted DEC gets one `## Updates` entry with the current titles, and its link lines stay as of acceptance, as in FEAT feat-4-spike-cmp ("The titles and the wording above are as of acceptance and are not changed"). Agent default under the owner's instruction "do the small items"; confirmed by the owner on 2026-12-23 for the five DECs 0256d6fe, 2c4a32c5, 9bfe464d, 1aa08a7f and d44f7a55.
 
 ### Related PRs / Commits
 
