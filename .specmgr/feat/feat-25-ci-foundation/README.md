@@ -4,7 +4,7 @@ created: '2026-12-23T12:34:50.789+01:00'
 id: feat-25-ci-foundation
 status: planning
 type: feat
-updated: '2026-12-23T20:05:35.641+01:00'
+updated: '2026-12-23T20:07:55.502+01:00'
 version: 1.0.0
 ---
 
@@ -182,7 +182,7 @@ Adding a required check before its job exists on the branch blocks every pull re
 
 #### Phase 120: Python Tooling
 
-- [ ] Task 120.100: Remove `src/biz_dfch_graphmgr/` and the console script, convert `pyproject.toml` to a non-package tools project with ruff (and pytest if gate scripts get tests), set `.python-version` to 3.14, and commit `uv.lock` (REQ-003).
+- [x] Task 120.100: Remove `src/biz_dfch_graphmgr/` and the console script, convert `pyproject.toml` to a non-package tools project with ruff (and pytest if gate scripts get tests), set `.python-version` to 3.14, and commit `uv.lock` (REQ-003).
 
 #### Phase 130: .NET Scaffold
 
@@ -215,7 +215,7 @@ Adding a required check before its job exists on the branch blocks every pull re
 
 ### Current Status
 
-**As of 2026-12-23**: Phases 100 and 110 are done: the owner decisions are recorded, `tools/versions.env` is written, and the repository basics (`.gitattributes`, `.editorconfig`, CODEOWNERS, the commit-msg hook, REUSE) are in place; `reuse lint` is compliant. Next is Phase 120 (Python tooling). The branch `feat-25-ci-foundation` stays local until the CI workflow exists (Phase 150).
+**As of 2026-12-23**: Phases 100 to 120 are done: the owner decisions are recorded, `tools/versions.env` is written, the repository basics (`.gitattributes`, `.editorconfig`, CODEOWNERS, the commit-msg hook, REUSE) are in place, and Python is a non-package tools project on CPython 3.14.11 with ruff 0.17.8 locked in `uv.lock`; `reuse lint` is compliant. Next is Phase 130 (.NET scaffold). The branch `feat-25-ci-foundation` stays local until the CI workflow exists (Phase 150).
 
 ### Blockers
 
@@ -224,6 +224,14 @@ Adding a required check before its job exists on the branch blocks every pull re
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-23 20:07:41.668+01:00 - Python tooling (Task 120.100; Phase 120 done)
+
+- `src/biz_dfch_graphmgr/` and the console script `biz-dfch-graphmgr` are removed; `src/` no longer exists. `REUSE.toml` had no entry for it.
+- `pyproject.toml` describes the non-package tools project `biz-dfch-graphmgr-tools`: `requires-python = ">=3.14"`, `[tool.uv] package = false`, no `[build-system]`, no `[project.scripts]`, no runtime dependencies, and `[dependency-groups] dev = ["ruff>=0.17.8,<0.18"]` (the upper bound keeps the formatter style of one ruff minor release). pytest is not added: there are no gate scripts yet (Phase 140).
+- `[tool.ruff]` follows dfch/biz.dfch.SpecMgr (`line-length = 120`, `select = ["E", "F", "W"]`, `E501` ignored in `tests/**/*.py`), with `target-version = "py314"`, `include = ["*.py", "*.pyi", "pyproject.toml"]`, `extend-exclude = ["docs", ".specmgr", "diagrams", "*.md"]` and `force-exclude = true`. ruff 0.17 includes Markdown in its default file set (it formats the Python code blocks); the `include` and the `*.md` exclusion keep every Markdown file out, also when a path is given on the command line. The frozen spike scripts in `.specmgr/feat/` are not checked.
+- `.python-version` is `3.14.11`, equal to `PYTHON_VERSION` in `tools/versions.env`. `uv lock` (uv 0.13.17) wrote `uv.lock` with ruff 0.17.8 (released 2026-12-17, the latest release on 2026-12-23); `REUSE.toml` covers `uv.lock` with an annotation because uv rewrites the file.
+- Gate evidence: `uv lock --check` passes; `uv sync --frozen` and `uv run --frozen python --version` give `Python 3.14.11` (uv downloaded CPython 3.14.11); `uv run --frozen ruff check` reports "All checks passed!" and `ruff format --check` passes; `ruff check --show-files` lists only `pyproject.toml`; `ruff format --check` with explicit paths to `README.md`, `AGENTS.md`, `docs`, `diagrams` and a spike script finds no Python files; `uvx reuse==6.3.0 lint`: 366 / 366 files, compliant with REUSE 3.3.
 
 #### 2026-12-23 20:05:09.187+01:00 - Repository basics (Tasks 110.100 to 110.120; Phase 110 done)
 
