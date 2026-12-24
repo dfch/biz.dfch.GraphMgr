@@ -22,7 +22,7 @@ Prerequisites, with the versions of `tools/versions.env`:
 
 Branch model: feature branches go into `dev`; a release goes `dev` -> `release/x.y` -> `main` (tagged `vX.Y.Z`) and back into `dev` ([SOP: Release: Branch Model and Release Procedure](docs/sop/en/97/976e3a47-e729-4f01-9ded-fa5ffa322640-release-branch-model-and-release-procedure.md)).
 
-`just --list` shows the recipes. Each gate is one recipe, and CI runs each gate as its own job with the same `just <gate>`: `.github/workflows/ci.yml` runs every gate except `check-branch-flow`, which `.github/workflows/branch-flow.yml` runs, also when the base of a pull request changes. With the target rulesets (feature plan `feat-25-ci-foundation`, `branch-protection.md`), a pull request needs every required check and 1 approving review (by a code owner for the paths in `.github/CODEOWNERS`); only the admin can merge without the review, and nobody without the checks.
+`just --list` shows the recipes. Each gate is one recipe, and CI runs each gate as its own job with the same `just <gate>`: `.github/workflows/ci.yml` runs every gate except `check-branch-flow`, which `.github/workflows/branch-flow.yml` runs, also when the base of a pull request changes. With the target rulesets (feature plan `feat-25-ci-foundation`, `branch-protection.md`), a pull request needs every required check and 1 approving review by a code owner (`.github/CODEOWNERS` has the catch-all `* @dfch`, so every path has one); only the admin can merge without the review, and nobody without the checks.
 
 | Gate | Checks |
 |---|---|

@@ -122,10 +122,11 @@ How the two rulesets of a branch work together (GitHub docs, read on 2026-12-24)
   required to open a pull request [...] can then choose to bypass any branch protections and merge that pull
   request", "Creating rulesets for a repository",
   <https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/creating-rulesets-for-a-repository>).
-  Every other contributor needs 1 approving review; if the pull request changes a file that has a code owner in
-  `.github/CODEOWNERS`, the approval must come from a code owner (REST: `require_code_owner_review` "Require an
-  approving review in pull requests that modify files that have a designated code owner"). Today `dfch` is the code
-  owner of every listed path and the only person with write access, so every approval comes from `dfch`.
+  Every other contributor needs 1 approving review, and it must come from a code owner (REST:
+  `require_code_owner_review` "Require an approving review in pull requests that modify files that have a designated
+  code owner"). `.github/CODEOWNERS` gives every file a code owner with its first rule, the catch-all `* @dfch` (owner
+  decision of 2026-12-24, Task 158.140), so this holds for every pull request, not only for the gate-defining paths.
+  Today `dfch` is the code owner and the only person with write access, so every approval comes from `dfch`.
 - A required check that is broken for everybody (for example a GitHub outage) can no longer be bypassed in the merge
   box. The admin can still disable or change a ruleset (REQ-012: with the GET output before and after in Updates).
 
@@ -173,7 +174,8 @@ title or body of a pull request was edited, or the base branch of a pull request
 whose base is changed to `main` is checked again against the new base, and only this cheap job runs again on an edit.
 
 For a `pull_request` event the workflow file and the gate scripts come from the pull request itself, so a pull request
-could change a gate. `.github/` and `scripts/` have a code owner (`.github/CODEOWNERS`), so the review rulesets require
+could change a gate. Every path, `.github/` and `scripts/` included, has a code owner (`.github/CODEOWNERS`, with the
+catch-all `* @dfch` and explicit entries for the gate-defining paths), so the review rulesets require
 the code owner's approval for such a change by anybody but the admin, and the fork pull request approval (step 2e) stops
 the workflows of a fork from running before a maintainer has looked at them.
 
@@ -639,9 +641,11 @@ the bypass of `dev-review` does not cover the required checks of `dev-checks`. C
   say whether the `pull_request` rule of `release-checks` (no bypass) also rejects the push that creates a new
   matching branch. This is not new in Phase 158 (the `release` ruleset of Phase 157 had the same rule), but the admin
   can no longer bypass it. If the push is rejected, the owner decides how release branches are created.
-- **Code owner coverage.** `require_code_owner_review` applies only to the files that `.github/CODEOWNERS` lists
-  (REQ-008: `.github/`, `justfile`, `scripts/`, `tools/`, `.pre-commit-config.yaml`, `global.json`,
-  `Directory.*.props`, `docs/dec/`, `AGENTS.md`). A pull request that changes only other files (for example `src/`)
-  needs 1 approval by anybody with write access, not by a code owner. Today `dfch` is the only person with write
-  access, so it is the same person. A `* @dfch` line in CODEOWNERS would require the code owner for every file; it is
-  not part of REQ-008 and is the owner's choice.
+- **Code owner coverage (resolved by the owner decision of 2026-12-24, Task 158.140).** `require_code_owner_review`
+  applies only to the files that `.github/CODEOWNERS` covers. Before the decision CODEOWNERS listed only the
+  gate-defining paths (`.github/`, `justfile`, `scripts/`, `tools/`, `.pre-commit-config.yaml`, `global.json`,
+  `Directory.*.props`, `docs/dec/`, `AGENTS.md`), so a pull request that changed only other files (for example `src/`)
+  needed 1 approval by anybody with write access, not by a code owner. Following the principle "do not assume that
+  only `dfch` opens pull requests", CODEOWNERS now has the catch-all `* @dfch` as its first rule (REQ-008); the
+  explicit entries stay after it (the last matching pattern wins) and mark the gate-defining paths. So every pull
+  request of a contributor other than the admin needs the code owner's review for every path.

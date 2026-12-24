@@ -4,7 +4,7 @@ created: '2026-12-23T12:34:50.789+01:00'
 id: feat-25-ci-foundation
 status: review
 type: feat
-updated: '2026-12-24T21:35:59.482+01:00'
+updated: '2026-12-24T22:21:33.329+01:00'
 version: 1.0.0
 ---
 
@@ -50,7 +50,7 @@ The GitHub state on 2026-12-23 (read with `gh api`, GET only): `dev` and `main` 
   - `reuse-lint`: the repository complies with the REUSE Specification 3.3, with every file licensed `AGPL-3.0-only` (Q3).
   - `diagrams`: the committed PlantUML renders are complete and up to date. It is a report and not a required check until GitHub issue #22 has rendered `diagrams/uc/*.puml`.
 - REQ-007: Every `uses:` in `.github/` shall be pinned to a full commit SHA with the action name and release tag in a comment. Workflows shall set `permissions: contents: read` at the top level, and checkout shall use `persist-credentials: false` where no push is needed.
-- REQ-008: `.github/CODEOWNERS` shall cover `.github/`, the `justfile`, `scripts/`, `tools/`, `.pre-commit-config.yaml`, `global.json`, the `Directory.*.props` files, `docs/dec/` and `AGENTS.md`.
+- REQ-008: `.github/CODEOWNERS` shall have the catch-all `* @dfch` as its first rule, so that every path has a code owner (owner decision of 2026-12-24, Task 158.140), and shall keep `.github/`, the `justfile`, `scripts/`, `tools/`, `.pre-commit-config.yaml`, `global.json`, the `Directory.*.props` files, `docs/dec/` and `AGENTS.md` as explicit entries after it, which mark the gate-defining paths.
 - REQ-009: The commit-msg hooks in `.pre-commit-config.yaml` shall enforce the same rules as the `commit-check` gate.
 - REQ-010: `dev`, `main` and `release/*` shall each be protected by two rulesets (owner decision 4 of Phase 158, which supersedes Q5). The checks ruleset `<name>-checks` shall have no bypass actors: pull request required with 0 approvals, the blocking gates as required status checks with `strict` on (off on `main`; owner decision 2 of 2026-12-24; `do_not_enforce_on_create` on `release/*` only), deletion and non-fast-forward blocked, the `code_scanning` rule, and merge commit as the only allowed merge method (no squash, no rebase; Q1). The review ruleset `<name>-review` shall require a pull request with 1 approving review and code owner review (stale reviews dismissed on push, merge commit only), with the admin role as the only bypass actor, in mode `pull_request`; so nobody, the admin included, can skip the checks, and the admin alone can merge without a second person. A tag ruleset `release-tags` without bypass actors shall block the deletion, update and non-fast-forward of the `v*` tags, and a tag ruleset `release-tags-create` shall allow only the admin role (bypass mode `always`) to create them. A required check shall be added to a ruleset only after the workflow job exists on the branch the ruleset protects.
 - REQ-011: The repository settings shall be (Q6; owner decisions 6 to 10 of Phase 158): allowed actions "selected" (GitHub-owned actions plus `astral-sh/setup-uv@*`, `verified_allowed` false; confirmed by the owner) with SHA pinning required; approval required for the fork pull request workflows of all external contributors (`approval_policy` `all_external_contributors`); CodeQL default setup for C#, actions and Python, with a `code_scanning` rule in the three checks rulesets (`security_alerts_threshold` `high_or_higher`, `alerts_threshold` `none`); Dependabot alerts and Dependabot security updates on; and `.github/dependabot.yml` for `github-actions`, `nuget` and `uv`. The repository merge settings shall allow merge commits only, with `allow_update_branch` true and `delete_branch_on_merge` true (`release/*` is kept by the `deletion` rule of its checks ruleset).
@@ -234,6 +234,7 @@ Adding a required check before its job exists on the branch blocks every pull re
 - [x] Task 158.110: Owner decisions 4 to 10 of Phase 158 in `branch-protection.md`: the split rulesets `<name>-checks` and `<name>-review`, the tag ruleset `release-tags-create`, the fork pull request approval, Dependabot security updates, `allow_update_branch`, `delete_branch_on_merge`, the allowed actions as confirmed; the target-state table, the commands, the checks and the order; the 15 required checks with their source; the open owner points on a retargeted pull request and on forks resolved.
 - [x] Task 158.120: Owner decision 3 of Phase 158: the SOP 976e3a47-e729-4f01-9ded-fa5ffa322640 set to `active` (draft -> approved -> active), and its text updated for `branch-flow.yml`, the fork check, the review, and who creates tags and merges.
 - [x] Task 158.130: This plan (REQ-006, REQ-010, REQ-011, REQ-014, ACC-006 to ACC-008, ACC-010, Scope, Design Notes, Tasks, Decisions Made, Updates, Current Status), `AGENTS.md`, `README.md`, and the comment of `.github/CODEOWNERS`.
+- [x] Task 158.140: Add a catch-all `* @dfch` to `.github/CODEOWNERS` (owner decision of 2026-12-24).
 
 #### Phase 160: GitHub Settings
 
@@ -250,7 +251,7 @@ Adding a required check before its job exists on the branch blocks every pull re
 
 ### Current Status
 
-**As of 2026-12-24 21:34**: Phases 100 to 158 and Task 160.100 are done. Phase 158 (not yet committed or pushed; the orchestrator commits and pushes) hardened the controls for more than one contributor: `check-branch-flow` runs in its own workflow `branch-flow.yml`, also when the base of a pull request changes, and fails a pull request into `main` from a fork; `branch-protection.md` has eight rulesets (a checks ruleset without bypass and a review ruleset with 1 approval, code owner review and the admin bypass per protected branch; `release-tags` and `release-tags-create`) and the settings for fork workflows, Dependabot security updates, `allow_update_branch` and `delete_branch_on_merge`; the SOP is `active`; `just test-gates` passes 176 tests; every gate passes locally except `diagrams` (unchanged 7 findings). Open for the owner (`branch-protection.md`, "Points for the owner"): whether the push that creates `release/x.y` passes the `pull_request` rule of `release-checks` (to verify at the first release), and whether CODEOWNERS should cover every path. The state before Phase 158: PR #32 (`feat-25-ci-foundation` into `dev`) is open. CI run 51426550108 on PR #32 (head `fdb51cda`) is green in every job except `diagrams`, which stays red as a report until issue #22 (ACC-005). Phase 157 added the branch and release model of the owner decisions of 2026-12-24 (not yet pushed; the orchestrator commits and pushes Phases 155 and 157): the gate `check-branch-flow` (16 CI jobs, 15 required checks), the exclusion of protected commits in `commit-check`, the `release/*` and tag rulesets in `branch-protection.md`, `VersionPrefix` 0.1.0, and the release SOP 976e3a47-e729-4f01-9ded-fa5ffa322640. Every gate passes locally except `diagrams` (unchanged 7 findings), and `just test-gates` passes 156 tests. ACC-001 to ACC-005, ACC-009 and ACC-010 are met. Waiting for the merge of PR #32. Open: Tasks 160.110 to 160.130 (owner-approved, after the merge into `dev`: the settings and the six `dev`, `release/*` and tag rulesets; the two `main` rulesets at the first release `release/0.1`, which needs no bypass) and Task 170.100 (close-out after the merge); ACC-006 to ACC-008 depend on them.
+**As of 2026-12-24 22:21**: Phases 100 to 158 (with Task 158.140: the catch-all `* @dfch` in `.github/CODEOWNERS`, owner decision of 2026-12-24) and Task 160.100 are done. Phase 158 (not yet committed or pushed; the orchestrator commits and pushes) hardened the controls for more than one contributor: `check-branch-flow` runs in its own workflow `branch-flow.yml`, also when the base of a pull request changes, and fails a pull request into `main` from a fork; `branch-protection.md` has eight rulesets (a checks ruleset without bypass and a review ruleset with 1 approval, code owner review and the admin bypass per protected branch; `release-tags` and `release-tags-create`) and the settings for fork workflows, Dependabot security updates, `allow_update_branch` and `delete_branch_on_merge`; the SOP is `active`; `just test-gates` passes 176 tests; every gate passes locally except `diagrams` (unchanged 7 findings). Open for the owner (`branch-protection.md`, "Points for the owner"): whether the push that creates `release/x.y` passes the `pull_request` rule of `release-checks` (to verify at the first release); the point on code owner coverage is resolved by the catch-all of Task 158.140. The state before Phase 158: PR #32 (`feat-25-ci-foundation` into `dev`) is open. CI run 51426550108 on PR #32 (head `fdb51cda`) is green in every job except `diagrams`, which stays red as a report until issue #22 (ACC-005). Phase 157 added the branch and release model of the owner decisions of 2026-12-24 (not yet pushed; the orchestrator commits and pushes Phases 155 and 157): the gate `check-branch-flow` (16 CI jobs, 15 required checks), the exclusion of protected commits in `commit-check`, the `release/*` and tag rulesets in `branch-protection.md`, `VersionPrefix` 0.1.0, and the release SOP 976e3a47-e729-4f01-9ded-fa5ffa322640. Every gate passes locally except `diagrams` (unchanged 7 findings), and `just test-gates` passes 156 tests. ACC-001 to ACC-005, ACC-009 and ACC-010 are met. Waiting for the merge of PR #32. Open: Tasks 160.110 to 160.130 (owner-approved, after the merge into `dev`: the settings and the six `dev`, `release/*` and tag rulesets; the two `main` rulesets at the first release `release/0.1`, which needs no bypass) and Task 170.100 (close-out after the merge); ACC-006 to ACC-008 depend on them.
 
 ### Blockers
 
@@ -259,6 +260,12 @@ Adding a required check before its job exists on the branch blocks every pull re
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-24 22:21:00.631+01:00 - Catch-all code owner (Task 158.140 done)
+
+- `.github/CODEOWNERS`: new first rule `* @dfch`; the header comment explains the catch-all and why it must stay first (the last matching pattern wins); the specific entries are unchanged and mark the gate-defining paths.
+- This plan: REQ-008, Task 158.140, Decisions Made, Current Status. `branch-protection.md`: the owner point "Code owner coverage" is resolved, and the statements that the code owner review covers only the listed paths are adjusted. `AGENTS.md` and `README.md`: "a code owner's for the paths in `.github/CODEOWNERS`" changed to say that the code owner (catch-all) reviews every path.
+- No GitHub setting was changed.
 
 #### 2026-12-24 21:34:44.572+01:00 - Multi-contributor hardening (Phase 158 done)
 
@@ -394,6 +401,12 @@ Baseline: specmgr 0.40.0 lints the 109 tracked specmgr documents of `dev`, exclu
 ### Decisions Made
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-24 22:21:00.631+01:00 - Code owner coverage: catch-all in CODEOWNERS (owner decision of 2026-12-24; Task 158.140)
+
+- Decision: `.github/CODEOWNERS` gets the catch-all `* @dfch` as its first rule. The specific entries of REQ-008 stay after it; they also name `@dfch` and mark the gate-defining paths. In CODEOWNERS the last matching pattern wins, so the catch-all must be first, or it would override the specific entries.
+- Reason: the owner's principle of Phase 158, "do not assume that only `dfch` opens pull requests". `require_code_owner_review` of the `<name>-review` rulesets applies only to the paths that CODEOWNERS covers; without the catch-all a pull request that changes only other files (for example `src/`) would need 1 approval by anybody with write access, not by a code owner. With the catch-all, every pull request of a contributor other than the admin needs the code owner's review for every path.
+- This resolves the open owner point "Code owner coverage" of `branch-protection.md`.
 
 #### 2026-12-24 21:34:44.572+01:00 - Multi-contributor hardening (owner decisions of 2026-12-24; Phase 158)
 
