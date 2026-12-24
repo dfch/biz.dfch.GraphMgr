@@ -4,7 +4,7 @@ created: '2026-12-20T22:11:04.528+01:00'
 id: 1aa08a7f-1dce-4b15-a1ba-ca2367ad2da5
 status: accepted
 type: dec
-updated: '2026-12-23T13:25:48.465+01:00'
+updated: '2026-12-24T23:30:16.001+01:00'
 version: 1.0.0
 ---
 
@@ -191,6 +191,10 @@ Network filesystems and polling (the spike ran on local ext4 only); the throttle
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-24 23:30:10.000+01:00 - Cross-shard edge re-validation (FEAT feat-22-spec-followup)
+
+The body above is as of acceptance and is not changed. Refinement of "read-only for the API until it is fixed (S7)" by owner decision of 2026-12-24 (FEAT feat-22-spec-followup, Tasks 167.100 and 168.110): when the reload of a node shard removes, restores, changes or invalidates a node, the edge lines that reference it are re-validated in every shard, as part of the reload and under the single writer lock, so an edge shard can become read-only or be released without a change of its own file (REQ e3883e45-2df2-46c0-8a18-1178f86c3ae6: Cross-Shard Edge Re-Validation on Node Change; REQ d20e1a61-7dad-4978-812b-53f35287acf4). This stays within the decision of this DEC: failure isolation per line, a shard with invalid lines read-only.
 
 ### 2026-12-23 13:25:28.516+01:00 - RSK outcome and spike paths (FEAT feat-22-spec-followup)
 

@@ -4,7 +4,7 @@ created: '2026-10-13T04:23:48.253+02:00'
 id: 7f0637c2-9989-4d06-b1de-7c8a402aa17b
 status: draft
 type: uc
-updated: '2026-12-24T23:04:19.281+01:00'
+updated: '2026-12-24T23:29:26.392+01:00'
 version: 1.0.0
 ---
 
@@ -67,7 +67,7 @@ Traversal results come from the in-memory graph, not from a re-scan of the shard
 
 ### Extension 2a. A write or a shard reload happens while the query runs
 
-1. The query takes no lock and sees the graph as it was either before or after each complete write or shard reload, never a partial one (for writes DEC ad34e8d1-ba76-4176-affc-31f843d94961 and REQ 6d237d5a-0bab-4bce-b331-51d4a2c008c2; for shard reloads the owner decision of 2026-12-23, FEAT feat-22-spec-followup Task 120.150).
+1. The query takes no lock and sees the graph as it was either before or after each complete write or shard reload, never a partial one (for writes DEC ad34e8d1-ba76-4176-affc-31f843d94961 and REQ 6d237d5a-0bab-4bce-b331-51d4a2c008c2; for shard reloads the owner decision of 2026-12-23, FEAT feat-22-spec-followup Task 120.150). A shard reload includes the re-validation of the edges in other shards that reference its nodes, under the writer lock (REQ e3883e45-2df2-46c0-8a18-1178f86c3ae6), so a query never sees a removed node's edges without the node.
 2. A subsequent query reflects the change; an out-of-band change is visible at the latest within the throttle interval plus the time to reload the shard (REQ 0acf8b18-5a02-4a84-a210-c5f634f91fc7).
 
 ### Extension 4a. The user needs an ad-hoc query that the traversal API does not offer
@@ -76,7 +76,7 @@ Traversal results come from the in-memory graph, not from a re-scan of the shard
 2. GraphMgr runs the query on the optional SQL query index; it rejects any statement that would modify data and stops a query that exceeds the run-time limit.
 3. GraphMgr returns the result rows to the user.
 
-### Extension 4b. The SQL query index is disabled or not yet filled
+### Extension 4b. At Extension 4a step 2, the SQL query index is disabled or not yet filled
 
 1. GraphMgr reports the SQL query index as not enabled, or as not ready while it is being filled after start, instead of returning an empty result.
 2. The user retries after the fill, or uses the traversal of the main scenario.
@@ -104,6 +104,7 @@ Traversal results come from the in-memory graph, not from a re-scan of the shard
 - DEC 1b5181b9-4156-49a3-9b55-92d25b6348ff: Implementation Language: C# / .NET 10
 - Rewritten on 2026-12-23 (FEAT feat-22-spec-followup, TSK 066a53fa-5f53-4b60-9476-a990cf646b0d items U12 and U13): traversal on the in-memory graph instead of recursive CTEs over the SQLite index; SQL only as the optional ad-hoc path; networkx replaced by a .NET graph library or own code (open); the read-consistency open issue stated as decided (owner decision of 2026-12-23; DEC ad34e8d1, REQ 0acf8b18); "data directory" instead of "git working tree"; the SQL column note moved to the optional index; links to the superseded REQ 4d76e656 and DEC 4a3b078a replaced.
 - Revised on 2026-12-23 after the feature review (FEAT feat-22-spec-followup, Phase 165): actor names harmonised; Extension 4a runs the SQL query through GraphMgr; new Extension 4b for a disabled or not yet filled SQL index (REQ 74be7451); the harder-algorithm extension is now 4c; Extension 2a cites the owner decision for shard reloads.
+- Revised on 2026-12-24 after the follow-up review (FEAT feat-22-spec-followup, Task 168.160): Extension 4b names its condition "at Extension 4a step 2" (the specmgr UC format does not accept nested numbers such as 4a2a); Extension 2a includes the cross-shard re-validation in the reload (REQ e3883e45).
 
 ### Assumptions
 

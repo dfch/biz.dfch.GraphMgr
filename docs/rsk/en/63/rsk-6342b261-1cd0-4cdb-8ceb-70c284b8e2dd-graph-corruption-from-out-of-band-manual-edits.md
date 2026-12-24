@@ -4,7 +4,7 @@ created: '2026-10-13T04:03:49.232+02:00'
 id: 6342b261-1cd0-4cdb-8ceb-70c284b8e2dd
 status: open
 type: rsk
-updated: '2026-12-23T13:26:35.454+01:00'
+updated: '2026-12-24T23:29:49.620+01:00'
 version: 1.0.0
 ---
 
@@ -20,7 +20,7 @@ A malformed, mid-write, schema-invalid or conflict-marked line lands in a shard 
 
 ## Consequence
 
-Without isolation, a single bad line could block loading of the whole graph, an API rewrite of the shard could silently drop the bad line, or queries could return stale or inconsistent results for entities that did not change. With per-line isolation the damage stays isolated but can be wide: one bad merge can make many shards read-only for API writes at the same time, until the user fixes the lines.
+Without isolation, a single bad line could block loading of the whole graph, an API rewrite of the shard could silently drop the bad line, or queries could return stale or inconsistent results for entities that did not change. With per-line isolation the damage stays isolated but can be wide: one bad merge can make many shards read-only for API writes at the same time, until the user fixes the lines. One out-of-band deletion or breakage of a node line also makes the edges of that node invalid, so edge shards that nobody touched can become read-only.
 
 ## Scope
 
@@ -42,12 +42,13 @@ reduce
 
 Designed, not yet implemented:
 
-- Per-line isolation (REQ d20e1a61-7dad-4978-812b-53f35287acf4, DEC 1aa08a7f-1dce-4b15-a1ba-ca2367ad2da5): a line that fails to parse, fails validation, lies in the wrong shard, duplicates an id, or (for an edge) references a missing node or violates its endpoint constraints is excluded from the in-memory graph and reported; all other lines and shards load; the shard is read-only for API writes until a later detected change leaves it without invalid lines, so an API rewrite cannot silently drop the invalid lines. Merge-conflict markers are invalid lines.
+- Per-line isolation (REQ d20e1a61-7dad-4978-812b-53f35287acf4, DEC 1aa08a7f-1dce-4b15-a1ba-ca2367ad2da5): a line that fails to parse, fails validation, lies in the wrong shard, duplicates an id, or (for an edge) references a missing node or violates its endpoint constraints is excluded from the in-memory graph and reported; all other lines and shards load; the shard is read-only for API writes until a later detected change of the shard, or a re-validation of its edge lines after a node change, leaves it without invalid lines, so an API rewrite cannot silently drop the invalid lines. Merge-conflict markers are invalid lines.
+- Cross-shard edge re-validation (REQ e3883e45-2df2-46c0-8a18-1178f86c3ae6): when the reload of a node shard removes, restores, changes or invalidates a node, the edges that reference it are re-validated in every shard, as part of the reload and under the writer lock; dangling edges are excluded at once, and restoring the node line re-admits them and releases their shards without a change of the edge shard files.
 - No lost updates (REQ 3595f46a-0f4e-4a7e-b64b-4c21f0fb460a): an API write to a shard that changed outside the API first reloads it, so the out-of-band change is kept.
 - Endpoint constraints (REQ dbf313a2-9d40-4d7b-9938-2ebb4b43d816): an edge line that violates the allowed endpoint types of its edge type is an invalid line.
 - A debounce of 100 to 300 ms on watch events (DEC 1aa08a7f-1dce-4b15-a1ba-ca2367ad2da5, REQ fd11706d-0152-4319-aa9c-d9bb6935abed; carried forward, not measured) absorbs mid-save event bursts.
 
-The former open issue, flag versus cascade for edges dangling after an out-of-band node deletion, is resolved: such an edge is an invalid line; it is excluded and its shard is read-only until fixed (REQ d20e1a61-7dad-4978-812b-53f35287acf4).
+The former open issue, flag versus cascade for edges dangling after an out-of-band node deletion, is resolved: such an edge is an invalid line; it is excluded and its shard is read-only until the node line is restored or the edge lines are removed (REQ d20e1a61-7dad-4978-812b-53f35287acf4, REQ e3883e45-2df2-46c0-8a18-1178f86c3ae6).
 
 ## Residual Assessment
 
@@ -73,6 +74,7 @@ First design discussion, 2026-10-10/11 (`docs/history/first-conversation.md` sec
 See DEC 1aa08a7f-1dce-4b15-a1ba-ca2367ad2da5: Change Detection: Throttled Stat Sweep plus Filesystem Watcher, Failure Isolation per Line, which replaces the superseded DEC 3cccd4cb-f488-4a6f-8005-f38d2b5e92ef as the basis of this risk, and DEC 2c4a32c5-c9a7-4ad7-8740-53288b3ff15b: Overall Approach: Bespoke System Following the specmgr Pattern. Related requirements:
 
 - REQ d20e1a61-7dad-4978-812b-53f35287acf4: Per-Line Parse and Validation Failure Isolation
+- REQ e3883e45-2df2-46c0-8a18-1178f86c3ae6: Cross-Shard Edge Re-Validation on Node Change
 - REQ 3595f46a-0f4e-4a7e-b64b-4c21f0fb460a: No Lost Updates on Shard Rewrite
 - REQ dbf313a2-9d40-4d7b-9938-2ebb4b43d816: Edge Type Endpoint Constraints
 - REQ fd11706d-0152-4319-aa9c-d9bb6935abed: Change Detection through Two Directory Watches and a Throttled Sweep
@@ -84,3 +86,5 @@ Reassessment on 2026-12-22 (FEAT feat-4-spike-cmp, RSK walkthrough with the owne
 Reason for the raised initial assessment (2026-12-22, FEAT feat-4-spike-cmp, Phase 140; values unchanged, under owner review): with sharded JSONL a shard file holds many entities, about 1 500 at 12 million entities (12 000 000 / 8 192 shard files). Hand edits and git merges therefore touch files that are shared with other entities far more often than with one file per entity, which raises the probability from 2 to 3. One bad merge (for example conflict markers left in the files) can make many shards read-only at once: the failure stays isolated per line and per shard, but it is wide.
 
 Residual assessment corrected on 2026-12-22 (FEAT feat-4-spike-cmp, Phase 140, owner decision): from Probability 1, Impact 2 to Probability 2, Impact 2. The mitigations (per-line isolation, read-only shards, no lost updates, debounce) make the damage smaller and isolated, but they do not make bad merges or faulty hand edits less frequent; only the debounce and the lost-update check remove some causes, so the probability drops from 3 to 2, not to 1.
+
+Update on 2026-12-24 (FEAT feat-22-spec-followup, Task 168.170; owner decision on the cross-shard re-validation, REQ e3883e45-2df2-46c0-8a18-1178f86c3ae6): cause, consequence and mitigation now cover that one out-of-band node deletion or breakage can make the edge shards of that node read-only, in shards nobody touched, and that restoring the node line releases them. Assessment values unchanged (initial Probability 3, Impact 3; residual Probability 2, Impact 2), proposed for owner review: the wider read-only area is a safe failure (no data is lost or silently dropped, reads continue), and the re-validation makes the dangling edges visible at once instead of at the next reload of their shards.

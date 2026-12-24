@@ -21,8 +21,8 @@ User -> p5: The user or developer corrects the input (or fixes the read-only sha
 end
 User -> Filesystem: The developer may instead, or additionally, edit shard files directly on disk or bring changes in through git, outside the API (UC 0b1ae5ce-bc8e-4e11-beb8-3b75455dfec8).
 alt An out-of-band edit leaves invalid lines
-p5 -> User: GraphMgr excludes and reports each invalid line (including merge-conflict markers and edges to missing nodes) and makes its shard read-only for API writes.
-User -> Filesystem: The developer fixes the shard; change detection reloads it, and the shard is writable again.
+p5 -> User: GraphMgr excludes and reports each invalid line (including merge-conflict markers and edges to missing nodes) and makes its shard read-only for API writes; a removed or invalid node also makes its edges in other shards invalid, and their shards read-only.
+User -> Filesystem: The developer fixes the shard, or restores the node line, outside the API; change detection reloads it, re-validates the affected edges, and every shard without invalid lines is writable again.
 end
 p5 -> p3: GraphMgr's change detection reloads every externally changed shard into the in-memory graph and the optional SQL index, so both write paths converge to the same validated state.
 User -> p5: The user queries the graph with a multi-hop traversal to answer reachability and dependency-closure questions (UC 7f0637c2-9989-4d06-b1de-7c8a402aa17b).
@@ -48,8 +48,9 @@ end note
 note left of User
   A write is rejected (validation failure, missing endpoint node, endpoint type not allowed, read-only
   shard) without changing any shard file or the in-memory graph.
-  An invalid line from an out-of-band edit is excluded and reported, and only its shard becomes read-
-  only for API writes; the rest of the graph stays available.
+  An invalid line from an out-of-band edit is excluded and reported, and its shard becomes read-only
+  for API writes; if an out-of-band edit removes or invalidates a node, its edges in other shards are
+  excluded too, and their shards become read-only as well. The rest of the graph stays available.
   A query reports the system, the SQL index or similarity search as not ready, rather than returning
   partial results silently, while it is being built.
 end note

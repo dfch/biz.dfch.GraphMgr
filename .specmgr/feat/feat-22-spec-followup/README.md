@@ -4,7 +4,7 @@ created: '2026-12-23T11:02:23.174+01:00'
 id: feat-22-spec-followup
 status: review
 type: feat
-updated: '2026-12-24T23:07:07.836+01:00'
+updated: '2026-12-24T23:31:36.677+01:00'
 version: 1.0.0
 ---
 
@@ -30,6 +30,7 @@ Item groups of TSK 066a53fa: U1 to U15 (use cases), G1 to G3 (goals), P1 and P2 
 - REQ-008: AGENTS.md and README.md describe the accepted design (A1 to A6). The toolchain lines of A1 change finally when the .NET scaffold replaces the Python placeholder; that is the implementation feature's work, and this feature states the placeholder status.
 - REQ-009: Link lines show current titles (L1 to L3), `spike/perf` references name the tag `spike-perf-results` (O1), and `first-conversation.md` is cited with its path `docs/history/` (O2). The file names with old slugs are renamed or accepted as the owner decides (S1).
 - REQ-010: The items that need an owner decision are decided before the work that depends on them, and recorded in Decisions Made: the term "edge" versus "link" (O3), the QA (Q1), the slugs (S1), the DEC wording (W1 to W5), the diagram scope (D4, D5), and the UC open points that the DECs leave open (U11: RSK 8401d706 in UC 044b6e3d; U13: read consistency during a reload).
+- REQ-011: (Added by owner decisions of 2026-12-24, review findings D4, S1 and E2.) The cross-shard re-validation of edges after a node change is specified in its own REQ (reload path only; API callers cannot choose node ids), verified by its own VCR, and reflected in REQ d20e1a61, VCR 414c04ff, REQ 0acf8b18, RSK 6342b261, the UCs 0b1ae5ce, 247fe425 and 7f0637c2, DEC 1aa08a7f (`## Updates` only) and AGENTS.md.
 
 ### Acceptance Criteria
 
@@ -41,6 +42,7 @@ Item groups of TSK 066a53fa: U1 to U15 (use cases), G1 to G3 (goals), P1 and P2 
 - [x] ACC-006: Every `diagrams/uc/*.puml` matches its UC, every kept diagram has a committed render, and AGENTS.md "diagrams/" is accurate (REQ-007). Met on 2026-12-23: generated from the rewritten UCs, rendered with PlantUML 1.2026.10.
 - [x] ACC-007: AGENTS.md and README.md match the accepted DECs (REQ-008); a search for the old titles of L1 to L3 finds them only in superseded documents, the QA, `## Notes` and `## Updates` history, and DEC bodies as of acceptance (REQ-009). Met on 2026-12-23.
 - [x] ACC-008: Every owner decision of REQ-010 is in Decisions Made. Met on 2026-12-23 (Decisions Made of 2026-12-23 13:15).
+- [x] ACC-009: REQ e3883e45 and VCR 657d0942 exist and pass lint; REQ d20e1a61 contains a single requirement again; no current document states that an API caller re-creates a node with a given id, or that only the reloaded shard changes when a node shard is reloaded (REQ-011). Met on 2026-12-24 (Phase 168).
 
 ### Scope
 
@@ -53,7 +55,7 @@ Item groups of TSK 066a53fa: U1 to U15 (use cases), G1 to G3 (goals), P1 and P2 
 #### Explicitly Out Of Scope
 
 - New decisions on the design (for example the search design of [issue #26](https://github.com/dfch/biz.dfch.GraphMgr/issues/26), the watcher library, a .NET graph library); the documents name them as open.
-- REQ, VCR and RSK content (done in FEAT feat-4-spike-cmp), except link lines with old titles (L1 to L3) and `spike/perf` references (O1).
+- REQ, VCR and RSK content (done in FEAT feat-4-spike-cmp), except link lines with old titles (L1 to L3), `spike/perf` references (O1), `docs/history/` paths (O2), and the changes of REQ-011 (amended by owner decisions of 2026-12-24: REQ d20e1a61, REQ 0acf8b18 Description, new REQ e3883e45, VCR 414c04ff, new VCR 657d0942, RSK 6342b261, and the `## Notes` pointer in REQ 64d52fab).
 - The .NET scaffold and the implementation of GraphMgr.
 - Superseded documents and `docs/history/`.
 
@@ -155,6 +157,20 @@ Conventions, carried over from FEAT feat-4-spike-cmp: accepted DECs keep their b
 - [x] Task 167.140: I2: REQ 64d52fab `## Notes` pointer to issue #26 and the owner decisions; I3: PRB `## More Information` sentence on the 2026-10 wording ("ABI" = today's core library); I4: UC 7f0637c2 Performance Target points to REQ 82eed120 and VCR a6559738; I5: QA 797b22c3 status list accounts for the answered part of 5.0060. Done on 2026-12-24.
 - [x] Task 167.150: Regenerate and re-render the UC diagrams; lint all changed documents. Done on 2026-12-24: rendered with `plantuml/plantuml:1.2026.10@sha256:2cf2f097…` with `--network none` (the image pinned by the CI gate of PR #32); every committed `.svg` under `diagrams/` is byte-identical to a fresh render; `specmgr diagram uc all --check` passes; lint passes.
 
+#### Phase 168: Second Review Follow-Up
+
+- [x] Task 168.100: E1: date in the split `## Updates` entry of DEC 2c4a32c5 corrected. Done on 2026-12-24.
+- [x] Task 168.110: S1, E2, E3, G1, G2: the cross-shard re-validation moved from REQ d20e1a61 into the new REQ e3883e45-2df2-46c0-8a18-1178f86c3ae6 (Cross-Shard Edge Re-Validation on Node Change), reload path only, with the index of excluded edge lines, the SQL index rows and the writer lock; REQ d20e1a61 keeps only the release by re-validation; REQ 0acf8b18 Description follows (G1). Done on 2026-12-24.
+- [x] Task 168.120: G3, D1: new VCR 657d0942-365a-4472-bc77-a110b5949ac0 for REQ e3883e45 (removal, restore, both shards, endpoint constraint, invalid node line, SQL rows, atomicity, inspection); AC-008 removed from VCR 414c04ff, its AC-005 reworded. Done on 2026-12-24.
+- [x] Task 168.130: D2: UC 98135519 node and edge variants of the invalid-shard and changed-shard extensions (2a, 2b, 4c, 4d), each returning to its own step. Done on 2026-12-24.
+- [x] Task 168.140: D3, D9, E2: UC 0b1ae5ce Extension 5a renumbered to 4b and aligned with REQ e3883e45 (reload path, SQL rows, writer lock, node changed or invalidated, restore outside the API, edge lines deleted outside the API). Done on 2026-12-24.
+- [x] Task 168.150: D4: UC 247fe425 Failed End Condition and Extension 2a cover the cross-shard re-validation. Done on 2026-12-24.
+- [x] Task 168.160: D8, G2: UC 7f0637c2 Extension 4b names its condition "at Extension 4a step 2" (nested numbers such as 4a2a are rejected by the specmgr UC format); Extension 2a includes the re-validation in the reload. Done on 2026-12-24.
+- [x] Task 168.170: D5: RSK 6342b261 cause, consequence, mitigation and an update note for the cross-shard re-validation; assessment values unchanged, proposed for owner review. Done on 2026-12-24.
+- [x] Task 168.180: D6, D7: this plan's scope, a new REQ-011 and ACC-009, Current Status and Related PRs / Commits. Done on 2026-12-24.
+- [x] Task 168.190: I1: AGENTS.md architecture bullet; I2: covered by the Related Artifacts of the new REQ e3883e45 (REQ d20e1a61 links it); I3: `## Updates` entry in DEC 1aa08a7f. Done on 2026-12-24.
+- [x] Task 168.200: Regenerate and re-render the UC diagrams with the pinned image; lint all changed documents. Done on 2026-12-24: every `.svg` under `diagrams/` byte-identical to a fresh render, `specmgr diagram uc all --check` passes.
+
 #### Phase 170: Close-Out
 
 - [x] Task 170.100: Lint and validate all changed documents; check ACC-004 and ACC-007 by search. Done on 2026-12-23: `specmgr lint` passes on all 54 changed documents; no superseded document and nothing in `docs/history/` changed; the bodies of the accepted DECs outside `## Updates` are byte-identical to `dev`; the searches of ACC-004 and ACC-007 find only the expected places.
@@ -165,7 +181,7 @@ Conventions, carried over from FEAT feat-4-spike-cmp: accepted DECs keep their b
 
 ### Current Status
 
-**As of 2026-12-23**: All 44 TSK items done, TSK 066a53fa `done`, all acceptance criteria met; review findings fixed in Phase 165; review follow-up (D4, D8, S1, I2 to I5) done in Phase 167. Open: the pull request into `dev` (Task 170.110), then closing issue #22 after the merge (Task 170.120). Follow-up issues: #26 (search design), #27 (query operations), #28 (authentication and network interfaces), #29 (type evolution), #31 (single-writer enforcement); QA questions 0.0060 and 0.0070 answered by the owner (Decisions Made of 2026-12-23 20:28).
+**As of 2026-12-24**: All 44 TSK items done, TSK 066a53fa `done`, all acceptance criteria met; review findings fixed in Phase 165; review follow-up (D4, D8, S1, I2 to I5) done in Phase 167; second review follow-up done in Phase 168. [PR #30](https://github.com/dfch/biz.dfch.GraphMgr/pull/30) is open; open: the merge, then closing issue #22 and this plan `done` (Task 170.120). Follow-up issues: #26 (search design), #27 (query operations), #28 (authentication and network interfaces), #29 (type evolution), #31 (single-writer enforcement); QA questions 0.0060 and 0.0070 answered by the owner (Decisions Made of 2026-12-23 20:28).
 
 ### Blockers
 
@@ -174,6 +190,10 @@ Conventions, carried over from FEAT feat-4-spike-cmp: accepted DECs keep their b
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-24 23:31:00.000+01:00 - Phase 168: second review follow-up done
+
+The `/review-feature` delta run of 2026-12-24 over 8c2c7c3d1..47be71eac confirmed the Phase 165 and 167 fixes except D3 (incomplete) and the D8 date, and found knock-on gaps of the D4 change. Phase 168 fixed them all: new REQ e3883e45 and VCR 657d0942; REQ d20e1a61, REQ 0acf8b18, VCR 414c04ff, RSK 6342b261 updated; UCs 98135519, 0b1ae5ce, 247fe425, 7f0637c2 revised and their diagrams re-rendered with the pinned image; DEC 2c4a32c5 date and DEC 1aa08a7f `## Updates` entry; AGENTS.md; this plan's scope, REQ-011 and ACC-009.
 
 #### 2026-12-24 23:06:00.000+01:00 - Phase 167: review follow-up done
 
@@ -214,6 +234,12 @@ Created from TSK 066a53fa-5f53-4b60-9476-a990cf646b0d (44 items) for [issue #22]
 ### Decisions Made
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-24 23:30:30.000+01:00 - Second review: node ids, separate REQ (owner decisions; Phase 168)
+
+- E2: an API caller cannot choose a node's id; GraphMgr allocates it (UC 98135519, REQ 2026f706). A node deleted outside the API is restored only by putting its line back in the shard file. The API-create path is dropped from the re-validation.
+- S1: the cross-shard re-validation is its own REQ (REQ e3883e45), limited to the reload path; REQ d20e1a61 keeps only the release by re-validation.
+- All other findings of the second review (E1, E3, G1 to G3, D1 to D9, I1 to I3) fixed as recommended. RSK 6342b261 assessment values kept unchanged, proposed for owner review.
 
 #### 2026-12-24 23:02:21.106+01:00 - Review follow-up: D4, D8, S1, I2 to I5 (owner decisions; Phase 167)
 
@@ -270,6 +296,7 @@ L2 leaves the choice open for DEC bodies (an `## Updates` note, or accept as "as
 - ba5dfaf2e docs(feat): PR #30 opened (Task 170.110)
 - 8c2c7c3d1 docs: owner answers to QA 0.0060 and 0.0070, issue #31 for 5.0060, dataset generator in the library repo
 - 1a7f86e33 docs: fix review findings (Phase 165)
+- 47be71eac docs: review follow-up D4, D8, S1, I2-I5 (Phase 167)
 - [PR #30](https://github.com/dfch/biz.dfch.GraphMgr/pull/30): feat-22-spec-followup into `dev`
 
 ### More Information

@@ -4,7 +4,7 @@ created: '2026-10-13T03:52:04.972+02:00'
 id: 2c4a32c5-c9a7-4ad7-8740-53288b3ff15b
 status: accepted
 type: dec
-updated: '2026-12-24T23:03:34.241+01:00'
+updated: '2026-12-24T23:28:19.571+01:00'
 version: 1.0.0
 ---
 
@@ -100,7 +100,7 @@ The PRB linked above was retitled in FEAT feat-22-spec-followup (TSK 066a53fa-5f
 
 - PRB e1dd6083-cbd6-42da-a285-bf9e80c21d5a: Generic Typed Node/Edge Graph with Plain-Text Storage under Version Control
 
-This entry was split out of the entry of 11:03 on 2026-12-24 (review finding D8), to which it had first been added.
+On 2026-12-24 this entry was split out of the entry dated 2026-12-23 11:03:03 (review finding D8), to which it had first been added.
 
 ### 2026-12-23 11:03:03.773+01:00 - Current titles of linked documents (FEAT feat-22-spec-followup)
 

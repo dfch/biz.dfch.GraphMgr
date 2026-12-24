@@ -15,16 +15,16 @@ end note
 User -> p3: The user issues a create-node call followed by create-edge calls.
 User -> p3: The user requests node creation with a type, a name, an optional description, type-specific attribute values and, optionally, a list of attachment URIs (`attachments`; the attachment content stays with the storage provider of the URI scheme and is not stored in the shard file).
 p3 -> p2: GraphMgr takes the single writer lock, validates the node against its type definition (JSON Schema, or C# class including its validation rules and hooks), allocates a UUID, sets `created`, `updated` and `schema_version`, rewrites the node's shard file, updates the in-memory graph and, if enabled, the SQL index row, and releases the lock.
-alt The shard of the new node or edge contains invalid lines
-p3 -> User: GraphMgr rejects the write with a structured error naming the read-only shard and its invalid lines.
+alt The shard of the new node contains invalid lines
+p3 -> User: GraphMgr rejects the node write with a structured error naming the read-only shard and its invalid lines.
 p3 -> p3: No shard file is changed.
 User -> User: The user (or an operator) fixes the shard outside the API (UC 0b1ae5ce-bc8e-4e11-beb8-3b75455dfec8), and change detection reloads it without invalid lines.
 note right
   Return to step 1.
 end note
 end
-alt The shard was changed outside the API since GraphMgr last read it
-p3 -> p3: GraphMgr reloads that shard before it applies the write (the same applies to the edge writes of step 4), so that the external change is not lost.
+alt The shard of the new node was changed outside the API since GraphMgr last read it
+p3 -> p3: GraphMgr reloads that shard before it applies the node write, so that the external change is not lost.
 note right
   Return to step 2.
 end note
@@ -43,6 +43,20 @@ p3 -> User: GraphMgr rejects the edge with a structured error naming the endpoin
 p3 -> p3: No shard file is changed.
 note right
   Return to step 3 for a corrected edge proposal.
+end note
+end
+alt The shard of a new edge contains invalid lines
+p3 -> User: GraphMgr rejects the edge write with a structured error naming the read-only shard and its invalid lines.
+p3 -> p3: No shard file is changed.
+User -> User: The user (or an operator) fixes the shard outside the API (UC 0b1ae5ce-bc8e-4e11-beb8-3b75455dfec8), and change detection reloads it without invalid lines.
+note right
+  Return to step 3.
+end note
+end
+alt The shard of a new edge was changed outside the API since GraphMgr last read it
+p3 -> p3: GraphMgr reloads that shard before it applies the edge write, so that the external change is not lost.
+note right
+  Return to step 4.
 end note
 end
 User -> p3: The user queries the node and its edges and receives the written state.

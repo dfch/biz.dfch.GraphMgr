@@ -38,14 +38,17 @@ p4 -> p3: For each changed shard, GraphMgr parses and validates every line and r
 alt A line is invalid
 p4 -> p4: A line that fails to parse, fails validation against its type, lies in the wrong shard, duplicates an existing id, or (for an edge) references a missing node or violates its endpoint constraints is an invalid line; merge-conflict markers left by git are invalid lines too.
 p4 -> Developer: GraphMgr excludes the entity from the in-memory graph, reports the line, and loads all other lines of the shard.
-p4 -> p4: The shard is read-only for API writes until a later detected change, or a re-validation of its edge lines after a node change (Extension 5a), leaves it without invalid lines.
+p4 -> p4: The shard is read-only for API writes until a later detected change, or a re-validation of its edge lines after a node change (Extension 4b), leaves it without invalid lines.
+end
+alt The changed shard removes, restores, changes or invalidates a node that has edges in other shards
+p4 -> p4: As part of the reload and under the single writer lock, GraphMgr re-validates every edge line in any shard whose `src` or `dst` is that node, including edge lines that are currently excluded.
+p4 -> p3: If the node was removed, made invalid, or changed so that an edge type no longer allows it, each such edge is an invalid line (Extension 4a): it is excluded and reported, its rows in the optional SQL query index are removed, and its shard is read-only for API writes, although the edge shard file did not change.
+p4 -> p3: If the node was restored or fixed (its line put back or corrected outside the API), each such edge is valid again: it is re-admitted with its SQL index rows, and its shard is released as soon as none of its lines is invalid. Deleting the edge lines outside the API also releases their shards; API writes to them are rejected while they are read-only. (A node deletion through the API cascades to its edges instead.)
+note right
+  Return to step 5.
+end note
 end
 p4 -> Developer: API queries reflect the change.
-alt The developer deletes a node line that still has edges
-p4 -> p4: The node is removed from the in-memory graph.
-p4 -> Developer: GraphMgr re-validates every edge line whose `src` or `dst` is that node, in whatever shard it is: each such edge is now an invalid line (Extension 4a), excluded and reported, and its shard is read-only for API writes, although the edge shard file did not change.
-p4 -> p4: When the developer restores the node, or creates it again through the API, GraphMgr re-validates those edges again: they become valid and their shards writable, without a change of the edge shard files. Deleting the edges also releases their shards. (A node deletion through the API cascades to its edges instead.)
-end
 
 note left of Developer
   The change (an entity line created, modified, or deleted) is reflected in the in-memory graph, in

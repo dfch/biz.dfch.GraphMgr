@@ -4,7 +4,7 @@ created: '2026-10-13T04:28:22.762+02:00'
 id: 98135519-b97e-4df0-8386-45ee5a2fb66d
 status: draft
 type: uc
-updated: '2026-12-24T23:04:19.561+01:00'
+updated: '2026-12-24T23:28:56.981+01:00'
 version: 1.0.0
 ---
 
@@ -69,16 +69,16 @@ Top
 
 ## Extensions
 
-### Extension 2a. The shard of the new node or edge contains invalid lines
+### Extension 2a. The shard of the new node contains invalid lines
 
-1. GraphMgr rejects the write with a structured error naming the read-only shard and its invalid lines.
+1. GraphMgr rejects the node write with a structured error naming the read-only shard and its invalid lines.
 2. No shard file is changed.
 3. The user (or an operator) fixes the shard outside the API (UC 0b1ae5ce-bc8e-4e11-beb8-3b75455dfec8), and change detection reloads it without invalid lines.
 4. Return to step 1.
 
-### Extension 2b. The shard was changed outside the API since GraphMgr last read it
+### Extension 2b. The shard of the new node was changed outside the API since GraphMgr last read it
 
-1. GraphMgr reloads that shard before it applies the write (the same applies to the edge writes of step 4), so that the external change is not lost.
+1. GraphMgr reloads that shard before it applies the node write, so that the external change is not lost.
 2. Return to step 2.
 
 ### Extension 4a. A proposed edge references a node that does not exist
@@ -92,6 +92,18 @@ Top
 1. GraphMgr rejects the edge with a structured error naming the endpoint and the allowed node types (`allowedSrcTypes` or `allowedDstTypes`).
 2. No shard file is changed.
 3. Return to step 3 for a corrected edge proposal.
+
+### Extension 4c. The shard of a new edge contains invalid lines
+
+1. GraphMgr rejects the edge write with a structured error naming the read-only shard and its invalid lines.
+2. No shard file is changed.
+3. The user (or an operator) fixes the shard outside the API (UC 0b1ae5ce-bc8e-4e11-beb8-3b75455dfec8), and change detection reloads it without invalid lines.
+4. Return to step 3.
+
+### Extension 4d. The shard of a new edge was changed outside the API since GraphMgr last read it
+
+1. GraphMgr reloads that shard before it applies the edge write, so that the external change is not lost.
+2. Return to step 4.
 
 ### Extension 5a. The user fixes a mistaken edge
 
@@ -126,6 +138,7 @@ Top
 - DEC d44f7a55-6234-47ba-b0b8-a7fcae1b06b9: In-Memory Model and Cold Start: Objects with an Optional Read-Only SQLite Index, Full Rebuild on Every Start
 - Rewritten on 2026-12-23 (FEAT feat-22-spec-followup, TSK 066a53fa-5f53-4b60-9476-a990cf646b0d items U1 to U5): git commit steps and git as secondary actor removed; sharded JSONL instead of node folders and edge files; write path through the core library, updating the in-memory graph and the optional SQL index, instead of change detection picking up the own write; type definition by JSON Schema or C# class; single writer lock instead of a type-level lock; links to the superseded REQ 427c23c8, REQ d851888c and DEC a6235507 replaced; both open issues closed as decided.
 - Revised on 2026-12-23 after the feature review (FEAT feat-22-spec-followup, Phase 165): primary actor named "User"; attachment URIs in step 1 (REQ 48bb3b36-18a3-44b9-808d-057d9da561e6); Extension 2a ends with a return instead of a combined fix-and-retry step; Extension 2b returns to step 2; the open single-writer enforcement (issue #31) in the Assumptions.
+- Revised on 2026-12-24 after the follow-up review (FEAT feat-22-spec-followup, Task 168.130): Extensions 2a and 2b now cover the node write only; the edge write has its own Extensions 4c and 4d, which return to step 3 and step 4.
 
 ### Assumptions
 

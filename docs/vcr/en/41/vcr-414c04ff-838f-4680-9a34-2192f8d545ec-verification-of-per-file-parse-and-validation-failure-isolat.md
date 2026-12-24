@@ -4,7 +4,7 @@ created: '2026-10-13T04:18:55.982+02:00'
 id: 414c04ff-838f-4680-9a34-2192f8d545ec
 status: draft
 type: vcr
-updated: '2026-12-24T23:03:22.633+01:00'
+updated: '2026-12-24T23:28:10.938+01:00'
 version: 1.0.0
 ---
 
@@ -63,9 +63,9 @@ Every API write (create, update, delete, and a cascade delete that touches the s
 3. Assert that each attempt is rejected with an error that names S, and that S is byte-identical to step 1.
 4. Create an entity in another shard and assert that it succeeds.
 
-### AC-005 (Test): The shard becomes writable again only when a detected change leaves it without invalid lines
+### AC-005 (Test): The shard becomes writable again only when a detected change of the shard, or a re-validation of its edge lines, leaves it without invalid lines
 
-A later out-of-band change that still leaves an invalid line keeps the shard read-only; a change that removes or fixes all invalid lines makes the fixed entities available and the shard writable again, without a restart.
+A later out-of-band change that still leaves an invalid line keeps the shard read-only; a change that removes or fixes all invalid lines makes the fixed entities available and the shard writable again, without a restart. The release of an edge shard by the re-validation of its edge lines after a node change is verified by VCR 657d0942-365a-4472-bc77-a110b5949ac0 (AC-002).
 
 #### Test Steps
 
@@ -85,17 +85,6 @@ With validation policy P-c (REQ 2d49ee21-71f5-41a3-9c2a-08a3207b2a9c), a schema-
 
 Source inspection confirms that the shard loader catches parse, validation, shard, duplicate and edge-endpoint failures per line, records them as per-line conditions, marks the shard read-only, and continues with the next line and the next shard.
 
-### AC-008 (Test): A node change re-validates the edges that reference the node, in other shards
-
-When a node is removed by the reload of its shard, every edge line in any shard whose `src` or `dst` is that node becomes invalid and its shard read-only, although the edge shard file did not change. When the node is restored (out of band) or created again (through the API), those edge lines become valid and their shards writable again, without a change of the edge shard files.
-
-#### Test Steps
-
-1. Prepare node N in shard A and edges E1 and E2 that reference N, in shards B and C (both different from A).
-2. Remove the line of N from A outside the API; after detection, assert that E1 and E2 are not in the in-memory graph, that both lines are reported with the reason "missing node", and that API writes to B and C are rejected, while B and C are byte-identical to before.
-3. Restore the line of N in A outside the API; after detection, assert that N, E1 and E2 are in the in-memory graph and that an API update of an entity in B succeeds.
-4. Repeat step 2, then create N with the same id through the core library; assert that E1 and E2 are in the in-memory graph and that B and C are writable.
-
 ## More Information
 
 Deciding DEC: DEC 1aa08a7f-1dce-4b15-a1ba-ca2367ad2da5 (failure isolation per line, read-only shard until fixed, S7). Related REQs: REQ 2fdb2f37-bba8-479a-9bbb-50a2127e7132 (out-of-band edits), REQ 2d49ee21-71f5-41a3-9c2a-08a3207b2a9c (validation policy), REQ c7f59a15-31f8-4f10-adc4-becd73deb675 and REQ dbf313a2-9d40-4d7b-9938-2ebb4b43d816 (edge conditions), REQ c555b7c1-c3ab-4f28-a38c-ec1bb1003e53 (shard layout), REQ 8e0cf285-e2d4-4a31-b1e2-cdf55f7d36f7 (cascade delete on read-only shards). This behaviour is the mitigation for RSK 6342b261-1cd0-4cdb-8ceb-70c284b8e2dd.
@@ -103,6 +92,10 @@ Deciding DEC: DEC 1aa08a7f-1dce-4b15-a1ba-ca2367ad2da5 (failure isolation per li
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-24 23:28:30.000+01:00 - AC-008 moved to VCR 657d0942 (FEAT feat-22-spec-followup, Task 168.120)
+
+The cross-shard re-validation is now its own REQ e3883e45-2df2-46c0-8a18-1178f86c3ae6, verified by VCR 657d0942-365a-4472-bc77-a110b5949ac0; AC-008 was removed here (its API-create step is dropped, owner decision of 2026-12-24 on review finding E2). AC-005 reworded for the release by re-validation (review finding D1). Coverage stays full.
 
 ### 2026-12-24 23:02:21.106+01:00 - Cross-shard re-validation of edges (FEAT feat-22-spec-followup, Task 167.100)
 
