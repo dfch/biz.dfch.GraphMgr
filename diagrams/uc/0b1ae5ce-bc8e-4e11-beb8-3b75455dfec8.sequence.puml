@@ -36,14 +36,14 @@ p4 -> p4: The shard is checked again on its next detected change.
 end
 p4 -> p3: For each changed shard, GraphMgr parses and validates every line and replaces that shard's entities in the in-memory graph and, if enabled, that shard's rows in the SQL query index.
 alt A line is invalid
-p4 -> p4: A line that fails to parse, fails validation against its type, lies in the wrong shard, duplicates an existing id, or (for an edge) references a missing node or violates its endpoint constraints is an invalid line; merge-conflict markers left by git are invalid lines too.
-p4 -> Developer: GraphMgr excludes the entity from the in-memory graph, reports the line, and loads all other lines of the shard.
-p4 -> p4: The shard is read-only for API writes until a later detected change, or a re-validation of its edge lines after a node change (Extension 4b), leaves it without invalid lines.
+p4 -> p4: A line that fails to parse, fails validation against its type, lies in the wrong shard, or duplicates an existing id is an invalid line; merge-conflict markers left by git are invalid lines too.
+p4 -> Developer: GraphMgr excludes the entity from the in-memory graph, reports the line to the developer, and loads all other lines of the shard.
+p4 -> p4: The shard is read-only for API writes until a later detected change of the shard leaves it without invalid lines.
 end
 alt The changed shard removes, restores, changes or invalidates a node that has edges in other shards
-p4 -> p4: As part of the reload and under the single writer lock, GraphMgr re-validates every edge line in any shard whose `src` or `dst` is that node, including edge lines that are currently excluded.
-p4 -> p3: If the node was removed, made invalid, or changed so that an edge type no longer allows it, each such edge is an invalid line (Extension 4a): it is excluded and reported, its rows in the optional SQL query index are removed, and its shard is read-only for API writes, although the edge shard file did not change.
-p4 -> p3: If the node was restored or fixed (its line put back or corrected outside the API), each such edge is valid again: it is re-admitted with its SQL index rows, and its shard is released as soon as none of its lines is invalid. Deleting the edge lines outside the API also releases their shards; API writes to them are rejected while they are read-only. (A node deletion through the API cascades to its edges instead.)
+p4 -> p4: As part of the reload, under the single write lock, GraphMgr re-evaluates the dangling status of every edge in any shard whose `src` or `dst` is that node.
+p4 -> Developer: If the node was removed, made invalid, or changed so that an edge type no longer allows it, each such edge is now dangling: it stays in the in-memory graph and unchanged in its shard file, is reported to the developer, is not followed by traversals, and has the `dangling` flag set in its SQL index row; its shard stays writable.
+p4 -> p3: If the node was restored or fixed (its line put back or corrected outside the API), each such edge is active again and its `dangling` flag is cleared. The developer can also delete dangling edges, outside the API or through the API. (A node deletion through the API cascades to its edges instead.)
 note right
   Return to step 5.
 end note
@@ -58,7 +58,7 @@ end note
 note left of Developer
   An invalid line is excluded from the in-memory graph and reported; all other lines and shards load
   normally, the system stays up, and the shard holding the invalid line is read-only for API writes
-  until a later detected change, or a re-validation of its edge lines after a node change, leaves it
-  without invalid lines.
+  until a later detected change of the shard leaves it without invalid lines. An edge whose node is
+  removed or changed is kept as a dangling edge and does not lock its shard.
 end note
 @enduml

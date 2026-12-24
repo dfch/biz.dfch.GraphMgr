@@ -4,7 +4,7 @@ created: '2026-12-23T11:02:23.174+01:00'
 id: feat-22-spec-followup
 status: review
 type: feat
-updated: '2026-12-24T23:31:36.677+01:00'
+updated: '2026-12-24T23:56:30.943+01:00'
 version: 1.0.0
 ---
 
@@ -30,7 +30,7 @@ Item groups of TSK 066a53fa: U1 to U15 (use cases), G1 to G3 (goals), P1 and P2 
 - REQ-008: AGENTS.md and README.md describe the accepted design (A1 to A6). The toolchain lines of A1 change finally when the .NET scaffold replaces the Python placeholder; that is the implementation feature's work, and this feature states the placeholder status.
 - REQ-009: Link lines show current titles (L1 to L3), `spike/perf` references name the tag `spike-perf-results` (O1), and `first-conversation.md` is cited with its path `docs/history/` (O2). The file names with old slugs are renamed or accepted as the owner decides (S1).
 - REQ-010: The items that need an owner decision are decided before the work that depends on them, and recorded in Decisions Made: the term "edge" versus "link" (O3), the QA (Q1), the slugs (S1), the DEC wording (W1 to W5), the diagram scope (D4, D5), and the UC open points that the DECs leave open (U11: RSK 8401d706 in UC 044b6e3d; U13: read consistency during a reload).
-- REQ-011: (Added by owner decisions of 2026-12-24, review findings D4, S1 and E2.) The cross-shard re-validation of edges after a node change is specified in its own REQ (reload path only; API callers cannot choose node ids), verified by its own VCR, and reflected in REQ d20e1a61, VCR 414c04ff, REQ 0acf8b18, RSK 6342b261, the UCs 0b1ae5ce, 247fe425 and 7f0637c2, DEC 1aa08a7f (`## Updates` only) and AGENTS.md.
+- REQ-011: (Added by owner decisions of 2026-12-24, review findings D4, S1 and E2; amended the same day by option B, G1, G2 and I1.) Edges whose node is missing, invalid or of a disallowed type are dangling edges, specified in their own REQ (REQ e3883e45) and verified by their own VCR (VCR 657d0942); invalid lines are local failures only (REQ d20e1a61, VCR 414c04ff); GraphMgr allocates ids outside read-only shards and ignores caller-supplied ids (REQ 2026f706, VCR ff131e0d); all shard reloads run under the single write lock (REQ 6d237d5a, VCR c1f00430). This is reflected in REQ 0acf8b18, REQ 74be7451, REQ 8e0cf285, REQ c7f59a15, GOL 0503a9d2, RSK 6342b261, the UCs 0b1ae5ce, 247fe425, 7f0637c2 and 98135519, DEC 1aa08a7f and DEC ad34e8d1 (`## Updates` only) and AGENTS.md.
 
 ### Acceptance Criteria
 
@@ -42,7 +42,7 @@ Item groups of TSK 066a53fa: U1 to U15 (use cases), G1 to G3 (goals), P1 and P2 
 - [x] ACC-006: Every `diagrams/uc/*.puml` matches its UC, every kept diagram has a committed render, and AGENTS.md "diagrams/" is accurate (REQ-007). Met on 2026-12-23: generated from the rewritten UCs, rendered with PlantUML 1.2026.10.
 - [x] ACC-007: AGENTS.md and README.md match the accepted DECs (REQ-008); a search for the old titles of L1 to L3 finds them only in superseded documents, the QA, `## Notes` and `## Updates` history, and DEC bodies as of acceptance (REQ-009). Met on 2026-12-23.
 - [x] ACC-008: Every owner decision of REQ-010 is in Decisions Made. Met on 2026-12-23 (Decisions Made of 2026-12-23 13:15).
-- [x] ACC-009: REQ e3883e45 and VCR 657d0942 exist and pass lint; REQ d20e1a61 contains a single requirement again; no current document states that an API caller re-creates a node with a given id, or that only the reloaded shard changes when a node shard is reloaded (REQ-011). Met on 2026-12-24 (Phase 168).
+- [x] ACC-009: REQ e3883e45 (Dangling Edges) and VCR 657d0942 exist and pass lint; REQ d20e1a61 contains a single requirement for local failures; no current document makes an edge with a missing or disallowed endpoint an invalid line or lets it lock a shard, lets an API caller choose an id, or leaves shard reloads outside the single write lock; outside history entries, no current document describes the replaced cross-shard re-validation with locking (REQ-011). Met on 2026-12-24 (Phase 169; checked by search).
 
 ### Scope
 
@@ -171,6 +171,19 @@ Conventions, carried over from FEAT feat-4-spike-cmp: accepted DECs keep their b
 - [x] Task 168.190: I1: AGENTS.md architecture bullet; I2: covered by the Related Artifacts of the new REQ e3883e45 (REQ d20e1a61 links it); I3: `## Updates` entry in DEC 1aa08a7f. Done on 2026-12-24.
 - [x] Task 168.200: Regenerate and re-render the UC diagrams with the pinned image; lint all changed documents. Done on 2026-12-24: every `.svg` under `diagrams/` byte-identical to a fresh render, `specmgr diagram uc all --check` passes.
 
+#### Phase 169: Dangling Edges (Option B)
+
+- [x] Task 169.100: REQ e3883e45 rewritten as "Dangling Edges": an otherwise valid edge whose `src` or `dst` does not resolve to a valid node, or whose endpoint type is not allowed, stays loaded and in its shard, is marked dangling and reported, is not followed by traversals, does not make its shard read-only, and is active again as soon as the condition no longer holds; VCR 657d0942 rewritten to match (including the edge invalid for its own reason, G4, and readers that see a partial edge set, S1).
+- [x] Task 169.110: REQ d20e1a61 limited to local failures (parse, schema, wrong shard, duplicate id); VCR 414c04ff follows (the two edge conditions move to VCR 657d0942; AC-004 per Task 169.130).
+- [x] Task 169.120: G1: REQ 2026f706: GraphMgr allocates the id of every new entity and ignores a caller-supplied id; VCR ff131e0d criterion.
+- [x] Task 169.130: I1: the id is chosen so that the entity's shard is writable; UC 98135519 Extensions 2a and 4c reduced to the case that no writable shard is left; VCR 414c04ff AC-004 testable again (E2).
+- [x] Task 169.140: G2: REQ 6d237d5a: every shard reload (change detection, full sweep, reload before an API write) runs under the same single write lock as the API writes; VCR c1f00430 criterion; DEC ad34e8d1 `## Updates` entry.
+- [x] Task 169.150: REQ 74be7451, REQ 8e0cf285, REQ c7f59a15, REQ 0acf8b18: Descriptions for dangling edges (SQL `dangling` column, cascade includes dangling edges, out-of-band dangling edges); GOL 0503a9d2 (E1); RSK 6342b261 (cause, trigger, consequence, mitigation; D2).
+- [x] Task 169.160: UCs 0b1ae5ce, 247fe425, 7f0637c2 and 98135519 for dangling edges, I1 and the reader-visibility reason (D1); I3, I4.
+- [x] Task 169.170: DEC 1aa08a7f `## Updates` entry (the mechanism of the entry of 2026-12-24 23:30 replaced by dangling edges); AGENTS.md; one name for the lock, "single write lock" (D5); no quoted reason strings in the VCRs (I2); D4.
+- [x] Task 169.180: This plan: REQ-011 and ACC-009 rewritten for dangling edges; open owner review of the RSK 6342b261 values listed (D3).
+- [x] Task 169.190: Regenerate and re-render the UC diagrams with the pinned image; lint all changed documents; self-check against the third review findings.
+
 #### Phase 170: Close-Out
 
 - [x] Task 170.100: Lint and validate all changed documents; check ACC-004 and ACC-007 by search. Done on 2026-12-23: `specmgr lint` passes on all 54 changed documents; no superseded document and nothing in `docs/history/` changed; the bodies of the accepted DECs outside `## Updates` are byte-identical to `dev`; the searches of ACC-004 and ACC-007 find only the expected places.
@@ -181,15 +194,19 @@ Conventions, carried over from FEAT feat-4-spike-cmp: accepted DECs keep their b
 
 ### Current Status
 
-**As of 2026-12-24**: All 44 TSK items done, TSK 066a53fa `done`, all acceptance criteria met; review findings fixed in Phase 165; review follow-up (D4, D8, S1, I2 to I5) done in Phase 167; second review follow-up done in Phase 168. [PR #30](https://github.com/dfch/biz.dfch.GraphMgr/pull/30) is open; open: the merge, then closing issue #22 and this plan `done` (Task 170.120). Follow-up issues: #26 (search design), #27 (query operations), #28 (authentication and network interfaces), #29 (type evolution), #31 (single-writer enforcement); QA questions 0.0060 and 0.0070 answered by the owner (Decisions Made of 2026-12-23 20:28).
+**As of 2026-12-24**: All 44 TSK items done, TSK 066a53fa `done`, all acceptance criteria met; review findings fixed in Phase 165; review follow-up (D4, D8, S1, I2 to I5) done in Phase 167; second review follow-up done in Phase 168; dangling edges (option B), id allocation and reloads under the lock done in Phase 169. Open owner action before the merge: review of the RSK 6342b261 assessment values (kept unchanged; a lower residual impact may be justified). [PR #30](https://github.com/dfch/biz.dfch.GraphMgr/pull/30) is open; open: the merge, then closing issue #22 and this plan `done` (Task 170.120). Follow-up issues: #26 (search design), #27 (query operations), #28 (authentication and network interfaces), #29 (type evolution), #31 (single-writer enforcement); QA questions 0.0060 and 0.0070 answered by the owner (Decisions Made of 2026-12-23 20:28).
 
 ### Blockers
 
-- None.
+- None. Open owner action: review of the RSK 6342b261 assessment values (Phase 168 and 169).
 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-24 23:56:00.000+01:00 - Phase 169: dangling edges, id allocation, reloads under the lock
+
+The third `/review-feature` run (47be71eac..3bf15a17b) found E1, E2, G1 to G4, D1 to D5, S1, I1 to I4. The owner chose option B (dangling edges) instead of finishing the cross-shard locking, and accepted G1, G2 and I1. Phase 169 applied it: REQ e3883e45 rewritten as "Dangling Edges" with VCR 657d0942; REQ d20e1a61 and VCR 414c04ff for local failures only; REQ 2026f706 and VCR ff131e0d for id allocation; REQ 6d237d5a and VCR c1f00430 for reloads under the lock; Descriptions of REQ 0acf8b18, 74be7451, 8e0cf285 and c7f59a15; GOL 0503a9d2; RSK 6342b261; UCs 98135519, 0b1ae5ce, 247fe425 and 7f0637c2 with their diagrams; `## Updates` entries in DEC 1aa08a7f and DEC ad34e8d1; AGENTS.md. G3 (cascade and excluded edges) is resolved by option B: dangling edges are in the in-memory graph. Self-check by search: no current document outside history entries describes the replaced mechanism; lint passes; all SVGs byte-identical to the pinned render. Self-check instead of a fourth review, as proposed to the owner.
 
 #### 2026-12-24 23:31:00.000+01:00 - Phase 168: second review follow-up done
 
@@ -234,6 +251,13 @@ Created from TSK 066a53fa-5f53-4b60-9476-a990cf646b0d (44 items) for [issue #22]
 ### Decisions Made
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-24 23:47:45.940+01:00 - Dangling edges instead of cross-shard locking; ids, reloads under the lock (owner decisions; Phase 169)
+
+- Option B: failures are split by what they depend on. Local failures of a line (it does not parse, violates its type, lies in the wrong shard, duplicates an id; merge-conflict markers) stay invalid lines: excluded, reported, shard read-only (REQ d20e1a61). An otherwise valid edge whose `src` or `dst` does not resolve to a valid node, or whose endpoint node type is not allowed, is a dangling edge: it stays loaded and in its shard, is marked and reported, is not followed by traversals, and does not make its shard read-only; it is active again as soon as the condition no longer holds (REQ e3883e45, rewritten). This reverses the part of the owner decision of 2026-12-22 (RSK 6342b261) that made such an edge an invalid line, and replaces the cross-shard re-validation with locking of Phase 167 and 168. Reason: the three reviews of 2026-12-23 and 2026-12-24 showed that locking shards for failures that depend on other files needs an index of excluded edges, cross-shard locking and release, and special cases in the cascade delete.
+- G1: GraphMgr allocates the id of every new entity and ignores a caller-supplied id (REQ 2026f706).
+- I1: the allocated id is chosen so that the entity's shard is writable.
+- G2: every shard reload runs under the same single write lock as the API writes (REQ 6d237d5a); reads still take no lock.
 
 #### 2026-12-24 23:30:30.000+01:00 - Second review: node ids, separate REQ (owner decisions; Phase 168)
 
@@ -297,6 +321,7 @@ L2 leaves the choice open for DEC bodies (an `## Updates` note, or accept as "as
 - 8c2c7c3d1 docs: owner answers to QA 0.0060 and 0.0070, issue #31 for 5.0060, dataset generator in the library repo
 - 1a7f86e33 docs: fix review findings (Phase 165)
 - 47be71eac docs: review follow-up D4, D8, S1, I2-I5 (Phase 167)
+- 3bf15a17b docs: second review follow-up, cross-shard re-validation as its own REQ (Phase 168)
 - [PR #30](https://github.com/dfch/biz.dfch.GraphMgr/pull/30): feat-22-spec-followup into `dev`
 
 ### More Information

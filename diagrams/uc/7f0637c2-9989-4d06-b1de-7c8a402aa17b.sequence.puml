@@ -11,9 +11,9 @@ end note
 
 User -> p3: The user submits a traversal query with a start node, a maximum depth, the edge types and directions to follow, and optional node and edge type filters.
 User -> p3: The user submits a multi-hop traversal query (start node, maximum depth, edge types and directions, optional type filters).
-p3 -> p3: GraphMgr traverses the in-memory graph from the start node up to the maximum depth, visiting each node at most once.
+p3 -> p3: GraphMgr traverses the in-memory graph from the start node up to the maximum depth, visiting each node at most once and not following dangling edges (REQ e3883e45-2df2-46c0-8a18-1178f86c3ae6).
 alt A write or a shard reload happens while the query runs
-p3 -> p3: The query takes no lock and sees the graph as it was either before or after each complete write or shard reload, never a partial one (for writes DEC ad34e8d1-ba76-4176-affc-31f843d94961 and REQ 6d237d5a-0bab-4bce-b331-51d4a2c008c2; for shard reloads the owner decision of 2026-12-23, FEAT feat-22-spec-followup Task 120.150). A shard reload includes the re-validation of the edges in other shards that reference its nodes, under the writer lock (REQ e3883e45-2df2-46c0-8a18-1178f86c3ae6), so a query never sees a removed node's edges without the node.
+p3 -> p3: The query takes no lock and sees the graph as it was either before or after each complete write or shard reload, never a partial one (for writes DEC ad34e8d1-ba76-4176-affc-31f843d94961 and REQ 6d237d5a-0bab-4bce-b331-51d4a2c008c2; for shard reloads the owner decision of 2026-12-23, FEAT feat-22-spec-followup Task 120.150). A node-shard reload includes the re-evaluation of the dangling status of the edges of its changed nodes (REQ e3883e45-2df2-46c0-8a18-1178f86c3ae6), and the query sees that whole reload or nothing. The single write lock only keeps writes and other reloads out; how reads see a complete reload without taking the lock is decided at implementation (DEC ad34e8d1-ba76-4176-affc-31f843d94961).
 p3 -> User: A subsequent query reflects the change; an out-of-band change is visible at the latest within the throttle interval plus the time to reload the shard (REQ 0acf8b18-5a02-4a84-a210-c5f634f91fc7).
 end
 p3 -> User: GraphMgr returns the reachable nodes with hop counts and the traversed paths.

@@ -4,7 +4,7 @@ created: '2026-10-13T05:01:12.748+02:00'
 id: 247fe425-e8d7-4eea-b8aa-1740da4ed943
 status: draft
 type: uc
-updated: '2026-12-24T23:29:11.289+01:00'
+updated: '2026-12-24T23:53:21.780+01:00'
 version: 1.0.0
 ---
 
@@ -37,7 +37,7 @@ Summary
 ### Failed End Condition
 
 - A write is rejected (validation failure, missing endpoint node, endpoint type not allowed, read-only shard) without changing any shard file or the in-memory graph.
-- An invalid line from an out-of-band edit is excluded and reported, and its shard becomes read-only for API writes; if an out-of-band edit removes or invalidates a node, its edges in other shards are excluded too, and their shards become read-only as well. The rest of the graph stays available.
+- An invalid line from an out-of-band edit is excluded and reported, and only its shard becomes read-only for API writes; if an out-of-band edit removes, invalidates or retypes a node, its edges are kept as dangling edges, reported and not followed by traversals, and their shards stay writable. The rest of the graph stays available.
 - A query reports the system, the SQL index or similarity search as not ready, rather than returning partial results silently, while it is being built.
 
 ### Primary Actor
@@ -90,8 +90,8 @@ Each subordinate use case carries its own extensions and failure handling; see t
 
 ### Extension 2a. An out-of-band edit leaves invalid lines
 
-1. GraphMgr excludes and reports each invalid line (including merge-conflict markers and edges to missing nodes) and makes its shard read-only for API writes; a removed or invalid node also makes its edges in other shards invalid, and their shards read-only.
-2. The developer fixes the shard, or restores the node line, outside the API; change detection reloads it, re-validates the affected edges, and every shard without invalid lines is writable again.
+1. GraphMgr excludes and reports each invalid line (including merge-conflict markers) and makes its shard read-only for API writes; a removed, invalid or retyped node makes its edges dangling, which are reported but do not lock their shards.
+2. The developer fixes the shard, or restores the node line, outside the API, or deletes the dangling edges; change detection reloads the shard, and the shard is writable again and the edges of a restored node are active again.
 
 ### Extension 4a. The user needs an ad-hoc SQL query and the SQL query index is disabled or not yet filled
 
@@ -121,7 +121,7 @@ Each subordinate use case carries its own extensions and failure handling; see t
 - REQ 1676df3d-7581-406f-8367-df24cb780bb6: Core Library as the Single Implementation
 - REQ 18ddd689-0fac-49dc-acac-1e46bbb31c37: Operation Without Git
 - REQ d20e1a61-7dad-4978-812b-53f35287acf4: Per-Line Parse and Validation Failure Isolation
-- REQ e3883e45-2df2-46c0-8a18-1178f86c3ae6: Cross-Shard Edge Re-Validation on Node Change
+- REQ e3883e45-2df2-46c0-8a18-1178f86c3ae6: Dangling Edges
 - DEC 9bfe464d-7e78-42f9-8a59-c8467cfcb92f: Git Workflow: Commits at Stable States by the User, Feasible with Limits
 - DEC d44f7a55-6234-47ba-b0b8-a7fcae1b06b9: In-Memory Model and Cold Start: Objects with an Optional Read-Only SQLite Index, Full Rebuild on Every Start
 - DEC 1aa08a7f-1dce-4b15-a1ba-ca2367ad2da5: Change Detection: Throttled Stat Sweep plus Filesystem Watcher, Failure Isolation per Line
@@ -129,6 +129,7 @@ Each subordinate use case carries its own extensions and failure handling; see t
 - Rewritten on 2026-12-23 (FEAT feat-22-spec-followup, TSK 066a53fa-5f53-4b60-9476-a990cf646b0d items U14 and U15), aligned with the rewritten subordinate UCs: GraphMgr makes no git commits (the user commits at stable states); the in-memory graph with the optional SQL index instead of the SQLite and sqlite-vec layers; ready after the in-memory rebuild, the SQL index and the embeddings after ready; watches and a throttled sweep instead of a periodic poll; per-line instead of per-file isolation; type definitions by JSON Schema or C# class; the core library instead of the ABI; the decided open issues (dangling edges, read consistency, serialization format, index-file naming) dropped.
 - Revised on 2026-12-23 after the feature review (FEAT feat-22-spec-followup, Phase 165): actor names harmonised; the former Extension 4a split into 4a (ad-hoc SQL index not available) and 5a (embeddings not available), matching the subordinate UCs; open issue for issue #31; current title of UC 044b6e3d.
 - Revised on 2026-12-24 after the follow-up review (FEAT feat-22-spec-followup, Task 168.150): Failed End Condition and Extension 2a cover the cross-shard re-validation of edges (REQ e3883e45-2df2-46c0-8a18-1178f86c3ae6): one out-of-band node change can make edge shards in other places read-only, and restoring the node line releases them.
+- Revised on 2026-12-24, option B (FEAT feat-22-spec-followup, Task 169.160): Failed End Condition and Extension 2a describe dangling edges (REQ e3883e45-2df2-46c0-8a18-1178f86c3ae6), which do not lock their shards; Extension 2a also names deleting the dangling edges (third review I4).
 
 ### Assumptions
 

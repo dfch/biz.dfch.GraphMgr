@@ -4,7 +4,7 @@ created: '2026-12-20T22:11:04.528+01:00'
 id: 1aa08a7f-1dce-4b15-a1ba-ca2367ad2da5
 status: accepted
 type: dec
-updated: '2026-12-24T23:30:16.001+01:00'
+updated: '2026-12-24T23:54:06.437+01:00'
 version: 1.0.0
 ---
 
@@ -191,6 +191,10 @@ Network filesystems and polling (the spike ran on local ext4 only); the throttle
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-24 23:54:00.000+01:00 - Dangling edges replace the cross-shard re-validation (FEAT feat-22-spec-followup)
+
+The body above is as of acceptance and is not changed. The mechanism of the entry of 2026-12-24 23:30:10 is replaced by owner decision of 2026-12-24 (FEAT feat-22-spec-followup, Task 169.170; option B): failure isolation per line and the read-only shard now apply to local failures of a line only (it does not parse, violates its type, lies in the wrong shard, duplicates an id; merge-conflict markers; REQ d20e1a61-7dad-4978-812b-53f35287acf4). An otherwise valid edge whose node is missing, invalid or of a type that is not allowed is a dangling edge: kept, marked and reported, not followed by traversals, its shard writable; its status is re-evaluated as part of node-shard reloads (REQ e3883e45-2df2-46c0-8a18-1178f86c3ae6: Dangling Edges). All shard reloads run under the single write lock (REQ 6d237d5a-0bab-4bce-b331-51d4a2c008c2). This stays within the decision of this DEC (failure isolation per line, a shard with invalid lines read-only).
 
 ### 2026-12-24 23:30:10.000+01:00 - Cross-shard edge re-validation (FEAT feat-22-spec-followup)
 

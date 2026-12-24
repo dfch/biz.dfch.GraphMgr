@@ -4,7 +4,7 @@ created: '2026-12-21T15:48:02.367+01:00'
 id: ad34e8d1-ba76-4176-affc-31f843d94961
 status: accepted
 type: dec
-updated: '2026-12-22T18:34:53.044+01:00'
+updated: '2026-12-24T23:50:12.685+01:00'
 version: 1.0.0
 ---
 
@@ -116,6 +116,10 @@ Rejected: a shard holds entities of many types (DEC 0256d6fe-e130-4d77-a48c-2201
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-24 23:50:10.000+01:00 - Shard reloads under the same lock (FEAT feat-22-spec-followup)
+
+The body above is as of acceptance and is not changed. Refinement by owner decision of 2026-12-24 (FEAT feat-22-spec-followup, Task 169.140; review finding G2): the single in-process write lock serializes every shard reload (by change detection, by a full sweep, and before an API write) together with the API writes, and reads see the state before or after each complete write or reload (REQ 6d237d5a-0bab-4bce-b331-51d4a2c008c2: Single Writer Lock). Reason: an unserialized reload can lose an API write or an external change, or evaluate the dangling status of edges (REQ e3883e45-2df2-46c0-8a18-1178f86c3ae6: Dangling Edges) against a half-changed node set. Reads still take no lock; the mechanism stays decided at implementation.
 
 ### 2026-12-22 18:34:45.000+01:00 - Accepted
 

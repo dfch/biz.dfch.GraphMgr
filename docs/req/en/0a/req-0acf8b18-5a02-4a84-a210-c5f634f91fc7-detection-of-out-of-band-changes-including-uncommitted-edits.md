@@ -4,7 +4,7 @@ created: '2026-10-13T04:12:25.143+02:00'
 id: 0acf8b18-5a02-4a84-a210-c5f634f91fc7
 status: draft
 type: req
-updated: '2026-12-24T23:30:04.608+01:00'
+updated: '2026-12-24T23:51:34.317+01:00'
 version: 1.0.0
 ---
 
@@ -14,7 +14,7 @@ WHEN a data file is created, modified, or deleted outside the API, regardless of
 
 ## Description
 
-Detection must work for the full set of scenarios: uncommitted edit, local commit, pull or merge from a remote, history rewrite, and a data directory that is not under version control at all (REQ 18ddd689-0fac-49dc-acac-1e46bbb31c37). Version-control state plays no role (REQ 96bbe6fb-e360-4a74-8dc4-2561aa2cd6c5). The mechanism is two directory watches plus a throttled stat sweep (REQ fd11706d-0152-4319-aa9c-d9bb6935abed, DEC 1aa08a7f-1dce-4b15-a1ba-ca2367ad2da5); only the changed shard is reloaded, and its rows of the SQL query index are updated (REQ 74be7451-2b4a-4173-827f-098ccf795fe4). If the reloaded shard is a node shard, the re-validation of the edges of its changed nodes is part of the reload and can also change edges, and their SQL rows, in other shards (REQ e3883e45-2df2-46c0-8a18-1178f86c3ae6). If watcher events are lost, the staleness is bounded by the throttle interval plus one sweep. Measured staleness with the watcher (C#, event plus reload of one shard, p99): 13.5 to 90.5 ms at s1m and 243 to 879 ms at s12m (TXT 477c41a8-79fb-4fb5-8334-fbe3e7ea702d, comparison 5.3).
+Detection must work for the full set of scenarios: uncommitted edit, local commit, pull or merge from a remote, history rewrite, and a data directory that is not under version control at all (REQ 18ddd689-0fac-49dc-acac-1e46bbb31c37). Version-control state plays no role (REQ 96bbe6fb-e360-4a74-8dc4-2561aa2cd6c5). The mechanism is two directory watches plus a throttled stat sweep (REQ fd11706d-0152-4319-aa9c-d9bb6935abed, DEC 1aa08a7f-1dce-4b15-a1ba-ca2367ad2da5); only the changed shard is reloaded, and its rows of the SQL query index are updated (REQ 74be7451-2b4a-4173-827f-098ccf795fe4). If the reloaded shard is a node shard, the re-evaluation of the dangling status of the edges of its changed nodes is part of the reload and can change that status, and the `dangling` flag of their SQL rows, for edges in other shards (REQ e3883e45-2df2-46c0-8a18-1178f86c3ae6); their shard files do not change. If watcher events are lost, the staleness is bounded by the throttle interval plus one sweep. Measured staleness with the watcher (C#, event plus reload of one shard, p99): 13.5 to 90.5 ms at s1m and 243 to 879 ms at s12m (TXT 477c41a8-79fb-4fb5-8334-fbe3e7ea702d, comparison 5.3).
 
 ## Characteristics
 
@@ -59,4 +59,4 @@ First design discussion 2026-10-10/11 (`docs/history/first-conversation.md` sect
 
 - 2026-12-21, REQ walkthrough with the owner (FEAT feat-4-spike-cmp, Tasks 135.100 and 135.110): rewritten. Reason: a change reloads the affected shard into the in-memory graph and, if enabled, into the SQL query index (DEC d44f7a55-6234-47ba-b0b8-a7fcae1b06b9), within the configured throttle interval (DEC 1aa08a7f-1dce-4b15-a1ba-ca2367ad2da5); "tracked file" and the staged/committed wording are replaced by "data file, regardless of any version-control state", because git is optional. The link to DEC 1aa08a7f-1dce-4b15-a1ba-ca2367ad2da5 replaces the link to the superseded DEC 3cccd4cb-f488-4a6f-8005-f38d2b5e92ef. Deciding DEC: DEC 1aa08a7f-1dce-4b15-a1ba-ca2367ad2da5.
 - 2026-12-22, owner decision (FEAT feat-4-spike-cmp, Task 135.120 follow-up): statement changed from "at the latest within the configured throttle interval" to "at the latest within the configured throttle interval plus the time to reload the shard". Reason: the throttle interval bounds only when a change is detected; the reload of the affected shard comes on top and takes up to 879 ms (p99) at s12m (TXT 477c41a8-79fb-4fb5-8334-fbe3e7ea702d, comparison 5.3), so the earlier bound could not be met for short throttle intervals. Deciding DEC: DEC 1aa08a7f-1dce-4b15-a1ba-ca2367ad2da5.
-- 2026-12-24 (FEAT feat-22-spec-followup, Task 168.110; review finding G1): Description only, statement unchanged. A node-shard reload includes the cross-shard re-validation of REQ e3883e45-2df2-46c0-8a18-1178f86c3ae6, which can change edges and SQL rows outside the reloaded shard.
+- 2026-12-24 (FEAT feat-22-spec-followup, Task 168.110; review finding G1): Description only, statement unchanged. A node-shard reload includes the cross-shard re-validation of REQ e3883e45-2df2-46c0-8a18-1178f86c3ae6, which can change edges and SQL rows outside the reloaded shard. Updated on 2026-12-24 for option B (Task 169.150): it re-evaluates the dangling status of those edges.

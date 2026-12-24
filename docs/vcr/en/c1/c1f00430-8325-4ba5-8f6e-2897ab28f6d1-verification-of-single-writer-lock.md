@@ -4,7 +4,7 @@ created: '2026-12-22T19:08:56.634+01:00'
 id: c1f00430-8325-4ba5-8f6e-2897ab28f6d1
 status: draft
 type: vcr
-updated: '2026-12-23T13:25:19.287+01:00'
+updated: '2026-12-24T23:50:12.449+01:00'
 version: 1.0.0
 ---
 
@@ -64,9 +64,19 @@ Concurrent readers only see states that lie before or after each complete write:
 3. Eight reader threads read random nodes and the neighbours of m in a loop through the core library and, if enabled, through the SQL query index.
 4. Assert that no read returned a node with `a` different from `b`, and that every read of m returned either m with all 200 edges or neither m nor any of its edges.
 
-### AC-005 (Inspection): One in-process lock guards all write paths; reads take none
+### AC-005 (Inspection): One in-process lock guards all write paths and reloads; reads take none
 
-Source inspection confirms that every public write operation of the core library (create, update, delete, and every step of a cascade delete from the read-only check of the affected shards to the removal of the node) acquires the same single in-process lock, that there is no type-level or other second write lock, and that the read paths (entity reads, traversals, SQL queries) acquire no lock that a write holds.
+Source inspection confirms that every public write operation of the core library (create, update, delete, and every step of a cascade delete from the read-only check of the affected shards to the removal of the node), and every shard reload (change detection, full sweep, reload before an API write), acquires the same single in-process lock, that there is no type-level or other second write lock, and that the read paths (entity reads, traversals, SQL queries) acquire no lock that a write holds.
+
+### AC-006 (Test): Shard reloads are serialized with API writes and with each other
+
+A shard reload by change detection, by a full sweep, or before an API write never runs at the same time as an API write or another reload, and a reader sees a reload either complete or not at all.
+
+#### Test Steps
+
+1. Enable the write-path trace of the diagnostic interface with entries for the start and end of each API write and each shard reload.
+2. While 8 threads write through the core library to entities in shards A and B, change A and B outside the API 100 times each, and force 10 full sweeps.
+3. Assert from the trace that no two of these operations overlapped, that every API write and every external change is in the in-memory graph and in the shard files afterwards, and that readers running in parallel never saw a shard with only part of its lines reloaded.
 
 ## More Information
 
@@ -77,6 +87,10 @@ AC-004 treats a cascade delete as one write for readers, as the Description of R
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-24 23:50:00.000+01:00 - Shard reloads under the lock (FEAT feat-22-spec-followup, Task 169.140)
+
+The statement of REQ 6d237d5a-0bab-4bce-b331-51d4a2c008c2 was extended to every shard reload. AC-006 added; AC-005 (inspection) covers the reloads too. Coverage stays full.
 
 ### 2026-12-22 19:07:01.834+01:00 - Created
 

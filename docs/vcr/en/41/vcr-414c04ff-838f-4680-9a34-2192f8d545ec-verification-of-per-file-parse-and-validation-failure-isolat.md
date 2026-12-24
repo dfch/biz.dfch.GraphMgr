@@ -4,7 +4,7 @@ created: '2026-10-13T04:18:55.982+02:00'
 id: 414c04ff-838f-4680-9a34-2192f8d545ec
 status: draft
 type: vcr
-updated: '2026-12-24T23:28:10.938+01:00'
+updated: '2026-12-24T23:51:34.013+01:00'
 version: 1.0.0
 ---
 
@@ -14,7 +14,7 @@ version: 1.0.0
 
 REQ d20e1a61-7dad-4978-812b-53f35287acf4: Per-Line Parse and Validation Failure Isolation
 
-This record defines how per-line failure isolation is verified: a shard line that fails to parse, fails validation, lies in the wrong shard, duplicates an id, or (for an edge) references a missing node or violates its endpoint constraints is excluded from the in-memory graph and reported, all other lines and shards still load, and the shard is read-only for API writes until a later detected change, or a re-validation of its edge lines after a node change, leaves it without invalid lines.
+This record defines how per-line failure isolation is verified: a shard line that fails to parse, fails validation, lies in the wrong shard, or duplicates an id is excluded from the in-memory graph and reported, all other lines and shards still load, and the shard is read-only for API writes until a later detected change of the shard leaves it without invalid lines. An edge whose endpoint is missing or not allowed is a dangling edge, not an invalid line; that is verified by VCR 657d0942-365a-4472-bc77-a110b5949ac0.
 
 ## Coverage
 
@@ -24,14 +24,14 @@ full
 
 ### AC-001 (Test): Each kind of invalid line is excluded and reported
 
-For each of the six conditions of the statement, the affected entity is not in the in-memory graph, and GraphMgr reports the line with the shard path, the line number and the reason. This holds at start and on the reload of a shard changed outside the API.
+For each of the four conditions of the statement, the affected entity is not in the in-memory graph, and GraphMgr reports the line with the shard path, the line number and a reason that names the condition. This holds at start and on the reload of a shard changed outside the API.
 
 #### Test Steps
 
-1. Prepare a data directory with valid entities in several shards and, in shard S, one line of each kind: (a) a line that is not valid JSON; (b) a node line that violates its type's schema; (c) a node line whose id prefix does not match the shard file name; (d) a line whose id is already used by another line; (e) an edge line whose `dst` names no existing node; (f) an edge line whose `src` node type is not allowed by the edge type's definition (REQ dbf313a2-9d40-4d7b-9938-2ebb4b43d816).
+1. Prepare a data directory with valid entities in several shards and, in shard S, one line of each kind: (a) a line that is not valid JSON; (b) a node line that violates its type's schema; (c) a node line whose id prefix does not match the shard file name; (d) a line whose id is already used by another line.
 2. Start GraphMgr and wait for ready.
-3. Assert that none of the six entities can be read through the core library, and that the report lists six entries, each with the path of S, the correct line number and a reason that names the condition.
-4. Restart with a valid S, then write the same six lines into S outside the API while GraphMgr runs; after detection, repeat the assertions of step 3.
+3. Assert that none of the four entities can be read through the core library, and that the report lists four entries, each with the path of S, the correct line number and a reason that names the condition.
+4. Restart with a valid S, then write the same four lines into S outside the API while GraphMgr runs; after detection, repeat the assertions of step 3.
 
 ### AC-002 (Test): All other lines and shards still load, without a process crash
 
@@ -54,18 +54,18 @@ Lines with git merge-conflict markers (`<<<<<<<`, `=======`, `>>>>>>>`) are repo
 
 ### AC-004 (Test): A shard with invalid lines is read-only for API writes
 
-Every API write (create, update, delete, and a cascade delete that touches the shard) that would rewrite a shard with invalid lines is rejected with an error that names the shard; the shard file stays byte-identical. Writes to other shards succeed.
+Every API write (update, delete, and a cascade delete that touches the shard) that would rewrite a shard with invalid lines is rejected with an error that names the shard; the shard file stays byte-identical. A create never lands in such a shard, because GraphMgr allocates ids outside read-only shards (REQ 2026f706-e8cd-42c7-be67-db7746c16374). Writes to other shards succeed.
 
 #### Test Steps
 
 1. With shard S holding an invalid line, record the bytes of S.
-2. Through the core library, attempt to create an entity whose id falls into S, to update a valid entity in S, and to delete a valid entity in S.
+2. Through the core library, attempt to update a valid entity in S, to delete a valid entity in S, and to delete a node whose cascade would delete an edge in S.
 3. Assert that each attempt is rejected with an error that names S, and that S is byte-identical to step 1.
-4. Create an entity in another shard and assert that it succeeds.
+4. Create 1 000 entities through the core library; assert that all succeed, that none of their ids falls into S, and that S is still byte-identical to step 1.
 
-### AC-005 (Test): The shard becomes writable again only when a detected change of the shard, or a re-validation of its edge lines, leaves it without invalid lines
+### AC-005 (Test): The shard becomes writable again only when a detected change of the shard leaves it without invalid lines
 
-A later out-of-band change that still leaves an invalid line keeps the shard read-only; a change that removes or fixes all invalid lines makes the fixed entities available and the shard writable again, without a restart. The release of an edge shard by the re-validation of its edge lines after a node change is verified by VCR 657d0942-365a-4472-bc77-a110b5949ac0 (AC-002).
+A later out-of-band change that still leaves an invalid line keeps the shard read-only; a change that removes or fixes all invalid lines makes the fixed entities available and the shard writable again, without a restart.
 
 #### Test Steps
 
@@ -81,17 +81,21 @@ With validation policy P-c (REQ 2d49ee21-71f5-41a3-9c2a-08a3207b2a9c), a schema-
 1. Start GraphMgr with P-c on a data directory with one schema-invalid node line.
 2. After the background validation reports completion, assert that the node is not in the in-memory graph, that the line is reported, and that its shard is read-only.
 
-### AC-007 (Inspection): Load and reload treat each line failure as a non-raising per-line condition
+### AC-007 (Inspection): Load and reload treat each local line failure as a non-raising per-line condition
 
-Source inspection confirms that the shard loader catches parse, validation, shard, duplicate and edge-endpoint failures per line, records them as per-line conditions, marks the shard read-only, and continues with the next line and the next shard.
+Source inspection confirms that the shard loader catches parse, validation, shard and duplicate failures per line, records them as per-line conditions, marks the shard read-only, and continues with the next line and the next shard; endpoint failures of edges are not invalid lines (VCR 657d0942-365a-4472-bc77-a110b5949ac0, AC-009).
 
 ## More Information
 
-Deciding DEC: DEC 1aa08a7f-1dce-4b15-a1ba-ca2367ad2da5 (failure isolation per line, read-only shard until fixed, S7). Related REQs: REQ 2fdb2f37-bba8-479a-9bbb-50a2127e7132 (out-of-band edits), REQ 2d49ee21-71f5-41a3-9c2a-08a3207b2a9c (validation policy), REQ c7f59a15-31f8-4f10-adc4-becd73deb675 and REQ dbf313a2-9d40-4d7b-9938-2ebb4b43d816 (edge conditions), REQ c555b7c1-c3ab-4f28-a38c-ec1bb1003e53 (shard layout), REQ 8e0cf285-e2d4-4a31-b1e2-cdf55f7d36f7 (cascade delete on read-only shards). This behaviour is the mitigation for RSK 6342b261-1cd0-4cdb-8ceb-70c284b8e2dd.
+Deciding DEC: DEC 1aa08a7f-1dce-4b15-a1ba-ca2367ad2da5 (failure isolation per line, read-only shard until fixed, S7). Related REQs: REQ 2fdb2f37-bba8-479a-9bbb-50a2127e7132 (out-of-band edits), REQ 2d49ee21-71f5-41a3-9c2a-08a3207b2a9c (validation policy), REQ c7f59a15-31f8-4f10-adc4-becd73deb675 and REQ dbf313a2-9d40-4d7b-9938-2ebb4b43d816 (edge conditions at write time; out of band they make an edge dangling, REQ e3883e45-2df2-46c0-8a18-1178f86c3ae6), REQ c555b7c1-c3ab-4f28-a38c-ec1bb1003e53 (shard layout), REQ 8e0cf285-e2d4-4a31-b1e2-cdf55f7d36f7 (cascade delete on read-only shards). This behaviour is the mitigation for RSK 6342b261-1cd0-4cdb-8ceb-70c284b8e2dd.
 
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-24 23:51:30.000+01:00 - Local failures only; ids outside read-only shards (FEAT feat-22-spec-followup, Tasks 169.110 and 169.130)
+
+REQ d20e1a61-7dad-4978-812b-53f35287acf4 now covers local failures only (option B, owner decision of 2026-12-24); the edge conditions (e) and (f) of AC-001 moved to VCR 657d0942-365a-4472-bc77-a110b5949ac0 as dangling edges, and AC-001 checks four conditions. AC-004 no longer creates an entity in S, because GraphMgr allocates ids outside read-only shards (REQ 2026f706-e8cd-42c7-be67-db7746c16374); it checks that creates avoid S instead (third review E2). AC-005 no longer mentions the release by re-validation; AC-007 names local failures only. Coverage stays full.
 
 ### 2026-12-24 23:28:30.000+01:00 - AC-008 moved to VCR 657d0942 (FEAT feat-22-spec-followup, Task 168.120)
 
