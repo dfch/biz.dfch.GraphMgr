@@ -4,7 +4,7 @@ created: '2026-12-23T12:34:50.789+01:00'
 id: feat-25-ci-foundation
 status: review
 type: feat
-updated: '2026-12-24T23:02:32.512+01:00'
+updated: '2026-12-24T23:56:12.672+01:00'
 version: 1.0.0
 ---
 
@@ -64,10 +64,10 @@ The GitHub state on 2026-12-23 (read with `gh api`, GET only): `dev` and `main` 
 - [x] ACC-002: `uv run` uses CPython 3.14.x, `src/biz_dfch_graphmgr/` and the console script `biz-dfch-graphmgr` no longer exist, and `uv lock --check` passes. Met: `uv run --frozen python --version` gives `Python 3.14.11`; `src/` holds only `Biz.Dfch.GraphMgr.Core`, and `pyproject.toml` has no `[project.scripts]`; `uv lock --check` passes (also after `requires-python = ">=3.14,<3.15"` in Phase 155).
 - [x] ACC-003: `just test-gates` shows that `check-pins`, `check-sudo` and `commit-check` pass on their good fixtures and fail on their bad fixtures, and that the architecture rule of REQ-002 fails on a bad fixture. Met: `just test-gates` passes 131 tests (`test_check_pins.py`, `test_check_sudo.py`, `test_commit_check.py`, and `test_architecture_fixture.py`, where both layer rules of REQ-002 throw `FailedArchRuleException` on the bad fixture); job `test-gates` of CI run 51426550108 is green.
 - [x] ACC-004: A change of one version in `tools/versions.env` alone (without the matching change in the workflow, `global.json` or `.python-version`) makes `just check-pins` fail (REQ-004). Met: `test_lone_version_change_fails_on_repository` and the fixture tests of `test_check_pins.py` (part of `just test-gates`) bump each repeated key alone and assert that `check-pins` fails and names each file that repeats it.
-- [x] ACC-005: The pull request of this feature runs every gate of REQ-006 as its own CI job, with the job name equal to the gate name, except `diagrams`, which is not a CI job until the follow-up after PR #30 (owner decision of 2026-12-24, Option A, Task 158.150); every CI job is green. Met before Task 158.150: CI run 51426550108 on PR #32 (head `fdb51cda`) had 15 jobs named as the gates; 14 were `success`, and `diagrams` was `failure` (issue #22). Since Task 158.150 `ci.yml` has 14 jobs and `branch-flow.yml` 1 job, all without `diagrams`: to be confirmed on the next run on PR #32.
+- [x] ACC-005: The pull request of this feature runs every gate of REQ-006 as its own CI job, with the job name equal to the gate name, except `diagrams`, which is not a CI job until the follow-up after PR #30 (owner decision of 2026-12-24, Option A, Task 158.150); every CI job is green. Met before Task 158.150: CI run 51426550108 on PR #32 (head `fdb51cda`) had 15 jobs named as the gates; 14 were `success`, and `diagrams` was `failure` (issue #22). Since Task 158.150 `ci.yml` has 14 jobs and `branch-flow.yml` 1 job, all without `diagrams`. Confirmed on 2026-12-24: on PR #32 head `11d5078b4`, CI run 51675360008 and Branch flow run 51675360012 were green, all 15 checks; the push run on `dev` after the merge (`58f01dc53`) was green with 14 jobs, and so was its re-run 51675797746 after step 2b of Task 160.110.
 - [ ] ACC-006: After the merge into `dev` and the owner's approval, the rulesets `dev-checks`, `dev-review`, `release-checks`, `release-review`, `release-tags` and `release-tags-create` are `active` with the agreed settings (REQ-010). `gh api repos/dfch/biz.dfch.GraphMgr/rulesets/<id>` of each shows the same `target`, conditions, `bypass_actors` (none on `*-checks` and `release-tags`; `RepositoryRole` 5 in mode `pull_request` on `*-review`, in mode `always` on `release-tags-create`) and rules as the target state in `branch-protection.md`; `rules/branches/dev` lists the rules of both `dev` rulesets; and a throwaway pull request of the admin with a failing gate cannot be merged, also not with `gh pr merge --admin`.
 - [ ] ACC-007: The rulesets `main-checks` and `main-review` are applied after the first merge of both workflows (`ci.yml`, `branch-flow.yml`) into `main`, checked with the same GET calls (REQ-010).
-- [ ] ACC-008: The repository settings of REQ-011 match the owner decisions and are recorded in Updates as before/after GET output: the merge settings with `allow_update_branch` and `delete_branch_on_merge` true, the Actions permissions and selected actions, `fork-pr-contributor-approval` `all_external_contributors`, the CodeQL default setup, `vulnerability-alerts` 204 and `automated-security-fixes` `enabled` true.
+- [ ] ACC-008: The repository settings of REQ-011 match the owner decisions and are recorded in Updates as before/after GET output: the merge settings with `allow_update_branch` and `delete_branch_on_merge` true, the Actions permissions and selected actions, `fork-pr-contributor-approval` `all_external_contributors`, the CodeQL default setup, `vulnerability-alerts` 204 and `automated-security-fixes` `enabled` true. Progress: 2a, 2b, 2d, 2e met on 2026-12-24; 2c (the CodeQL default setup) pending (Updates, 2026-12-24 23:55).
 - [x] ACC-009: `AGENTS.md` and `README.md` describe the toolchain and the gates (REQ-013), and specmgr lint passes on every changed specmgr document. Met: `AGENTS.md` ("Project state", "Commands", and since Phase 155 the specmgr lint command and the wrapper prefixes) and `README.md` ("Development") describe the toolchain and the gates; `just validate` (linted=110, failed=0) and job `validate` of CI run 51426550108 pass, and specmgr 0.40.0 lint of this README passes.
 - [x] ACC-010: The branch and release model of REQ-014 is in place: `just test-gates` shows that `check-branch-flow` passes `release/0.1` -> `main`, `feat-x` -> `dev`, `hotfix-x` -> `release/0.1` and a push event, and fails `feat-x` -> `main` and `dev` -> `main`; that `commit-check` skips a bad commit already on `origin/dev`, fails a bad new commit of a pull request branch, passes the first release pull request `release/0.1` -> `main` and a push range already on `origin/dev`; a workflow has the job `check-branch-flow` (since Phase 158 `branch-flow.yml`, also on `edited`) and `check-workflows` passes; the SOP passes specmgr lint; `branch-protection.md` has the `release/*` and the tag ruleset targets, with every body valid for `jq empty`. Since Phase 158 the gate also fails a pull request into `main` from a fork and checks the current base of an `edited` event (re-verified in Phase 158: `just test-gates` with the payload fixtures of `scripts/gates/fixtures/branch-flow/`, `just check-workflows` with 2 workflows, `jq empty` on the eight ruleset bodies). Met in Phase 157: `just test-gates` 156 passed (`test_check_branch_flow.py`, the protected-ref tests of `test_commit_check.py`); `just check-workflows`: 16 jobs, 0 problems, actionlint exit 0; specmgr 0.40.0 lint of the SOP: linted=1 failed=0; `jq empty` passes on the bodies of `dev`, `main`, `release` and `release-tags`; `commit_check.py origin/main..origin/dev`: checked 0, failed 0 (before Phase 157: checked 92, failed 1).
 
@@ -240,7 +240,7 @@ Adding a required check before its job exists on the branch blocks every pull re
 #### Phase 160: GitHub Settings
 
 - [x] Task 160.100: Write `branch-protection.md` in this feature folder: the target state, the `gh api` commands (POST for a new ruleset, PUT replaces a whole ruleset), and the before state.
-- [ ] Task 160.110: After the merge into `dev` and with owner approval, in this order (`branch-protection.md`, "The order"): apply the repository settings first (Q6 and decisions 6 to 10 of Phase 158); turn on the CodeQL default setup and wait until its first analysis is finished, before the `code_scanning` rule exists; then create the rulesets `dev-checks` and `dev-review`, together with `release-checks`, `release-review`, `release-tags` and `release-tags-create` (Phases 157 and 158). Record the before/after GET output (REQ-010 to REQ-012, ACC-006, ACC-008).
+- [ ] Task 160.110: After the merge into `dev` and with owner approval, in this order (`branch-protection.md`, "The order"): apply the repository settings first (Q6 and decisions 6 to 10 of Phase 158); turn on the CodeQL default setup and wait until its first analysis is finished, before the `code_scanning` rule exists; then create the rulesets `dev-checks` and `dev-review`, together with `release-checks`, `release-review`, `release-tags` and `release-tags-create` (Phases 157 and 158). Record the before/after GET output (REQ-010 to REQ-012, ACC-006, ACC-008). Progress (2026-12-24): the repository settings 2a, 2b, 2d and 2e are done; 2c (CodeQL default setup) is pending until GitHub detects C# after the next merge into `dev`; step 3 (the rulesets) follows after the first CodeQL analysis.
 - [ ] Task 160.120: Throwaway pull request of the admin with a failing gate; confirm that it is blocked, also for `gh pr merge --admin`; close it.
 - [ ] Task 160.130: At the first release (`release/0.1` into `main`, SOP 976e3a47-e729-4f01-9ded-fa5ffa322640): create the rulesets `main-checks` (with `strict` false) and `main-review` (ACC-007). The red `commit-check` run of the first release is resolved by owner decision 3 of 2026-12-24 (Task 157.100); no bypass is needed.
 
@@ -251,6 +251,8 @@ Adding a required check before its job exists on the branch blocks every pull re
 ## Progress
 
 ### Current Status
+
+**As of 2026-12-24 23:55**: PR #32 is merged into `dev` (merge commit `58f01dc53`); ACC-005 is confirmed (CI run 51675360008 and Branch flow run 51675360012 on head `11d5078b4`, all 15 checks green; the push run on `dev` green with 14 jobs, also its re-run 51675797746). Task 160.110, step 2 (repository settings, owner-approved, applied by the orchestrator at 23:16 to 23:18): 2a (merge settings), 2b (Actions permissions, selected actions, SHA pinning), 2d (Dependabot alerts and security updates) and 2e (fork pull request approval `all_external_contributors`) are done. 2c (CodeQL default setup for `actions`, `csharp`, `python`) is pending: GitHub returned HTTP 422 because its language statistics still show only Python (not recalculated since the merge). By the owner's decision of 2026-12-24, the merge of the pull request that carries this record (a push to `dev`) is to trigger the recalculation, and 2c is then repeated unchanged. Step 3 (the six rulesets) follows after the first CodeQL analysis. `.github/dependabot.yml` now sets a Conventional Commits `commit-message` prefix (`ci` for `github-actions`, `build` for `nuget` and `uv`, with `include: scope`). Not yet committed or pushed. Task 160.110 and ACC-008 stay open.
 
 **As of 2026-12-24 22:58**: Task 158.150 is done (not yet committed or pushed): the `diagrams` job is removed from `ci.yml` until PR #30 (GitHub issue #22) is merged (owner decision of 2026-12-24, Option A). `ci.yml` has 14 jobs, the 14 required checks from it; with `check-branch-flow` of `branch-flow.yml` there are 15 required checks. The `diagrams` recipe, `render-diagrams`, `scripts/gates/diagrams.py` and its tests stay; `just diagrams` still fails locally with the same 7 findings. ACC-005 by its new wording (every CI job green) is to be confirmed on the next CI run on PR #32. **Open follow-up (after the merge of PR #30; GitHub issue #33):** run `just render-diagrams` with the pinned PLANTUML_IMAGE, commit the renders, add the `diagrams` job to `ci.yml` again, and make `diagrams` the 16th required check in `dev-checks`, `main-checks` and `release-checks` (`branch-protection.md`, "A later change: read, modify, PUT").
 
@@ -263,6 +265,39 @@ Adding a required check before its job exists on the branch blocks every pull re
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-24 23:55:08.783+01:00 - Repository settings applied, 2c pending (Task 160.110, step 2); Dependabot commit prefix
+
+The owner approved step 2 of `branch-protection.md`, "The order"; the orchestrator applied it on 2026-12-24 between 23:16 and 23:18 +01:00 (REQ-011, REQ-012). The log, with before and after values read with `gh api` GET:
+
+```
+== before 2026-12-24 23:16:01+01:00
+repo:                     {"allow_merge_commit":true,"allow_rebase_merge":true,"allow_squash_merge":true,"allow_update_branch":false,"delete_branch_on_merge":false}
+actions/permissions:      {"enabled":true,"allowed_actions":"all","sha_pinning_required":false}
+code-scanning/default-setup: {"languages":["actions","python"],"query_suite":"default","state":"not-configured"}
+vulnerability-alerts:     HTTP/2.0 404 Not Found
+automated-security-fixes: {"enabled":false,"paused":false}
+fork-pr-contributor-approval: {"approval_policy":"first_time_contributors"}
+== 2a 23:16:12  PATCH repo -> {"allow_merge_commit":true,"allow_rebase_merge":false,"allow_squash_merge":false,"allow_update_branch":true,"delete_branch_on_merge":true}
+== 2b 23:16:13  PUT actions/permissions + selected-actions; check:
+actions/permissions:      {"enabled":true,"allowed_actions":"selected",...,"sha_pinning_required":true}
+selected-actions:         {"github_owned_allowed":true,"patterns_allowed":["astral-sh/setup-uv@*"],"verified_allowed":false}
+== 2b check: dev CI re-run 51675797746 completed 2026-12-24T22:18:10Z success, all jobs success (actions allowed under the new policy)
+== 2c 23:18:29  PATCH code-scanning/default-setup {"state":"configured","languages":["actions","csharp","python"],"query_suite":"default"}
+-> HTTP 422 "One or more languages you selected are not present in the repository."
+== 2d 23:18:29  PUT vulnerability-alerts -> 204; PUT automated-security-fixes -> 204
+== 2e 23:18:30  PUT actions/permissions/fork-pr-contributor-approval approval_policy=all_external_contributors -> 204
+== checks 23:18:31
+code-scanning/default-setup: {"languages":["actions","python"],"query_suite":"default","state":"not-configured"}
+vulnerability-alerts:     HTTP/2.0 204 No Content
+automated-security-fixes: {"enabled":true,"paused":false}
+fork-pr-contributor-approval: {"approval_policy":"all_external_contributors"}
+```
+
+- 2a, 2b, 2d and 2e are done and match REQ-011. 2b check: the re-run 51675797746 of the CI push run on `dev` was green in every job under the new Actions policy.
+- 2c failed with HTTP 422. GitHub's `/languages` reports `{"Python":133569}`, exactly the Python byte total of the `dev` before the merge (`a6d1d73b0`); today's `dev` has 240,760 bytes of Python and about 12.5 KB of C#. GitHub has not recalculated the language statistics since the merge of PR #32, so CodeQL does not offer `csharp` yet. A wait of 30 minutes did not change this. Next: by the owner's decision of 2026-12-24 (Decisions Made), the merge of the pull request that carries this record triggers the recalculation; then 2c is repeated unchanged. Step 3 (the rulesets) follows after the first CodeQL analysis.
+- ACC-005 confirmed: CI run 51675360008 and Branch flow run 51675360012 on PR #32 head `11d5078b4` were green, all 15 checks; the push run on `dev` after the merge (`58f01dc53`) was green with 14 jobs, and so was its re-run 51675797746. ACC-008: progress note added (2a, 2b, 2d, 2e met; 2c pending), not ticked. Task 160.110: progress note, not ticked.
+- `.github/dependabot.yml`: each update entry has `commit-message` with `include: "scope"`; prefix `ci` for `github-actions`, `build` for `nuget` and `uv`. Dependabot's default subject "Bump x from a to b" fails `commit-check`. The subjects are now for example `ci(deps): bump ...`, `build(deps): bump ...`, or `build(deps-dev): bump ...` when only development dependencies change (the uv dev group). The three subjects match the regex of the `conventional-commit` hook; "Bump ruff from ..." does not. The fixture `scripts/gates/fixtures/dependabot/good/dependabot.yml` is unchanged: it is a minimal example for the cooldown audit and does not mirror the real file.
 
 #### 2026-12-24 22:58:17.764+01:00 - `diagrams` job removed from CI until PR #30 (Task 158.150 done)
 
@@ -411,6 +446,13 @@ Baseline: specmgr 0.40.0 lints the 109 tracked specmgr documents of `dev`, exclu
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
 
+#### 2026-12-24 23:55:08.783+01:00 - CodeQL default setup after the language recalculation; Dependabot commit prefix (owner decision of 2026-12-24; Task 160.110)
+
+- Decision (2c): the CodeQL default setup stays as REQ-011 says, for `actions`, `csharp` and `python`. GitHub rejected it with HTTP 422 because its language statistics are from before the merge of PR #32 and show no C#. The merge of the pull request that carries this record, a push to `dev`, is to trigger the recalculation; then 2c is repeated unchanged. Step 3 (the rulesets with the `code_scanning` rule) follows after the first CodeQL analysis.
+- Fallback, not approved by the owner yet: turn on `actions` and `python` first and add `csharp` later.
+- Rejected: a direct push to `dev` to trigger the recalculation. The owner's process requires a pull request for every change to `dev`.
+- Decision (Dependabot): `.github/dependabot.yml` sets `commit-message` with `include: "scope"` and the prefix `ci` for `github-actions` and `build` for `nuget` and `uv`. Reason: the default subject "Bump x from a to b" fails `commit-check` (Conventional Commits, Q2), so every Dependabot pull request would be red. Dependabot adds the colon after the prefix and sets the scope to `deps` or `deps-dev` (GitHub Docs, "Dependabot options reference", `commit-message`; dependabot-core `pr_name_prefixer.rb`).
+
 #### 2026-12-24 22:58:17.764+01:00 - `diagrams` is not a CI job until PR #30 is merged (owner decision of 2026-12-24, Option A; Task 158.150)
 
 - Decision: remove the `diagrams` job from `.github/workflows/ci.yml` until PR #30 (branch `feat-22-spec-followup`, GitHub issue #22) is merged. The recipes `just diagrams` and `just render-diagrams`, `scripts/gates/diagrams.py` and its tests stay, so the gate still runs locally and its tests run in `test-gates`. This supersedes the `diagrams` job of the Phase 150 decision "CI workflow choices".
@@ -534,7 +576,7 @@ The owner decided on 2026-12-23 that the repository contains a C# application an
 ### Related PRs / Commits
 
 - GitHub issue #25.
-- PR #32: `feat-25-ci-foundation` into `dev` (open; CI run 51426550108 green except `diagrams`; the `diagrams` job is removed by Task 158.150).
+- PR #32: `feat-25-ci-foundation` into `dev`, merged as `58f01dc53` (CI run 51426550108 green except `diagrams`; the `diagrams` job is removed by Task 158.150; on head `11d5078b4` CI run 51675360008 and Branch flow run 51675360012 green).
 - PR #30: `feat-22-spec-followup` (GitHub issue #22; changes `diagrams/`). The `diagrams` CI job returns after its merge.
 
 ### More Information
