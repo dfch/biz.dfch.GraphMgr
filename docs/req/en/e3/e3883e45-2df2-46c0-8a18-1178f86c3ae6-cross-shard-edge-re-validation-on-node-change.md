@@ -4,23 +4,29 @@ created: '2026-12-24T23:27:11.430+01:00'
 id: e3883e45-2df2-46c0-8a18-1178f86c3ae6
 status: draft
 type: req
-updated: '2026-12-24T23:48:36.748+01:00'
+updated: '2026-12-25T00:24:31.806+01:00'
 version: 1.0.0
 ---
 
 # Dangling Edges
 
-WHILE the `src` or `dst` of an edge line that is otherwise valid does not resolve to a valid node, or that node's type is not allowed at that end by the edge type, GraphMgr shall treat the edge as dangling: it shall keep the edge in the in-memory graph and its line unchanged in the shard file, mark and report it as dangling, not follow it in traversals, and not make its shard read-only; GraphMgr shall treat the edge as active again as soon as the condition no longer holds.
+WHILE the `src` or `dst` of an edge line that is otherwise valid does not resolve to a valid node, or that node's type is not allowed at that end by the edge type, GraphMgr shall treat the edge as a dangling edge: loaded in the in-memory graph with its line unchanged in the shard file, marked and reported with every reason that applies, not followed by traversals, and not making its shard read-only.
 
 ## Description
 
-An edge's validity has two parts. Its own line can be checked without looking at other files: it parses, matches its type and lies in the right shard. Such local failures are invalid lines (REQ d20e1a61-7dad-4978-812b-53f35287acf4). Whether its endpoints exist and have allowed types depends on node lines in other shards (edges are sharded by their own id, REQ c555b7c1-c3ab-4f28-a38c-ec1bb1003e53). That second part is a status, not an exclusion:
+An edge's validity has two parts. Its own line can be checked without looking at other files: it parses, matches its type and lies in the right shard. Such local failures are invalid lines (REQ d20e1a61-7dad-4978-812b-53f35287acf4). Whether its endpoints exist and have allowed types depends on node lines in other shards (edges are sharded by their own id, REQ c555b7c1-c3ab-4f28-a38c-ec1bb1003e53). That second part is a status, not an exclusion. Because the statement holds only WHILE the condition holds, the edge is active again as soon as the condition no longer holds.
 
-- An edge becomes dangling when a node line it references is removed, made invalid, or changed so that its type is not allowed at that end (REQ dbf313a2-9d40-4d7b-9938-2ebb4b43d816), outside the API. It becomes active again when the node line is restored or fixed. The edge shard file does not change, and no shard becomes read-only because of a dangling edge.
+- An edge becomes dangling when a node line it references is removed, made invalid, or changed so that its type is not allowed at that end (REQ dbf313a2-9d40-4d7b-9938-2ebb4b43d816), outside the API, or when the edge line itself is written outside the API with such an endpoint. It becomes active again when the node line is restored or fixed. The edge shard file does not change, and no shard becomes read-only because of a dangling edge.
 - The edge stays a fully parsed object in the in-memory graph, so an API rewrite of its shard writes its line back unchanged (REQ cbad3818-4c88-47ae-ba5b-2f5ae9125e86); nothing is lost, and no separate index of excluded edges is needed.
-- A read of the edge by id returns it marked as dangling; traversals do not follow it (REQ 82eed120-84d0-4ae9-b9c3-f0bf4f6d05fa); GraphMgr lists all dangling edges with their reason (missing node, invalid node line, or endpoint type not allowed). In the optional SQL query index the edge keeps its row, with the flag `dangling` set (REQ 74be7451-2b4a-4173-827f-098ccf795fe4).
-- The status is evaluated when an edge line is loaded and re-evaluated, for every edge that references a changed node, as part of the reload of a node shard (REQ 0acf8b18-5a02-4a84-a210-c5f634f91fc7), under the single write lock (REQ 6d237d5a-0bab-4bce-b331-51d4a2c008c2). Readers see the result of the whole reload or nothing; how that is achieved is decided at implementation (DEC ad34e8d1-ba76-4176-affc-31f843d94961).
-- Through the API, a dangling edge cannot be created or updated (REQ c7f59a15-31f8-4f10-adc4-becd73deb675, REQ dbf313a2-9d40-4d7b-9938-2ebb4b43d816), but it can be deleted, and the cascade delete of its remaining node deletes it like any other edge (REQ 8e0cf285-e2d4-4a31-b1e2-cdf55f7d36f7). API callers cannot choose ids (REQ 2026f706-e8cd-42c7-be67-db7746c16374), so a node deleted outside the API comes back only by restoring its line in the shard file.
+- A read of the edge by id returns it marked as dangling; traversals do not follow it (REQ 82eed120-84d0-4ae9-b9c3-f0bf4f6d05fa); GraphMgr lists all dangling edges with every reason that applies (missing node, invalid node line, or endpoint type not allowed, for `src`, `dst` or both). In the optional SQL query index the edge keeps its row, with the status column `dangling` set (REQ 74be7451-2b4a-4173-827f-098ccf795fe4).
+- When the status is evaluated, always under the single write lock (REQ 6d237d5a-0bab-4bce-b331-51d4a2c008c2):
+  - at start, after all node shards are loaded and before GraphMgr reports ready (REQ 06f32855-c050-4fcd-8538-a3550ccff070), so that the load order of the shards does not matter;
+  - on the load or reload of the edge's own shard;
+  - for every edge that references a changed node, as part of the reload of a node shard (REQ 0acf8b18-5a02-4a84-a210-c5f634f91fc7);
+  - for every edge that references a node that the background validation of policy P-c excludes after ready (REQ 2d49ee21-71f5-41a3-9c2a-08a3207b2a9c), as part of that exclusion.
+
+  Readers see the result of the whole reload or exclusion or nothing; how that is achieved is decided at implementation (DEC ad34e8d1-ba76-4176-affc-31f843d94961).
+- Through the API, a dangling edge cannot be created (REQ c7f59a15-31f8-4f10-adc4-becd73deb675, REQ dbf313a2-9d40-4d7b-9938-2ebb4b43d816). It can be updated (owner decision of 2026-12-25): `src`, `dst` and type are immutable (REQ 2026f706-e8cd-42c7-be67-db7746c16374), so an update cannot change why the edge is dangling, and the edge stays dangling. It can be deleted, and the cascade delete of its remaining node deletes it like any other edge (REQ 8e0cf285-e2d4-4a31-b1e2-cdf55f7d36f7). API callers cannot choose ids (REQ 0bdb2cfa-6c79-41e7-988e-c973a2124cc8), so a node deleted outside the API comes back only by restoring its line in the shard file.
 
 An edge line that also has a local failure is an invalid line, not a dangling edge: it stays excluded until the line itself is fixed, whatever happens to its nodes.
 
@@ -63,6 +69,9 @@ Owner decisions of 2026-12-24 (FEAT feat-22-spec-followup, Tasks 167.100, 168.11
 - REQ cbad3818-4c88-47ae-ba5b-2f5ae9125e86: Deterministic Plain-Text Storage of All Entities
 - REQ c555b7c1-c3ab-4f28-a38c-ec1bb1003e53: Sharded JSONL Storage Layout
 - REQ 2026f706-e8cd-42c7-be67-db7746c16374: Typed Entity
+- REQ 0bdb2cfa-6c79-41e7-988e-c973a2124cc8: Id Allocation
+- REQ 06f32855-c050-4fcd-8538-a3550ccff070: Full Rebuild of Derived State on Process Start
+- REQ 2d49ee21-71f5-41a3-9c2a-08a3207b2a9c: Validation Policy
 
 ### Decisions
 
@@ -82,3 +91,4 @@ Owner decisions of 2026-12-24 (FEAT feat-22-spec-followup, Tasks 167.100, 168.11
 
 - 2026-12-24, owner decision (FEAT feat-22-spec-followup, Task 168.110): created as "Cross-Shard Edge Re-Validation on Node Change". Reason: the cross-shard re-validation decided for review finding D4 was first added to REQ d20e1a61 (Task 167.100); the follow-up review split it into this REQ (S1), limited it to the reload path because API callers cannot choose node ids (E2), and added the index of excluded edge lines (E3), the SQL index rows (G1) and the write lock (G2).
 - 2026-12-24, owner decision (FEAT feat-22-spec-followup, Task 169.100; option B): rewritten and retitled "Dangling Edges". Reason: the third review showed that treating an edge with a missing or disallowed endpoint as an invalid line, which locks its shard, needs an index of excluded edges, cross-shard locking and release, and special cases in the cascade delete. Such an edge now stays loaded and is marked dangling; its shard stays writable. The file name keeps the slug of the first title (ids are stable).
+- 2026-12-25, owner decisions (FEAT feat-22-spec-followup, Task 161.110; fourth review S1, G1, G2, G3, I3): statement reduced to one obligation (treat as a dangling edge); "active again" follows from WHILE. Description: status evaluated at start after all node shards are loaded (G2) and on an exclusion by background validation under P-c (G1); every reason reported, also for both ends (I3); a dangling edge can be updated through the API and stays dangling (G3, owner decision of 2026-12-25); ids per REQ 0bdb2cfa.

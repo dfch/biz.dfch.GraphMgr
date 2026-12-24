@@ -4,7 +4,7 @@ created: '2026-12-22T18:47:37.932+01:00'
 id: 5bd9544e-02d2-4f99-a96b-452c584a99c8
 status: draft
 type: vcr
-updated: '2026-12-22T20:55:21.769+01:00'
+updated: '2026-12-25T00:27:03.372+01:00'
 version: 1.0.0
 ---
 
@@ -76,11 +76,15 @@ A JSON edge type whose envelope declares only `allowedSrcTypes: [P]` accepts any
 
 ## More Information
 
-Deciding DEC: DEC 39d5bf8d-8be2-4cd9-8f9b-4c463225b28d (JSON envelope with `allowedSrcTypes` and `allowedDstTypes`, C# attributes; owner decision K4 of 2026-12-21). Related REQs: REQ c7f59a15-31f8-4f10-adc4-becd73deb675, REQ 3d4b0381-c825-474b-acaf-3ada75a0ee56, REQ 2026f706-e8cd-42c7-be67-db7746c16374 (node type immutable, so a constraint keeps holding), REQ d20e1a61-7dad-4978-812b-53f35287acf4 (an edge line that violates its constraints is an invalid line; verified in VCR 414c04ff-838f-4680-9a34-2192f8d545ec). Endpoint constraints are opt-in: an edge type without declared constraints allows any node types at both ends (AC-004). A type that declares only one of the two lists leaves the other end unconstrained (owner decision of 2026-12-22; AC-005).
+Deciding DEC: DEC 39d5bf8d-8be2-4cd9-8f9b-4c463225b28d (JSON envelope with `allowedSrcTypes` and `allowedDstTypes`, C# attributes; owner decision K4 of 2026-12-21). Related REQs: REQ c7f59a15-31f8-4f10-adc4-becd73deb675, REQ 3d4b0381-c825-474b-acaf-3ada75a0ee56, REQ 2026f706-e8cd-42c7-be67-db7746c16374 (node type immutable, so a constraint keeps holding), REQ d20e1a61-7dad-4978-812b-53f35287acf4 (an edge line that violates its constraints is a dangling edge (REQ e3883e45-2df2-46c0-8a18-1178f86c3ae6), verified in VCR 657d0942-365a-4472-bc77-a110b5949ac0 (AC-003 and AC-012)). Endpoint constraints are opt-in: an edge type without declared constraints allows any node types at both ends (AC-004). A type that declares only one of the two lists leaves the other end unconstrained (owner decision of 2026-12-22; AC-005).
 
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-25 00:27:00.000+01:00 - Out-of-band violations are dangling edges (FEAT feat-22-spec-followup, Task 161.140)
+
+An edge line that violates its endpoint constraints in a shard file is a dangling edge (REQ e3883e45-2df2-46c0-8a18-1178f86c3ae6), no longer an invalid line; `## More Information` now points to VCR 657d0942-365a-4472-bc77-a110b5949ac0 instead of VCR 414c04ff (fourth review E1). The criteria of this record test the write-time check and are unchanged.
 
 ### 2026-12-22 20:54:03.814+01:00 - One-sided endpoint constraints (FEAT feat-4-spike-cmp, Task 135.130)
 

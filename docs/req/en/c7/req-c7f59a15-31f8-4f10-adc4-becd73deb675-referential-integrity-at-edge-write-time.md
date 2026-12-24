@@ -4,7 +4,7 @@ created: '2026-10-13T04:07:10.359+02:00'
 id: c7f59a15-31f8-4f10-adc4-becd73deb675
 status: draft
 type: req
-updated: '2026-12-24T23:51:50.841+01:00'
+updated: '2026-12-25T00:27:21.700+01:00'
 version: 1.0.0
 ---
 
@@ -14,7 +14,7 @@ IF the src or dst of a proposed edge does not resolve to an existing node, THEN 
 
 ## Description
 
-Dedicated edge entities (rather than inline reference tags) let the API enforce referential integrity at write time: an edge whose endpoint is missing is never written to disk. This is a deliberate departure from the soft integrity of inline-tag designs, where dangling references are only flagged on read. Edits outside the API can still remove a node that edges reference; such edges are kept and marked dangling (REQ e3883e45-2df2-46c0-8a18-1178f86c3ae6), and the API rejects creating or updating a dangling edge.
+Dedicated edge entities (rather than inline reference tags) let the API enforce referential integrity at write time: an edge whose endpoint is missing is never created through the API. This is a deliberate departure from the soft integrity of inline-tag designs, where dangling references are only flagged on read. Edits outside the API can still remove a node that edges reference; such edges are kept and marked dangling (REQ e3883e45-2df2-46c0-8a18-1178f86c3ae6), and an API rewrite of their shard writes their lines back unchanged. The API rejects creating an edge to a missing node; an update of a dangling edge is allowed and leaves it dangling, because `src` and `dst` are immutable (owner decision of 2026-12-25).
 
 ## Characteristics
 
@@ -62,3 +62,4 @@ First design discussion 2026-10-10/11 (`docs/history/first-conversation.md` sect
 
 - 2026-12-21, REQ walkthrough with the owner (FEAT feat-4-spike-cmp, Tasks 135.100 and 135.110): kept. Reason: the statement still holds under the new design; links added to the new REQ 8e0cf285-e2d4-4a31-b1e2-cdf55f7d36f7 (cascade delete, so that a node delete leaves no dangling edges) and REQ dbf313a2-9d40-4d7b-9938-2ebb4b43d816 (endpoint type constraints). Deciding DEC: DEC 2c4a32c5-c9a7-4ad7-8740-53288b3ff15b (first-class edges with referential integrity), still accepted.
 - 2026-12-24 (FEAT feat-22-spec-followup, Task 169.150): Description only, statement unchanged. Edges whose node is removed outside the API are kept as dangling edges (REQ e3883e45-2df2-46c0-8a18-1178f86c3ae6); the API rejects creating or updating them.
+- 2026-12-25 (FEAT feat-22-spec-followup, Task 161.140; fourth review D4 and G3): Description only, statement unchanged. "Never written to disk" qualified to "never created through the API" (an API rewrite writes dangling lines back unchanged); an update of a dangling edge is allowed (owner decision of 2026-12-25).

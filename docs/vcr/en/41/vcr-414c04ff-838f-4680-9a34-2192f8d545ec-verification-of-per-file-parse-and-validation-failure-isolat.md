@@ -4,7 +4,7 @@ created: '2026-10-13T04:18:55.982+02:00'
 id: 414c04ff-838f-4680-9a34-2192f8d545ec
 status: draft
 type: vcr
-updated: '2026-12-24T23:51:34.013+01:00'
+updated: '2026-12-25T00:28:27.145+01:00'
 version: 1.0.0
 ---
 
@@ -14,7 +14,7 @@ version: 1.0.0
 
 REQ d20e1a61-7dad-4978-812b-53f35287acf4: Per-Line Parse and Validation Failure Isolation
 
-This record defines how per-line failure isolation is verified: a shard line that fails to parse, fails validation, lies in the wrong shard, or duplicates an id is excluded from the in-memory graph and reported, all other lines and shards still load, and the shard is read-only for API writes until a later detected change of the shard leaves it without invalid lines. An edge whose endpoint is missing or not allowed is a dangling edge, not an invalid line; that is verified by VCR 657d0942-365a-4472-bc77-a110b5949ac0.
+This record defines how per-line failure isolation is verified: a shard line that fails to parse, fails validation, lies in the wrong shard, or duplicates an id is excluded from the in-memory graph and reported, all other lines and shards still load, and the shard is read-only for API writes until a later detected change of the shard leaves it without invalid lines. An edge whose endpoint is missing or not allowed is a dangling edge, not an invalid line; that is verified by VCR 657d0942-365a-4472-bc77-a110b5949ac0. Data that must lie in particular shards is prepared outside the API before start, because ids cannot be chosen through the API (REQ 0bdb2cfa-6c79-41e7-988e-c973a2124cc8).
 
 ## Coverage
 
@@ -54,7 +54,7 @@ Lines with git merge-conflict markers (`<<<<<<<`, `=======`, `>>>>>>>`) are repo
 
 ### AC-004 (Test): A shard with invalid lines is read-only for API writes
 
-Every API write (update, delete, and a cascade delete that touches the shard) that would rewrite a shard with invalid lines is rejected with an error that names the shard; the shard file stays byte-identical. A create never lands in such a shard, because GraphMgr allocates ids outside read-only shards (REQ 2026f706-e8cd-42c7-be67-db7746c16374). Writes to other shards succeed.
+Every API write (update, delete, and a cascade delete that touches the shard) that would rewrite a shard with invalid lines is rejected with an error that names the shard; the shard file stays byte-identical. A create never lands in such a shard, because GraphMgr allocates ids outside read-only shards (REQ 0bdb2cfa-6c79-41e7-988e-c973a2124cc8). Writes to other shards succeed.
 
 #### Test Steps
 
@@ -92,6 +92,10 @@ Deciding DEC: DEC 1aa08a7f-1dce-4b15-a1ba-ca2367ad2da5 (failure isolation per li
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-25 00:28:30.000+01:00 - Prepared data; id REQ (FEAT feat-22-spec-followup, Task 161.150)
+
+Summary states that data in particular shards is prepared outside the API (fourth review I1); AC-004 cites REQ 0bdb2cfa-6c79-41e7-988e-c973a2124cc8 (Id Allocation) instead of REQ 2026f706.
 
 ### 2026-12-24 23:51:30.000+01:00 - Local failures only; ids outside read-only shards (FEAT feat-22-spec-followup, Tasks 169.110 and 169.130)
 

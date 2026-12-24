@@ -13,14 +13,14 @@ User -> p3: The user submits a traversal query with a start node, a maximum dept
 User -> p3: The user submits a multi-hop traversal query (start node, maximum depth, edge types and directions, optional type filters).
 p3 -> p3: GraphMgr traverses the in-memory graph from the start node up to the maximum depth, visiting each node at most once and not following dangling edges (REQ e3883e45-2df2-46c0-8a18-1178f86c3ae6).
 alt A write or a shard reload happens while the query runs
-p3 -> p3: The query takes no lock and sees the graph as it was either before or after each complete write or shard reload, never a partial one (for writes DEC ad34e8d1-ba76-4176-affc-31f843d94961 and REQ 6d237d5a-0bab-4bce-b331-51d4a2c008c2; for shard reloads the owner decision of 2026-12-23, FEAT feat-22-spec-followup Task 120.150). A node-shard reload includes the re-evaluation of the dangling status of the edges of its changed nodes (REQ e3883e45-2df2-46c0-8a18-1178f86c3ae6), and the query sees that whole reload or nothing. The single write lock only keeps writes and other reloads out; how reads see a complete reload without taking the lock is decided at implementation (DEC ad34e8d1-ba76-4176-affc-31f843d94961).
-p3 -> User: A subsequent query reflects the change; an out-of-band change is visible at the latest within the throttle interval plus the time to reload the shard (REQ 0acf8b18-5a02-4a84-a210-c5f634f91fc7).
+p3 -> p3: The query takes no lock and sees the graph as it was either before or after each complete write or shard reload, never a partial one (for writes DEC ad34e8d1-ba76-4176-affc-31f843d94961 and REQ 6d237d5a-0bab-4bce-b331-51d4a2c008c2; for shard reloads REQ 6d237d5a as extended on 2026-12-24, which settles the owner decision of 2026-12-23, FEAT feat-22-spec-followup Task 120.150). A node-shard reload includes the re-evaluation of the dangling status of the edges of its changed nodes (REQ e3883e45-2df2-46c0-8a18-1178f86c3ae6), and the query sees that whole reload or nothing. The single write lock only keeps writes and other reloads out; how reads see a complete reload without taking the lock is decided at implementation (DEC ad34e8d1-ba76-4176-affc-31f843d94961).
+p3 -> User: A subsequent query reflects the change; an out-of-band change is visible at the latest within the throttle interval plus the time the reload waits for the single write lock plus the time to reload the shard (REQ 0acf8b18-5a02-4a84-a210-c5f634f91fc7).
 end
 p3 -> User: GraphMgr returns the reachable nodes with hop counts and the traversed paths.
 User -> User: The user uses the result set, optionally filtered further by type-specific attributes.
 alt The user needs an ad-hoc query that the traversal API does not offer
 User -> p3: The user submits a read-only SQL query over the `nodes` and `edges` tables to GraphMgr.
-p3 -> p2: GraphMgr runs the query on the optional SQL query index; it rejects any statement that would modify data and stops a query that exceeds the run-time limit.
+p3 -> p2: GraphMgr runs the query on the optional SQL query index; it rejects any statement that would modify data and stops a query that exceeds the run-time limit. Dangling edges keep their rows with the status column `dangling` set, so a query that should match the traversal filters on it (REQ e3883e45-2df2-46c0-8a18-1178f86c3ae6).
 p3 -> User: GraphMgr returns the result rows to the user.
 end
 alt At Extension 4a step 2, the SQL query index is disabled or not yet filled

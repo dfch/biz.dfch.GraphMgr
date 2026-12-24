@@ -20,9 +20,9 @@ p5 -> User: GraphMgr returns a structured rejection (validation failure, missing
 User -> p5: The user or developer corrects the input (or fixes the read-only shard) and retries the applicable subordinate use case.
 end
 User -> Filesystem: The developer may instead, or additionally, edit shard files directly on disk or bring changes in through git, outside the API (UC 0b1ae5ce-bc8e-4e11-beb8-3b75455dfec8).
-alt An out-of-band edit leaves invalid lines
+alt An out-of-band edit leaves invalid lines or dangling edges
 p5 -> User: GraphMgr excludes and reports each invalid line (including merge-conflict markers) and makes its shard read-only for API writes; a removed, invalid or retyped node makes its edges dangling, which are reported but do not lock their shards.
-User -> Filesystem: The developer fixes the shard, or restores the node line, outside the API, or deletes the dangling edges; change detection reloads the shard, and the shard is writable again and the edges of a restored node are active again.
+User -> Filesystem: The developer fixes the invalid lines outside the API; change detection reloads the shard, and the shard is writable again. For dangling edges, the developer restores or fixes the node line outside the API, which makes the edges active again, or deletes the dangling edges, outside the API or through the API.
 end
 p5 -> p3: GraphMgr's change detection reloads every externally changed shard into the in-memory graph and the optional SQL index, so both write paths converge to the same validated state.
 User -> p5: The user queries the graph with a multi-hop traversal to answer reachability and dependency-closure questions (UC 7f0637c2-9989-4d06-b1de-7c8a402aa17b).

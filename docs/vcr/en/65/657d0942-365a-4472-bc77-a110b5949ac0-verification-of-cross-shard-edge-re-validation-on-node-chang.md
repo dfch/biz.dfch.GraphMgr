@@ -4,7 +4,7 @@ created: '2026-12-24T23:27:57.402+01:00'
 id: 657d0942-365a-4472-bc77-a110b5949ac0
 status: draft
 type: vcr
-updated: '2026-12-24T23:50:45.125+01:00'
+updated: '2026-12-25T00:25:22.549+01:00'
 version: 1.0.0
 ---
 
@@ -14,7 +14,7 @@ version: 1.0.0
 
 REQ e3883e45-2df2-46c0-8a18-1178f86c3ae6: Dangling Edges
 
-This record defines how dangling edges are verified: an otherwise valid edge whose `src` or `dst` does not resolve to a valid node, or whose endpoint node type is not allowed, stays in the in-memory graph and unchanged in its shard file, is marked and reported as dangling, is not followed by traversals, and does not make its shard read-only; it is active again as soon as the condition no longer holds; the status is re-evaluated as part of the reload of a node shard; and an edge line with a local failure stays an invalid line.
+This record defines how dangling edges are verified: an otherwise valid edge whose `src` or `dst` does not resolve to a valid node, or whose endpoint node type is not allowed, stays in the in-memory graph and unchanged in its shard file, is marked and reported as dangling, is not followed by traversals, and does not make its shard read-only; it is active again as soon as the condition no longer holds; the status is evaluated at start after all node shards are loaded, and re-evaluated as part of the reload of a node shard and of an exclusion by background validation; and an edge line with a local failure stays an invalid line. Data that must lie in particular shards is prepared outside the API before start, because ids cannot be chosen through the API (REQ 0bdb2cfa-6c79-41e7-988e-c973a2124cc8).
 
 ## Coverage
 
@@ -74,12 +74,12 @@ An edge line that references N and also has a local failure (for example, it vio
 2. Remove N's line outside the API, then restore it; wait for detection after each change.
 3. Assert that E1 is active, that E2 is excluded and reported as an invalid line, and that C is read-only while B is writable.
 
-### AC-006 (Test): An API rewrite keeps a dangling edge line unchanged; the API cannot create or update a dangling edge, but can delete it
+### AC-006 (Test): An API rewrite keeps a dangling edge line unchanged; the API can update and delete a dangling edge, but not create one
 
 #### Test Steps
 
 1. With E1 dangling (AC-001 step 2), record the line of E1 in B; update another entity in B through the core library; assert that the line of E1 in B is byte-identical to before.
-2. Try to update an attribute of E1 through the core library; assert that it is rejected with an error that names the missing endpoint (REQ c7f59a15-31f8-4f10-adc4-becd73deb675).
+2. Update the name of E1 through the core library; assert that it succeeds, that E1 is still dangling, and that its line in B carries the new name. Try to create a new edge to the missing node N; assert that it is rejected with an error that names the missing endpoint (REQ c7f59a15-31f8-4f10-adc4-becd73deb675).
 3. Delete E1 through the core library; assert that it succeeds and that E1's line is gone from B.
 4. Delete M through the core library; assert that the cascade also deletes the dangling edge E2 (REQ 8e0cf285-e2d4-4a31-b1e2-cdf55f7d36f7).
 
@@ -100,20 +100,54 @@ A query that runs while a node shard is reloaded never sees N absent while some 
 #### Test Steps
 
 1. Prepare node N with 1 000 edges to other nodes, spread over many edge shards, and enable the write-path trace with entries for API writes and shard reloads (VCR c1f00430-8325-4ba5-8f6e-2897ab28f6d1).
-2. While eight reader threads count the active edges of N, read N, and run neighbour queries from the other ends of N's edges in a loop, remove N's line outside the API, wait for detection, then restore it.
-3. Assert that every read saw either N with all 1 000 edges active or N absent with all 1 000 edges dangling, never a mix, and that the trace shows no API write and no other reload inside the reload of N's shard.
+2. While eight reader threads run three kinds of single calls in a loop, remove N's line outside the API, wait for detection, then restore it: (a) a neighbour query from N; (b) the list of dangling edges, filtered on N; (c) a neighbour query from the other end of one of N's edges.
+3. Assert for each single call: (a) returned either "N not found" or exactly 1 000 neighbours; (b) returned either 0 or 1 000 edges; (c) returned N as an existing neighbour, or did not follow the edge, never an edge to a missing N. Assert that the trace shows no API write and no other reload inside the reload of N's shard.
 
 ### AC-009 (Inspection): Dangling status is a flag on loaded edges, evaluated on load and on node-shard reloads
 
-Source inspection confirms that an edge whose endpoints do not resolve or are not allowed is loaded as an object with a dangling flag (not excluded), that the flag is evaluated when the edge line is loaded and re-evaluated for the edges of every changed node as part of a node-shard reload under the single write lock, that traversals skip edges with the flag set, and that the flag does not mark the shard read-only.
+Source inspection confirms that an edge whose endpoints do not resolve or are not allowed is loaded as an object with a dangling flag (not excluded), that the flag is evaluated at start after all node shards are loaded and when the edge line is loaded, and re-evaluated for the edges of every changed node as part of a node-shard reload and of an exclusion by background validation, under the single write lock, that traversals skip edges with the flag set, and that the flag does not mark the shard read-only.
+
+### AC-010 (Test): At start, the dangling status does not depend on the load order of the shards
+
+#### Test Steps
+
+1. Before start, prepare node N in shard A and 100 edges referencing N in many edge shards, plus edge E2 referencing a node that exists in no shard; arrange through the diagnostic test hook of the loader that the edge shards load before A.
+2. Start GraphMgr and wait for ready.
+3. Assert that the 100 edges of N are active, that E2 is dangling with a reason that names the missing node, and that no edge was reported dangling before ready.
+
+### AC-011 (Test): An exclusion by background validation under P-c makes the node's edges dangling
+
+#### Test Steps
+
+1. Start GraphMgr with validation policy P-c on a data directory with node N, whose line violates its type's schema, and edge E referencing N in another shard; wait for ready.
+2. Wait until the background validation reports completion.
+3. Assert that N is excluded, that its shard is read-only, that E is dangling with a reason that names the invalid node line, and that the trace shows the exclusion inside the single write lock (VCR c1f00430-8325-4ba5-8f6e-2897ab28f6d1).
+
+### AC-012 (Test): Every reason is reported when both ends fail
+
+#### Test Steps
+
+1. Prepare edge E whose `src` names a missing node and whose `dst` names a node of a type that E's edge type does not allow at `dst`.
+2. Start GraphMgr; assert that E is dangling and that the report names both reasons, one for `src` and one for `dst`.
+
+### AC-013 (Test): An edge line written outside the API with a missing endpoint is dangling
+
+#### Test Steps
+
+1. While GraphMgr runs, add to an edge shard outside the API a valid edge line whose `dst` names no existing node; wait for detection.
+2. Assert that the edge is in the in-memory graph, marked dangling with a reason that names the missing node, and that its shard is writable.
 
 ## More Information
 
-Deciding: owner decisions of 2026-12-24 (FEAT feat-22-spec-followup, Tasks 167.100, 168.110 and 169.100; option B). Related: REQ d20e1a61-7dad-4978-812b-53f35287acf4 and VCR 414c04ff-838f-4680-9a34-2192f8d545ec (local failures, read-only shards), REQ 6d237d5a-0bab-4bce-b331-51d4a2c008c2 and VCR c1f00430-8325-4ba5-8f6e-2897ab28f6d1 (single write lock, reloads), REQ 74be7451-2b4a-4173-827f-098ccf795fe4 (SQL query index), REQ dbf313a2-9d40-4d7b-9938-2ebb4b43d816 (endpoint constraints), REQ 2026f706-e8cd-42c7-be67-db7746c16374 (ids allocated by GraphMgr). Reasons are checked by what they name (the missing node, the invalid node line, the endpoint type), not by fixed strings.
+Deciding: owner decisions of 2026-12-24 (FEAT feat-22-spec-followup, Tasks 167.100, 168.110 and 169.100; option B). Related: REQ d20e1a61-7dad-4978-812b-53f35287acf4 and VCR 414c04ff-838f-4680-9a34-2192f8d545ec (local failures, read-only shards), REQ 6d237d5a-0bab-4bce-b331-51d4a2c008c2 and VCR c1f00430-8325-4ba5-8f6e-2897ab28f6d1 (single write lock, reloads), REQ 74be7451-2b4a-4173-827f-098ccf795fe4 (SQL query index), REQ dbf313a2-9d40-4d7b-9938-2ebb4b43d816 (endpoint constraints), REQ 0bdb2cfa-6c79-41e7-988e-c973a2124cc8 (ids allocated by GraphMgr), REQ 2d49ee21-71f5-41a3-9c2a-08a3207b2a9c (validation policy). Reasons are checked by what they name (the missing node, the invalid node line, the endpoint type), not by fixed strings.
 
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-25 00:25:00.000+01:00 - Fourth review (FEAT feat-22-spec-followup, Task 161.110)
+
+AC-006 step 2: an update of a dangling edge now succeeds and the edge stays dangling (owner decision of 2026-12-25, G3); creating an edge to a missing node is still rejected. AC-008: assertions per single call (I2). New: AC-010 status at start independent of the load order (G2), AC-011 exclusion by background validation under P-c (G1), AC-012 both reasons (I3), AC-013 edge line written outside the API (fourth review D6). Summary: prepared data outside the API (I1).
 
 ### 2026-12-24 23:51:00.000+01:00 - Rewritten for dangling edges (FEAT feat-22-spec-followup, Task 169.100)
 

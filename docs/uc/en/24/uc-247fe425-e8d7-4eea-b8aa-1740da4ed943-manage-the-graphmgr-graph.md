@@ -4,7 +4,7 @@ created: '2026-10-13T05:01:12.748+02:00'
 id: 247fe425-e8d7-4eea-b8aa-1740da4ed943
 status: draft
 type: uc
-updated: '2026-12-24T23:53:21.780+01:00'
+updated: '2026-12-25T00:27:41.707+01:00'
 version: 1.0.0
 ---
 
@@ -88,10 +88,10 @@ Each subordinate use case carries its own extensions and failure handling; see t
 1. GraphMgr returns a structured rejection (validation failure, missing endpoint node, endpoint type not allowed, or read-only shard) without changing any shard file.
 2. The user or developer corrects the input (or fixes the read-only shard) and retries the applicable subordinate use case.
 
-### Extension 2a. An out-of-band edit leaves invalid lines
+### Extension 2a. An out-of-band edit leaves invalid lines or dangling edges
 
 1. GraphMgr excludes and reports each invalid line (including merge-conflict markers) and makes its shard read-only for API writes; a removed, invalid or retyped node makes its edges dangling, which are reported but do not lock their shards.
-2. The developer fixes the shard, or restores the node line, outside the API, or deletes the dangling edges; change detection reloads the shard, and the shard is writable again and the edges of a restored node are active again.
+2. The developer fixes the invalid lines outside the API; change detection reloads the shard, and the shard is writable again. For dangling edges, the developer restores or fixes the node line outside the API, which makes the edges active again, or deletes the dangling edges, outside the API or through the API.
 
 ### Extension 4a. The user needs an ad-hoc SQL query and the SQL query index is disabled or not yet filled
 
@@ -130,6 +130,7 @@ Each subordinate use case carries its own extensions and failure handling; see t
 - Revised on 2026-12-23 after the feature review (FEAT feat-22-spec-followup, Phase 165): actor names harmonised; the former Extension 4a split into 4a (ad-hoc SQL index not available) and 5a (embeddings not available), matching the subordinate UCs; open issue for issue #31; current title of UC 044b6e3d.
 - Revised on 2026-12-24 after the follow-up review (FEAT feat-22-spec-followup, Task 168.150): Failed End Condition and Extension 2a cover the cross-shard re-validation of edges (REQ e3883e45-2df2-46c0-8a18-1178f86c3ae6): one out-of-band node change can make edge shards in other places read-only, and restoring the node line releases them.
 - Revised on 2026-12-24, option B (FEAT feat-22-spec-followup, Task 169.160): Failed End Condition and Extension 2a describe dangling edges (REQ e3883e45-2df2-46c0-8a18-1178f86c3ae6), which do not lock their shards; Extension 2a also names deleting the dangling edges (third review I4).
+- Revised on 2026-12-25 (FEAT feat-22-spec-followup, Task 161.150; fourth review D5): Extension 2a retitled to cover dangling edges, and its step 2 separates fixing invalid lines from handling dangling edges.
 
 ### Assumptions
 

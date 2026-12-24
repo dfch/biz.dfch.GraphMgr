@@ -14,7 +14,7 @@ end note
 
 User -> p3: The user issues a create-node call followed by create-edge calls.
 User -> p3: The user requests node creation with a type, a name, an optional description, type-specific attribute values and, optionally, a list of attachment URIs (`attachments`; the attachment content stays with the storage provider of the URI scheme and is not stored in the shard file).
-p3 -> p2: GraphMgr takes the single writer lock, validates the node against its type definition (JSON Schema, or C# class including its validation rules and hooks), allocates a UUID whose shard is writable (a caller-supplied id is ignored), sets `created`, `updated` and `schema_version`, rewrites the node's shard file, updates the in-memory graph and, if enabled, the SQL index row, and releases the lock.
+p3 -> p2: GraphMgr takes the single write lock, validates the node against its type definition (JSON Schema, or C# class including its validation rules and hooks), allocates a UUID whose shard is writable (a caller-supplied id is ignored), sets `created`, `updated` and `schema_version`, rewrites the node's shard file, updates the in-memory graph and, if enabled, the SQL index row, and releases the lock.
 alt No writable node shard is left
 p3 -> User: GraphMgr rejects the node write with a structured error saying that every node shard is read-only, and names the shards with invalid lines.
 p3 -> p3: No shard file is changed.
@@ -30,7 +30,7 @@ note right
 end note
 end
 User -> p3: The user requests edges from the new node to existing nodes.
-p3 -> p2: For each edge, GraphMgr takes the writer lock, validates that `src` and `dst` resolve to existing nodes and that their types are allowed by the edge type, validates the edge's attributes, allocates a UUID whose shard is writable, rewrites the edge's shard file, updates the in-memory graph and the optional SQL index row, and releases the lock.
+p3 -> p2: For each edge, GraphMgr takes the single write lock, validates that `src` and `dst` resolve to existing nodes and that their types are allowed by the edge type, validates the edge's attributes, allocates a UUID whose shard is writable, rewrites the edge's shard file, updates the in-memory graph and the optional SQL index row, and releases the lock.
 alt A proposed edge references a node that does not exist
 p3 -> User: GraphMgr rejects the edge with a structured, non-raising error naming the unresolved endpoint.
 p3 -> p3: No shard file is changed.

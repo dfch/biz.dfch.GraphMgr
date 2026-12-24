@@ -4,7 +4,7 @@ created: '2026-10-13T04:28:22.762+02:00'
 id: 98135519-b97e-4df0-8386-45ee5a2fb66d
 status: draft
 type: uc
-updated: '2026-12-24T23:54:33.719+01:00'
+updated: '2026-12-25T00:28:09.985+01:00'
 version: 1.0.0
 ---
 
@@ -62,9 +62,9 @@ Top
 ## Main Success Scenario
 
 1. The user requests node creation with a type, a name, an optional description, type-specific attribute values and, optionally, a list of attachment URIs (`attachments`; the attachment content stays with the storage provider of the URI scheme and is not stored in the shard file).
-2. GraphMgr takes the single writer lock, validates the node against its type definition (JSON Schema, or C# class including its validation rules and hooks), allocates a UUID whose shard is writable (a caller-supplied id is ignored), sets `created`, `updated` and `schema_version`, rewrites the node's shard file, updates the in-memory graph and, if enabled, the SQL index row, and releases the lock.
+2. GraphMgr takes the single write lock, validates the node against its type definition (JSON Schema, or C# class including its validation rules and hooks), allocates a UUID whose shard is writable (a caller-supplied id is ignored), sets `created`, `updated` and `schema_version`, rewrites the node's shard file, updates the in-memory graph and, if enabled, the SQL index row, and releases the lock.
 3. The user requests edges from the new node to existing nodes.
-4. For each edge, GraphMgr takes the writer lock, validates that `src` and `dst` resolve to existing nodes and that their types are allowed by the edge type, validates the edge's attributes, allocates a UUID whose shard is writable, rewrites the edge's shard file, updates the in-memory graph and the optional SQL index row, and releases the lock.
+4. For each edge, GraphMgr takes the single write lock, validates that `src` and `dst` resolve to existing nodes and that their types are allowed by the edge type, validates the edge's attributes, allocates a UUID whose shard is writable, rewrites the edge's shard file, updates the in-memory graph and the optional SQL index row, and releases the lock.
 5. The user queries the node and its edges and receives the written state.
 
 ## Extensions
@@ -140,6 +140,7 @@ Top
 - Revised on 2026-12-23 after the feature review (FEAT feat-22-spec-followup, Phase 165): primary actor named "User"; attachment URIs in step 1 (REQ 48bb3b36-18a3-44b9-808d-057d9da561e6); Extension 2a ends with a return instead of a combined fix-and-retry step; Extension 2b returns to step 2; the open single-writer enforcement (issue #31) in the Assumptions.
 - Revised on 2026-12-24 after the follow-up review (FEAT feat-22-spec-followup, Task 168.130): Extensions 2a and 2b now cover the node write only; the edge write has its own Extensions 4c and 4d, which return to step 3 and step 4.
 - Revised on 2026-12-24 (FEAT feat-22-spec-followup, Task 169.130; third review I1): GraphMgr allocates ids whose shard is writable and ignores caller-supplied ids (REQ 2026f706-e8cd-42c7-be67-db7746c16374), so Extensions 2a and 4c apply only when no writable shard is left.
+- Revised on 2026-12-25 (FEAT feat-22-spec-followup, Task 161.150; fourth review S2): steps 2 and 4 name the lock "single write lock"; ids per REQ 0bdb2cfa-6c79-41e7-988e-c973a2124cc8 (Id Allocation).
 
 ### Assumptions
 

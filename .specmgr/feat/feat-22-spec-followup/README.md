@@ -4,7 +4,7 @@ created: '2026-12-23T11:02:23.174+01:00'
 id: feat-22-spec-followup
 status: review
 type: feat
-updated: '2026-12-25T00:13:17.713+01:00'
+updated: '2026-12-25T00:29:51.013+01:00'
 version: 1.0.0
 ---
 
@@ -30,7 +30,7 @@ Item groups of TSK 066a53fa: U1 to U15 (use cases), G1 to G3 (goals), P1 and P2 
 - REQ-008: AGENTS.md and README.md describe the accepted design (A1 to A6). The toolchain lines of A1 change finally when the .NET scaffold replaces the Python placeholder; that is the implementation feature's work, and this feature states the placeholder status.
 - REQ-009: Link lines show current titles (L1 to L3), `spike/perf` references name the tag `spike-perf-results` (O1), and `first-conversation.md` is cited with its path `docs/history/` (O2). The file names with old slugs are renamed or accepted as the owner decides (S1).
 - REQ-010: The items that need an owner decision are decided before the work that depends on them, and recorded in Decisions Made: the term "edge" versus "link" (O3), the QA (Q1), the slugs (S1), the DEC wording (W1 to W5), the diagram scope (D4, D5), and the UC open points that the DECs leave open (U11: RSK 8401d706 in UC 044b6e3d; U13: read consistency during a reload).
-- REQ-011: (Added by owner decisions of 2026-12-24, review findings D4, S1 and E2; amended the same day by option B, G1, G2 and I1.) Edges whose node is missing, invalid or of a disallowed type are dangling edges, specified in their own REQ (REQ e3883e45) and verified by their own VCR (VCR 657d0942); invalid lines are local failures only (REQ d20e1a61, VCR 414c04ff); GraphMgr allocates ids outside read-only shards and ignores caller-supplied ids (REQ 2026f706, VCR ff131e0d); all shard reloads run under the single write lock (REQ 6d237d5a, VCR c1f00430). This is reflected in REQ 0acf8b18, REQ 74be7451, REQ 8e0cf285, REQ c7f59a15, GOL 0503a9d2, RSK 6342b261, the UCs 0b1ae5ce, 247fe425, 7f0637c2 and 98135519, DEC 1aa08a7f and DEC ad34e8d1 (`## Updates` only) and AGENTS.md.
+- REQ-011: (Added by owner decisions of 2026-12-24, review findings D4, S1 and E2; amended the same day by option B, G1, G2 and I1.) Edges whose node is missing, invalid or of a disallowed type are dangling edges, specified in their own REQ (REQ e3883e45) and verified by their own VCR (VCR 657d0942); invalid lines are local failures only (REQ d20e1a61, VCR 414c04ff); GraphMgr allocates ids outside read-only shards and ignores caller-supplied ids (REQ 0bdb2cfa, VCR 975c2f85; amended 2026-12-25, formerly in REQ 2026f706); all shard reloads and exclusions by background validation run under the single write lock (REQ 6d237d5a, VCR c1f00430), and the detection bound includes the wait for that lock (REQ 0acf8b18, VCR 7f0c025c). This is reflected in REQ 74be7451, REQ 8e0cf285, REQ c7f59a15, REQ dbf313a2 and VCR 5bd9544e, REQ 82eed120, GOL 0503a9d2, RSK 861a5931, RSK 6342b261, the UCs 0b1ae5ce, 247fe425, 7f0637c2 and 98135519, DEC 1aa08a7f and DEC ad34e8d1 (`## Updates` only) and AGENTS.md.
 
 ### Acceptance Criteria
 
@@ -42,7 +42,7 @@ Item groups of TSK 066a53fa: U1 to U15 (use cases), G1 to G3 (goals), P1 and P2 
 - [x] ACC-006: Every `diagrams/uc/*.puml` matches its UC, every kept diagram has a committed render, and AGENTS.md "diagrams/" is accurate (REQ-007). Met on 2026-12-23: generated from the rewritten UCs, rendered with PlantUML 1.2026.10.
 - [x] ACC-007: AGENTS.md and README.md match the accepted DECs (REQ-008); a search for the old titles of L1 to L3 finds them only in superseded documents, the QA, `## Notes` and `## Updates` history, and DEC bodies as of acceptance (REQ-009). Met on 2026-12-23.
 - [x] ACC-008: Every owner decision of REQ-010 is in Decisions Made. Met on 2026-12-23 (Decisions Made of 2026-12-23 13:15).
-- [x] ACC-009: REQ e3883e45 (Dangling Edges) and VCR 657d0942 exist and pass lint; REQ d20e1a61 contains a single requirement for local failures; no current document makes an edge with a missing or disallowed endpoint an invalid line or lets it lock a shard, lets an API caller choose an id, or leaves shard reloads outside the single write lock; outside history entries, no current document describes the replaced cross-shard re-validation with locking (REQ-011). Met on 2026-12-24 (Phase 169; checked by search).
+- [x] ACC-009: REQ e3883e45 (Dangling Edges) and VCR 657d0942 exist and pass lint; REQ d20e1a61 contains a single requirement for local failures; no current document makes an edge with a missing or disallowed endpoint an invalid line or lets it lock a shard, lets an API caller choose an id, or leaves shard reloads outside the single write lock; outside history entries, no current document describes the replaced cross-shard re-validation with locking (REQ-011). Met on 2026-12-24 (Phase 169; checked by search). Correction (fourth review E4): the search of Phase 169 covered only the edited documents and missed REQ dbf313a2, VCR 5bd9544e and VCR c1f00430; re-checked on 2026-12-25 by a search over all current documents (Task 161.170), met.
 
 ### Scope
 
@@ -55,7 +55,7 @@ Item groups of TSK 066a53fa: U1 to U15 (use cases), G1 to G3 (goals), P1 and P2 
 #### Explicitly Out Of Scope
 
 - New decisions on the design (for example the search design of [issue #26](https://github.com/dfch/biz.dfch.GraphMgr/issues/26), the watcher library, a .NET graph library); the documents name them as open.
-- REQ, VCR and RSK content (done in FEAT feat-4-spike-cmp), except link lines with old titles (L1 to L3), `spike/perf` references (O1), `docs/history/` paths (O2), and the changes of REQ-011 (amended by owner decisions of 2026-12-24: REQ d20e1a61, REQ 0acf8b18 Description, new REQ e3883e45, VCR 414c04ff, new VCR 657d0942, RSK 6342b261, and the `## Notes` pointer in REQ 64d52fab).
+- REQ, VCR and RSK content (done in FEAT feat-4-spike-cmp), except link lines with old titles (L1 to L3), `spike/perf` references (O1), `docs/history/` paths (O2), and the changes of REQ-011 (amended by owner decisions of 2026-12-24 and 2026-12-25: REQ d20e1a61, 0acf8b18, 2026f706, 6d237d5a, 74be7451, 8e0cf285, c7f59a15, dbf313a2, 82eed120, new REQ e3883e45 and 0bdb2cfa; VCR 414c04ff, ff131e0d, c1f00430, 7f0c025c, 5bd9544e, new VCR 657d0942 and 975c2f85; RSK 6342b261 and 861a5931; and the `## Notes` pointer in REQ 64d52fab).
 - The .NET scaffold and the implementation of GraphMgr.
 - Superseded documents and `docs/history/`.
 
@@ -135,6 +135,17 @@ Conventions, carried over from FEAT feat-4-spike-cmp: accepted DECs keep their b
 - [x] Task 160.120: Slugs as decided in Task 120.120 (S1). Nothing to do: the old slugs stay.
 - [x] Task 160.130: DEC `## Updates` entries as decided in Task 120.130 (W1 to W5). Done on 2026-12-23.
 
+#### Phase 161: Fourth Review Follow-Up
+
+- [x] Task 161.100: Id allocation as its own REQ (new REQ and VCR; the clause leaves REQ 2026f706 and VCR ff131e0d AC-007): allocation after the check and reload of the candidate shard, with a new draw if it is read-only (D2); rejection only if no writable shard is left, in the statement (D2); node and edge creates (I5); all-read-only case by 4 096 prepared shards instead of a test switch (E3); references updated. Done on 2026-12-25.
+- [x] Task 161.110: REQ e3883e45 statement reduced to one obligation (S1); status evaluated at start after all node shards are loaded, before ready (G2), and on exclusion by background validation under P-c (G1); both reasons reported when both ends fail (I3); update of a dangling edge allowed, it stays dangling (G3, owner decision); VCR 657d0942 follows (G1, G2, G3, I1, I2, I3). Done on 2026-12-25.
+- [x] Task 161.120: REQ 6d237d5a: exclusions by background validation also under the single write lock (G1); VCR c1f00430 summary (D1), AC-001 step 2 without chosen ids (E2), AC-006 sequenced external changes and started readers (G5). Done on 2026-12-25.
+- [x] Task 161.130: REQ 0acf8b18 statement: the bound includes the wait for the single write lock (G4); VCR 7f0c025c criterion with write load; UC 0b1ae5ce and UC 7f0637c2 follow. Done on 2026-12-25.
+- [x] Task 161.140: REQ dbf313a2 and VCR 5bd9544e: an edge that violates its constraints out of band is dangling (E1); REQ 74be7451 "status column" (D3); REQ 8e0cf285 and REQ c7f59a15 "through the API" (D4), REQ c7f59a15 update allowed (G3); REQ 82eed120 pointer (I6). Done on 2026-12-25.
+- [x] Task 161.150: UC 247fe425 Extension 2a (D5); UC 0b1ae5ce edge line edited out of band (D6), return step in Extension 4a; UC 98135519 lock name (S2); UC 7f0637c2 Extensions 2a and 4a (I4); VCR 414c04ff prepared data (I1). Done on 2026-12-25.
+- [x] Task 161.160: This plan: ACC-009 re-checked (E4), out-of-scope list (D7), Phase 169 suffixes, status and commits (D8). Done on 2026-12-25.
+- [x] Task 161.170: Regenerate and re-render the UC diagrams; lint; check by search over all current documents, not only the edited ones. Done on 2026-12-25.
+
 #### Phase 165: Review Findings
 
 - [x] Task 165.100: AGENTS.md: "Project state" restated as done (E1); the single-writer enforcement across processes open in issue #31 (G3); the embeddings line points to issue #26 and the owner decisions (I1). Done on 2026-12-23.
@@ -173,16 +184,16 @@ Conventions, carried over from FEAT feat-4-spike-cmp: accepted DECs keep their b
 
 #### Phase 169: Dangling Edges (Option B)
 
-- [x] Task 169.100: REQ e3883e45 rewritten as "Dangling Edges": an otherwise valid edge whose `src` or `dst` does not resolve to a valid node, or whose endpoint type is not allowed, stays loaded and in its shard, is marked dangling and reported, is not followed by traversals, does not make its shard read-only, and is active again as soon as the condition no longer holds; VCR 657d0942 rewritten to match (including the edge invalid for its own reason, G4, and readers that see a partial edge set, S1).
-- [x] Task 169.110: REQ d20e1a61 limited to local failures (parse, schema, wrong shard, duplicate id); VCR 414c04ff follows (the two edge conditions move to VCR 657d0942; AC-004 per Task 169.130).
-- [x] Task 169.120: G1: REQ 2026f706: GraphMgr allocates the id of every new entity and ignores a caller-supplied id; VCR ff131e0d criterion.
-- [x] Task 169.130: I1: the id is chosen so that the entity's shard is writable; UC 98135519 Extensions 2a and 4c reduced to the case that no writable shard is left; VCR 414c04ff AC-004 testable again (E2).
-- [x] Task 169.140: G2: REQ 6d237d5a: every shard reload (change detection, full sweep, reload before an API write) runs under the same single write lock as the API writes; VCR c1f00430 criterion; DEC ad34e8d1 `## Updates` entry.
-- [x] Task 169.150: REQ 74be7451, REQ 8e0cf285, REQ c7f59a15, REQ 0acf8b18: Descriptions for dangling edges (SQL `dangling` column, cascade includes dangling edges, out-of-band dangling edges); GOL 0503a9d2 (E1); RSK 6342b261 (cause, trigger, consequence, mitigation; D2).
-- [x] Task 169.160: UCs 0b1ae5ce, 247fe425, 7f0637c2 and 98135519 for dangling edges, I1 and the reader-visibility reason (D1); I3, I4.
-- [x] Task 169.170: DEC 1aa08a7f `## Updates` entry (the mechanism of the entry of 2026-12-24 23:30 replaced by dangling edges); AGENTS.md; one name for the lock, "single write lock" (D5); no quoted reason strings in the VCRs (I2); D4.
-- [x] Task 169.180: This plan: REQ-011 and ACC-009 rewritten for dangling edges; open owner review of the RSK 6342b261 values listed (D3).
-- [x] Task 169.190: Regenerate and re-render the UC diagrams with the pinned image; lint all changed documents; self-check against the third review findings.
+- [x] Task 169.100: REQ e3883e45 rewritten as "Dangling Edges": an otherwise valid edge whose `src` or `dst` does not resolve to a valid node, or whose endpoint type is not allowed, stays loaded and in its shard, is marked dangling and reported, is not followed by traversals, does not make its shard read-only, and is active again as soon as the condition no longer holds; VCR 657d0942 rewritten to match (including the edge invalid for its own reason, G4, and readers that see a partial edge set, S1). Done on 2026-12-24.
+- [x] Task 169.110: REQ d20e1a61 limited to local failures (parse, schema, wrong shard, duplicate id); VCR 414c04ff follows (the two edge conditions move to VCR 657d0942; AC-004 per Task 169.130). Done on 2026-12-24.
+- [x] Task 169.120: G1: REQ 2026f706: GraphMgr allocates the id of every new entity and ignores a caller-supplied id; VCR ff131e0d criterion. Done on 2026-12-24.
+- [x] Task 169.130: I1: the id is chosen so that the entity's shard is writable; UC 98135519 Extensions 2a and 4c reduced to the case that no writable shard is left; VCR 414c04ff AC-004 testable again (E2). Done on 2026-12-24.
+- [x] Task 169.140: G2: REQ 6d237d5a: every shard reload (change detection, full sweep, reload before an API write) runs under the same single write lock as the API writes; VCR c1f00430 criterion; DEC ad34e8d1 `## Updates` entry. Done on 2026-12-24.
+- [x] Task 169.150: REQ 74be7451, REQ 8e0cf285, REQ c7f59a15, REQ 0acf8b18: Descriptions for dangling edges (SQL `dangling` column, cascade includes dangling edges, out-of-band dangling edges); GOL 0503a9d2 (E1); RSK 6342b261 (cause, trigger, consequence, mitigation; D2). Done on 2026-12-24.
+- [x] Task 169.160: UCs 0b1ae5ce, 247fe425, 7f0637c2 and 98135519 for dangling edges, I1 and the reader-visibility reason (D1); I3, I4. Done on 2026-12-24.
+- [x] Task 169.170: DEC 1aa08a7f `## Updates` entry (the mechanism of the entry of 2026-12-24 23:30 replaced by dangling edges); AGENTS.md; one name for the lock, "single write lock" (D5); no quoted reason strings in the VCRs (I2); D4. Done on 2026-12-24.
+- [x] Task 169.180: This plan: REQ-011 and ACC-009 rewritten for dangling edges; open owner review of the RSK 6342b261 values listed (D3). Done on 2026-12-24.
+- [x] Task 169.190: Regenerate and re-render the UC diagrams with the pinned image; lint all changed documents; self-check against the third review findings. Done on 2026-12-24.
 
 #### Phase 170: Close-Out
 
@@ -194,7 +205,7 @@ Conventions, carried over from FEAT feat-4-spike-cmp: accepted DECs keep their b
 
 ### Current Status
 
-**As of 2026-12-24**: All 44 TSK items done, TSK 066a53fa `done`, all acceptance criteria met; review findings fixed in Phase 165; review follow-up (D4, D8, S1, I2 to I5) done in Phase 167; second review follow-up done in Phase 168; dangling edges (option B), id allocation and reloads under the lock done in Phase 169. RSK 6342b261 assessment values confirmed by the owner on 2026-12-25 (residual unchanged). [PR #30](https://github.com/dfch/biz.dfch.GraphMgr/pull/30) is open; open: the merge, then closing issue #22 and this plan `done` (Task 170.120). Follow-up issues: #26 (search design), #27 (query operations), #28 (authentication and network interfaces), #29 (type evolution), #31 (single-writer enforcement); QA questions 0.0060 and 0.0070 answered by the owner (Decisions Made of 2026-12-23 20:28).
+**As of 2026-12-25**: All 44 TSK items done, TSK 066a53fa `done`, all acceptance criteria met; review findings fixed in Phase 165; review follow-up (D4, D8, S1, I2 to I5) done in Phase 167; second review follow-up done in Phase 168; dangling edges (option B), id allocation and reloads under the lock done in Phase 169. RSK 6342b261 assessment values confirmed by the owner on 2026-12-25 (residual unchanged); fourth review follow-up done in Phase 161. [PR #30](https://github.com/dfch/biz.dfch.GraphMgr/pull/30) is open; open: the merge, then closing issue #22 and this plan `done` (Task 170.120). Follow-up issues: #26 (search design), #27 (query operations), #28 (authentication and network interfaces), #29 (type evolution), #31 (single-writer enforcement); QA questions 0.0060 and 0.0070 answered by the owner (Decisions Made of 2026-12-23 20:28).
 
 ### Blockers
 
@@ -203,6 +214,10 @@ Conventions, carried over from FEAT feat-4-spike-cmp: accepted DECs keep their b
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-25 00:30:00.000+01:00 - Phase 161: fourth review follow-up done
+
+The fourth `/review-feature` run (3bf15a17b..b129b082e) found E1 to E4, G1 to G5, D1 to D8, S1, S2 and I1 to I6. Fixed in Phase 161: id allocation moved into the new REQ 0bdb2cfa with VCR 975c2f85; REQ e3883e45 reduced to one obligation, with the status evaluated at start and on exclusion by background validation, every reason reported, and updates of dangling edges allowed (owner decision); REQ 6d237d5a covers exclusions; REQ 0acf8b18 includes the lock wait (VCR 7f0c025c AC-008, RSK 861a5931); REQ dbf313a2 and VCR 5bd9544e treat out-of-band violations as dangling; REQ 74be7451, 8e0cf285, c7f59a15, 82eed120 Descriptions; VCRs 657d0942, 414c04ff, c1f00430, ff131e0d; UCs 98135519, 0b1ae5ce, 247fe425, 7f0637c2 with their diagrams; AGENTS.md. The check of this phase searched all current documents for each replaced phrase (not only the edited ones) and found two more places (RSK 861a5931, VCR 7f0c025c `## More Information`), both fixed.
 
 #### 2026-12-24 23:56:00.000+01:00 - Phase 169: dangling edges, id allocation, reloads under the lock
 
@@ -251,6 +266,12 @@ Created from TSK 066a53fa-5f53-4b60-9476-a990cf646b0d (44 items) for [issue #22]
 ### Decisions Made
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-25 00:22:32.377+01:00 - Fourth review: Phase 161; dangling edges can be updated (owner decisions)
+
+- The fourth review round is Phase 161 (owner's choice of number; the numbering has no free phase between 169 and 170).
+- G3: an API update of a dangling edge is allowed; `src`, `dst` and type are immutable, so the update cannot change why the edge is dangling, and the edge stays dangling. Creating a dangling edge stays rejected (REQ c7f59a15, REQ dbf313a2).
+- All other findings of the fourth review fixed as recommended (owner "go ahead"): G1 (background exclusion under P-c handled like a reload), G2 (status at start after all node shards), G4 (the detection bound includes the lock wait), G5, E1 to E4, D1 to D8, S1 (REQ e3883e45 reduced to one obligation; id allocation moved into its own REQ), S2, I1 to I6.
 
 #### 2026-12-25 00:05:00.000+01:00 - RSK 6342b261 residual unchanged (owner decision)
 
@@ -326,6 +347,8 @@ L2 leaves the choice open for DEC bodies (an `## Updates` note, or accept as "as
 - 1a7f86e33 docs: fix review findings (Phase 165)
 - 47be71eac docs: review follow-up D4, D8, S1, I2-I5 (Phase 167)
 - 3bf15a17b docs: second review follow-up, cross-shard re-validation as its own REQ (Phase 168)
+- bcea560fd docs: dangling edges (option B), id allocation, reloads under the lock (Phase 169)
+- b129b082e docs: RSK 6342b261 residual unchanged (owner decision)
 - [PR #30](https://github.com/dfch/biz.dfch.GraphMgr/pull/30): feat-22-spec-followup into `dev`
 
 ### More Information

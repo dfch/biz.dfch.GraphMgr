@@ -4,13 +4,13 @@ created: '2026-10-13T04:12:25.143+02:00'
 id: 0acf8b18-5a02-4a84-a210-c5f634f91fc7
 status: draft
 type: req
-updated: '2026-12-24T23:51:34.317+01:00'
+updated: '2026-12-25T00:26:06.620+01:00'
 version: 1.0.0
 ---
 
 # Detection of Out-of-Band Changes Including Uncommitted Edits
 
-WHEN a data file is created, modified, or deleted outside the API, regardless of any version-control state, GraphMgr shall detect that change and reload the affected shard into the in-memory graph and, if enabled, into the SQL query index, at the latest within the configured throttle interval plus the time to reload the shard.
+WHEN a data file is created, modified, or deleted outside the API, regardless of any version-control state, GraphMgr shall detect that change and reload the affected shard into the in-memory graph and, if enabled, into the SQL query index, at the latest within the configured throttle interval plus the time the reload waits for the single write lock plus the time to reload the shard.
 
 ## Description
 
@@ -60,3 +60,4 @@ First design discussion 2026-10-10/11 (`docs/history/first-conversation.md` sect
 - 2026-12-21, REQ walkthrough with the owner (FEAT feat-4-spike-cmp, Tasks 135.100 and 135.110): rewritten. Reason: a change reloads the affected shard into the in-memory graph and, if enabled, into the SQL query index (DEC d44f7a55-6234-47ba-b0b8-a7fcae1b06b9), within the configured throttle interval (DEC 1aa08a7f-1dce-4b15-a1ba-ca2367ad2da5); "tracked file" and the staged/committed wording are replaced by "data file, regardless of any version-control state", because git is optional. The link to DEC 1aa08a7f-1dce-4b15-a1ba-ca2367ad2da5 replaces the link to the superseded DEC 3cccd4cb-f488-4a6f-8005-f38d2b5e92ef. Deciding DEC: DEC 1aa08a7f-1dce-4b15-a1ba-ca2367ad2da5.
 - 2026-12-22, owner decision (FEAT feat-4-spike-cmp, Task 135.120 follow-up): statement changed from "at the latest within the configured throttle interval" to "at the latest within the configured throttle interval plus the time to reload the shard". Reason: the throttle interval bounds only when a change is detected; the reload of the affected shard comes on top and takes up to 879 ms (p99) at s12m (TXT 477c41a8-79fb-4fb5-8334-fbe3e7ea702d, comparison 5.3), so the earlier bound could not be met for short throttle intervals. Deciding DEC: DEC 1aa08a7f-1dce-4b15-a1ba-ca2367ad2da5.
 - 2026-12-24 (FEAT feat-22-spec-followup, Task 168.110; review finding G1): Description only, statement unchanged. A node-shard reload includes the cross-shard re-validation of REQ e3883e45-2df2-46c0-8a18-1178f86c3ae6, which can change edges and SQL rows outside the reloaded shard. Updated on 2026-12-24 for option B (Task 169.150): it re-evaluates the dangling status of those edges.
+- 2026-12-25, owner decision (FEAT feat-22-spec-followup, Task 161.130; fourth review G4): statement extended: the bound includes the time the reload waits for the single write lock (REQ 6d237d5a-0bab-4bce-b331-51d4a2c008c2), because reloads now queue behind API writes, cascades, other reloads and full sweeps. Without write load that wait is zero.

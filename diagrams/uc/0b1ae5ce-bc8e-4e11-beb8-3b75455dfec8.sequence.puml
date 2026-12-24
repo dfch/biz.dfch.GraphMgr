@@ -39,6 +39,9 @@ alt A line is invalid
 p4 -> p4: A line that fails to parse, fails validation against its type, lies in the wrong shard, or duplicates an existing id is an invalid line; merge-conflict markers left by git are invalid lines too.
 p4 -> Developer: GraphMgr excludes the entity from the in-memory graph, reports the line to the developer, and loads all other lines of the shard.
 p4 -> p4: The shard is read-only for API writes until a later detected change of the shard leaves it without invalid lines.
+note right
+  Return to step 5.
+end note
 end
 alt The changed shard removes, restores, changes or invalidates a node that has edges in other shards
 p4 -> p4: As part of the reload, under the single write lock, GraphMgr re-evaluates the dangling status of every edge in any shard whose `src` or `dst` is that node.
@@ -48,12 +51,20 @@ note right
   Return to step 5.
 end note
 end
+alt A changed edge line references a missing node or a node of a type that the edge type does not allow
+p4 -> Developer: GraphMgr loads the edge as a dangling edge: it is in the in-memory graph and unchanged in its shard file, reported to the developer with every reason that applies, and not followed by traversals; its shard stays writable.
+Developer -> Filesystem: The edge becomes active as soon as the developer adds or fixes the referenced node line outside the API.
+note right
+  Return to step 5.
+end note
+end
 p4 -> Developer: API queries reflect the change.
 
 note left of Developer
   The change (an entity line created, modified, or deleted) is reflected in the in-memory graph, in
   the optional SQL query index and in API query results, without a process restart, at the latest
-  within the configured throttle interval plus the time to reload the shard.
+  within the configured throttle interval plus the time the reload waits for the single write lock
+  plus the time to reload the shard.
 end note
 note left of Developer
   An invalid line is excluded from the in-memory graph and reported; all other lines and shards load
