@@ -4,7 +4,7 @@ created: '2026-12-23T11:02:23.174+01:00'
 id: feat-22-spec-followup
 status: review
 type: feat
-updated: '2026-12-24T23:56:30.943+01:00'
+updated: '2026-12-25T00:13:17.713+01:00'
 version: 1.0.0
 ---
 
@@ -194,11 +194,11 @@ Conventions, carried over from FEAT feat-4-spike-cmp: accepted DECs keep their b
 
 ### Current Status
 
-**As of 2026-12-24**: All 44 TSK items done, TSK 066a53fa `done`, all acceptance criteria met; review findings fixed in Phase 165; review follow-up (D4, D8, S1, I2 to I5) done in Phase 167; second review follow-up done in Phase 168; dangling edges (option B), id allocation and reloads under the lock done in Phase 169. Open owner action before the merge: review of the RSK 6342b261 assessment values (kept unchanged; a lower residual impact may be justified). [PR #30](https://github.com/dfch/biz.dfch.GraphMgr/pull/30) is open; open: the merge, then closing issue #22 and this plan `done` (Task 170.120). Follow-up issues: #26 (search design), #27 (query operations), #28 (authentication and network interfaces), #29 (type evolution), #31 (single-writer enforcement); QA questions 0.0060 and 0.0070 answered by the owner (Decisions Made of 2026-12-23 20:28).
+**As of 2026-12-24**: All 44 TSK items done, TSK 066a53fa `done`, all acceptance criteria met; review findings fixed in Phase 165; review follow-up (D4, D8, S1, I2 to I5) done in Phase 167; second review follow-up done in Phase 168; dangling edges (option B), id allocation and reloads under the lock done in Phase 169. RSK 6342b261 assessment values confirmed by the owner on 2026-12-25 (residual unchanged). [PR #30](https://github.com/dfch/biz.dfch.GraphMgr/pull/30) is open; open: the merge, then closing issue #22 and this plan `done` (Task 170.120). Follow-up issues: #26 (search design), #27 (query operations), #28 (authentication and network interfaces), #29 (type evolution), #31 (single-writer enforcement); QA questions 0.0060 and 0.0070 answered by the owner (Decisions Made of 2026-12-23 20:28).
 
 ### Blockers
 
-- None. Open owner action: review of the RSK 6342b261 assessment values (Phase 168 and 169).
+- None.
 
 ### Updates
 
@@ -251,6 +251,10 @@ Created from TSK 066a53fa-5f53-4b60-9476-a990cf646b0d (44 items) for [issue #22]
 ### Decisions Made
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-25 00:05:00.000+01:00 - RSK 6342b261 residual unchanged (owner decision)
+
+The owner keeps the residual assessment of RSK 6342b261 at Probability 2, Impact 2 (initial Probability 3, Impact 3 unchanged); recorded in the RSK. This closes the owner review of Phases 168 and 169.
 
 #### 2026-12-24 23:47:45.940+01:00 - Dangling edges instead of cross-shard locking; ids, reloads under the lock (owner decisions; Phase 169)
 

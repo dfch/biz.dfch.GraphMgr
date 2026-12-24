@@ -4,7 +4,7 @@ created: '2026-10-13T04:03:49.232+02:00'
 id: 6342b261-1cd0-4cdb-8ceb-70c284b8e2dd
 status: open
 type: rsk
-updated: '2026-12-24T23:52:51.350+01:00'
+updated: '2026-12-25T00:13:16.691+01:00'
 version: 1.0.0
 ---
 
@@ -90,4 +90,4 @@ Residual assessment corrected on 2026-12-22 (FEAT feat-4-spike-cmp, Phase 140, o
 
 Update on 2026-12-24 (FEAT feat-22-spec-followup, Task 168.170; owner decision on the cross-shard re-validation, REQ e3883e45-2df2-46c0-8a18-1178f86c3ae6): cause, consequence and mitigation now cover that one out-of-band node deletion or breakage can make the edge shards of that node read-only, in shards nobody touched, and that restoring the node line releases them. Assessment values unchanged (initial Probability 3, Impact 3; residual Probability 2, Impact 2), proposed for owner review: the wider read-only area is a safe failure (no data is lost or silently dropped, reads continue), and the re-validation makes the dangling edges visible at once instead of at the next reload of their shards.
 
-Update on 2026-12-24, later the same day (FEAT feat-22-spec-followup, Task 169.150; owner decision option B): the cross-shard locking described in the update above is replaced by dangling edges (REQ e3883e45-2df2-46c0-8a18-1178f86c3ae6): an out-of-band node change no longer makes other shards read-only; only local failures of a line do (REQ d20e1a61-7dad-4978-812b-53f35287acf4). Cause and Trigger now also name a hand edit of a node's type (third review D2). Assessment values unchanged (initial Probability 3, Impact 3; residual Probability 2, Impact 2); the narrower read-only area could justify a lower residual impact, which is left for the owner review.
+Update on 2026-12-24, later the same day (FEAT feat-22-spec-followup, Task 169.150; owner decision option B): the cross-shard locking described in the update above is replaced by dangling edges (REQ e3883e45-2df2-46c0-8a18-1178f86c3ae6): an out-of-band node change no longer makes other shards read-only; only local failures of a line do (REQ d20e1a61-7dad-4978-812b-53f35287acf4). Cause and Trigger now also name a hand edit of a node's type (third review D2). Assessment values unchanged (initial Probability 3, Impact 3; residual Probability 2, Impact 2); the narrower read-only area could justify a lower residual impact, which is left for the owner review. Owner decision of 2026-12-25 (FEAT feat-22-spec-followup): the residual assessment stays at Probability 2, Impact 2.
