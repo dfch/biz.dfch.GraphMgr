@@ -4,7 +4,7 @@ created: '2026-12-23T12:34:50.789+01:00'
 id: feat-25-ci-foundation
 status: review
 type: feat
-updated: '2026-12-24T22:21:33.329+01:00'
+updated: '2026-12-24T23:02:32.512+01:00'
 version: 1.0.0
 ---
 
@@ -48,7 +48,7 @@ The GitHub state on 2026-12-23 (read with `gh api`, GET only): `dev` and `main` 
   - `test-architecture`.
   - `test-gates`: every own gate passes on good examples and fails on bad ones.
   - `reuse-lint`: the repository complies with the REUSE Specification 3.3, with every file licensed `AGPL-3.0-only` (Q3).
-  - `diagrams`: the committed PlantUML renders are complete and up to date. It is a report and not a required check until GitHub issue #22 has rendered `diagrams/uc/*.puml`.
+  - `diagrams`: the committed PlantUML renders are complete and up to date. It is a gate recipe (`just diagrams`, run locally), but not a CI job and not a required check until the follow-up after PR #30 (GitHub issue #22) renders `diagrams/uc/*.puml`, adds the job to `ci.yml` again and makes it the 16th required check (owner decision of 2026-12-24, Option A, Task 158.150).
 - REQ-007: Every `uses:` in `.github/` shall be pinned to a full commit SHA with the action name and release tag in a comment. Workflows shall set `permissions: contents: read` at the top level, and checkout shall use `persist-credentials: false` where no push is needed.
 - REQ-008: `.github/CODEOWNERS` shall have the catch-all `* @dfch` as its first rule, so that every path has a code owner (owner decision of 2026-12-24, Task 158.140), and shall keep `.github/`, the `justfile`, `scripts/`, `tools/`, `.pre-commit-config.yaml`, `global.json`, the `Directory.*.props` files, `docs/dec/` and `AGENTS.md` as explicit entries after it, which mark the gate-defining paths.
 - REQ-009: The commit-msg hooks in `.pre-commit-config.yaml` shall enforce the same rules as the `commit-check` gate.
@@ -64,7 +64,7 @@ The GitHub state on 2026-12-23 (read with `gh api`, GET only): `dev` and `main` 
 - [x] ACC-002: `uv run` uses CPython 3.14.x, `src/biz_dfch_graphmgr/` and the console script `biz-dfch-graphmgr` no longer exist, and `uv lock --check` passes. Met: `uv run --frozen python --version` gives `Python 3.14.11`; `src/` holds only `Biz.Dfch.GraphMgr.Core`, and `pyproject.toml` has no `[project.scripts]`; `uv lock --check` passes (also after `requires-python = ">=3.14,<3.15"` in Phase 155).
 - [x] ACC-003: `just test-gates` shows that `check-pins`, `check-sudo` and `commit-check` pass on their good fixtures and fail on their bad fixtures, and that the architecture rule of REQ-002 fails on a bad fixture. Met: `just test-gates` passes 131 tests (`test_check_pins.py`, `test_check_sudo.py`, `test_commit_check.py`, and `test_architecture_fixture.py`, where both layer rules of REQ-002 throw `FailedArchRuleException` on the bad fixture); job `test-gates` of CI run 51426550108 is green.
 - [x] ACC-004: A change of one version in `tools/versions.env` alone (without the matching change in the workflow, `global.json` or `.python-version`) makes `just check-pins` fail (REQ-004). Met: `test_lone_version_change_fails_on_repository` and the fixture tests of `test_check_pins.py` (part of `just test-gates`) bump each repeated key alone and assert that `check-pins` fails and names each file that repeats it.
-- [x] ACC-005: The pull request of this feature runs every gate of REQ-006 as its own CI job, with the job name equal to the gate name; every job is green except `diagrams` (a report until issue #22). Met: CI run 51426550108 on PR #32 (head `fdb51cda`) has 15 jobs named as the gates; 14 are `success`, and `diagrams` is `failure` (issue #22).
+- [x] ACC-005: The pull request of this feature runs every gate of REQ-006 as its own CI job, with the job name equal to the gate name, except `diagrams`, which is not a CI job until the follow-up after PR #30 (owner decision of 2026-12-24, Option A, Task 158.150); every CI job is green. Met before Task 158.150: CI run 51426550108 on PR #32 (head `fdb51cda`) had 15 jobs named as the gates; 14 were `success`, and `diagrams` was `failure` (issue #22). Since Task 158.150 `ci.yml` has 14 jobs and `branch-flow.yml` 1 job, all without `diagrams`: to be confirmed on the next run on PR #32.
 - [ ] ACC-006: After the merge into `dev` and the owner's approval, the rulesets `dev-checks`, `dev-review`, `release-checks`, `release-review`, `release-tags` and `release-tags-create` are `active` with the agreed settings (REQ-010). `gh api repos/dfch/biz.dfch.GraphMgr/rulesets/<id>` of each shows the same `target`, conditions, `bypass_actors` (none on `*-checks` and `release-tags`; `RepositoryRole` 5 in mode `pull_request` on `*-review`, in mode `always` on `release-tags-create`) and rules as the target state in `branch-protection.md`; `rules/branches/dev` lists the rules of both `dev` rulesets; and a throwaway pull request of the admin with a failing gate cannot be merged, also not with `gh pr merge --admin`.
 - [ ] ACC-007: The rulesets `main-checks` and `main-review` are applied after the first merge of both workflows (`ci.yml`, `branch-flow.yml`) into `main`, checked with the same GET calls (REQ-010).
 - [ ] ACC-008: The repository settings of REQ-011 match the owner decisions and are recorded in Updates as before/after GET output: the merge settings with `allow_update_branch` and `delete_branch_on_merge` true, the Actions permissions and selected actions, `fork-pr-contributor-approval` `all_external_contributors`, the CodeQL default setup, `vulnerability-alerts` 204 and `automated-security-fixes` `enabled` true.
@@ -87,7 +87,7 @@ The GitHub state on 2026-12-23 (read with `gh api`, GET only): `dev` and `main` 
 #### Explicitly Out Of Scope
 
 - Product code: storage, change detection, git handling, REST, MCP, embeddings. These wait for the implementation features (AGENTS.md).
-- The specification follow-up of GitHub issue #22 (TSK 066a53fa-5f53-4b60-9476-a990cf646b0d). This includes the missing renders of `diagrams/uc/*.puml`; if the `diagrams` gate is chosen, it stays a report until #22 is merged.
+- The specification follow-up of GitHub issue #22 (TSK 066a53fa-5f53-4b60-9476-a990cf646b0d). This includes the missing renders of `diagrams/uc/*.puml` (PR #30). This feature does not touch `diagrams/`; the `diagrams` gate stays a local recipe, not a CI job, until the follow-up after PR #30 (Task 158.150).
 - SBOM, license, vulnerability and mutation gates (SpecMgrDemo feat-8 style). They are a follow-up once there are dependencies to scan.
 - Coverage and mutation thresholds. With no product code there is no baseline.
 - Release and publish workflows. A release is made by hand, as the release SOP describes.
@@ -141,7 +141,7 @@ Each protected branch has two rulesets: `<name>-checks` (no bypass actors) and `
 |---|---|---|---|
 | Pull request required | yes (both rulesets) | yes | yes |
 | Required approvals / code owner review | 1 / on, in `<name>-review` (decision 4 of Phase 158; supersedes Q5); `<name>-checks` has 0 / off | same | same |
-| Required status checks | the 15 blocking gates of REQ-006 in `<name>-checks`: the 14 jobs of `ci.yml` without `diagrams`, plus `check-branch-flow` of `branch-flow.yml` (integration id 15368, GitHub Actions) | same | same |
+| Required status checks | the 15 blocking gates of REQ-006 in `<name>-checks`: all 14 jobs of `ci.yml` (which has no `diagrams` job until the follow-up after PR #30, Task 158.150), plus `check-branch-flow` of `branch-flow.yml` (integration id 15368, GitHub Actions) | same | same |
 | Require branch up to date (`strict`) | yes | **no** (decision 2 of 2026-12-24: a release head has passed all checks already; `strict` would force a pointless merge of `main` into the release branch after each release) | yes |
 | `do_not_enforce_on_create` | no | no | yes (a release branch is created by a push of the `dev` tip) |
 | Allowed merge methods | merge (Q1), in both rulesets | merge | merge |
@@ -212,7 +212,7 @@ Adding a required check before its job exists on the branch blocks every pull re
 #### Phase 150: CI Workflow
 
 - [x] Task 150.100: Add `.github/actions/setup` (uv, just, pre-commit, .NET SDK from `global.json`), `.github/workflows/ci.yml` (one job per gate, `permissions: contents: read`, concurrency group), `.github/zizmor.yml` and `.github/dependabot.yml` (REQ-005, REQ-007).
-- [x] Task 150.110: Update `AGENTS.md` and `README.md` (REQ-013); run all gates locally; open the pull request and get every job green except `diagrams`, a report until issue #22 (ACC-001, ACC-002, ACC-005, ACC-009).
+- [x] Task 150.110: Update `AGENTS.md` and `README.md` (REQ-013); run all gates locally; open the pull request and get every job green except `diagrams`, a report until issue #22 (ACC-001, ACC-002, ACC-005, ACC-009). The `diagrams` job was removed from `ci.yml` later (Task 158.150).
 
 #### Phase 155: Review Follow-Up
 
@@ -235,6 +235,7 @@ Adding a required check before its job exists on the branch blocks every pull re
 - [x] Task 158.120: Owner decision 3 of Phase 158: the SOP 976e3a47-e729-4f01-9ded-fa5ffa322640 set to `active` (draft -> approved -> active), and its text updated for `branch-flow.yml`, the fork check, the review, and who creates tags and merges.
 - [x] Task 158.130: This plan (REQ-006, REQ-010, REQ-011, REQ-014, ACC-006 to ACC-008, ACC-010, Scope, Design Notes, Tasks, Decisions Made, Updates, Current Status), `AGENTS.md`, `README.md`, and the comment of `.github/CODEOWNERS`.
 - [x] Task 158.140: Add a catch-all `* @dfch` to `.github/CODEOWNERS` (owner decision of 2026-12-24).
+- [x] Task 158.150: Remove the `diagrams` job from `ci.yml` until PR #30 is merged (owner decision of 2026-12-24, Option A).
 
 #### Phase 160: GitHub Settings
 
@@ -251,7 +252,9 @@ Adding a required check before its job exists on the branch blocks every pull re
 
 ### Current Status
 
-**As of 2026-12-24 22:21**: Phases 100 to 158 (with Task 158.140: the catch-all `* @dfch` in `.github/CODEOWNERS`, owner decision of 2026-12-24) and Task 160.100 are done. Phase 158 (not yet committed or pushed; the orchestrator commits and pushes) hardened the controls for more than one contributor: `check-branch-flow` runs in its own workflow `branch-flow.yml`, also when the base of a pull request changes, and fails a pull request into `main` from a fork; `branch-protection.md` has eight rulesets (a checks ruleset without bypass and a review ruleset with 1 approval, code owner review and the admin bypass per protected branch; `release-tags` and `release-tags-create`) and the settings for fork workflows, Dependabot security updates, `allow_update_branch` and `delete_branch_on_merge`; the SOP is `active`; `just test-gates` passes 176 tests; every gate passes locally except `diagrams` (unchanged 7 findings). Open for the owner (`branch-protection.md`, "Points for the owner"): whether the push that creates `release/x.y` passes the `pull_request` rule of `release-checks` (to verify at the first release); the point on code owner coverage is resolved by the catch-all of Task 158.140. The state before Phase 158: PR #32 (`feat-25-ci-foundation` into `dev`) is open. CI run 51426550108 on PR #32 (head `fdb51cda`) is green in every job except `diagrams`, which stays red as a report until issue #22 (ACC-005). Phase 157 added the branch and release model of the owner decisions of 2026-12-24 (not yet pushed; the orchestrator commits and pushes Phases 155 and 157): the gate `check-branch-flow` (16 CI jobs, 15 required checks), the exclusion of protected commits in `commit-check`, the `release/*` and tag rulesets in `branch-protection.md`, `VersionPrefix` 0.1.0, and the release SOP 976e3a47-e729-4f01-9ded-fa5ffa322640. Every gate passes locally except `diagrams` (unchanged 7 findings), and `just test-gates` passes 156 tests. ACC-001 to ACC-005, ACC-009 and ACC-010 are met. Waiting for the merge of PR #32. Open: Tasks 160.110 to 160.130 (owner-approved, after the merge into `dev`: the settings and the six `dev`, `release/*` and tag rulesets; the two `main` rulesets at the first release `release/0.1`, which needs no bypass) and Task 170.100 (close-out after the merge); ACC-006 to ACC-008 depend on them.
+**As of 2026-12-24 22:58**: Task 158.150 is done (not yet committed or pushed): the `diagrams` job is removed from `ci.yml` until PR #30 (GitHub issue #22) is merged (owner decision of 2026-12-24, Option A). `ci.yml` has 14 jobs, the 14 required checks from it; with `check-branch-flow` of `branch-flow.yml` there are 15 required checks. The `diagrams` recipe, `render-diagrams`, `scripts/gates/diagrams.py` and its tests stay; `just diagrams` still fails locally with the same 7 findings. ACC-005 by its new wording (every CI job green) is to be confirmed on the next CI run on PR #32. **Open follow-up (after the merge of PR #30; GitHub issue #33):** run `just render-diagrams` with the pinned PLANTUML_IMAGE, commit the renders, add the `diagrams` job to `ci.yml` again, and make `diagrams` the 16th required check in `dev-checks`, `main-checks` and `release-checks` (`branch-protection.md`, "A later change: read, modify, PUT").
+
+**As of 2026-12-24 22:21**: Phases 100 to 158 (with Task 158.140: the catch-all `* @dfch` in `.github/CODEOWNERS`, owner decision of 2026-12-24) and Task 160.100 are done. Phase 158 (not yet committed or pushed; the orchestrator commits and pushes) hardened the controls for more than one contributor: `check-branch-flow` runs in its own workflow `branch-flow.yml`, also when the base of a pull request changes, and fails a pull request into `main` from a fork; `branch-protection.md` has eight rulesets (a checks ruleset without bypass and a review ruleset with 1 approval, code owner review and the admin bypass per protected branch; `release-tags` and `release-tags-create`) and the settings for fork workflows, Dependabot security updates, `allow_update_branch` and `delete_branch_on_merge`; the SOP is `active`; `just test-gates` passes 176 tests; every gate passes locally except `diagrams` (unchanged 7 findings). Open for the owner (`branch-protection.md`, "Points for the owner"): whether the push that creates `release/x.y` passes the `pull_request` rule of `release-checks` (to verify at the first release); the point on code owner coverage is resolved by the catch-all of Task 158.140. The state before Phase 158: PR #32 (`feat-25-ci-foundation` into `dev`) is open. CI run 51426550108 on PR #32 (head `fdb51cda`) is green in every job except `diagrams`, which was red until issue #22 (ACC-005; the job is removed by Task 158.150). Phase 157 added the branch and release model of the owner decisions of 2026-12-24 (not yet pushed; the orchestrator commits and pushes Phases 155 and 157): the gate `check-branch-flow` (16 CI jobs, 15 required checks), the exclusion of protected commits in `commit-check`, the `release/*` and tag rulesets in `branch-protection.md`, `VersionPrefix` 0.1.0, and the release SOP 976e3a47-e729-4f01-9ded-fa5ffa322640. Every gate passes locally except `diagrams` (unchanged 7 findings), and `just test-gates` passes 156 tests. ACC-001 to ACC-005, ACC-009 and ACC-010 are met. Waiting for the merge of PR #32. Open: Tasks 160.110 to 160.130 (owner-approved, after the merge into `dev`: the settings and the six `dev`, `release/*` and tag rulesets; the two `main` rulesets at the first release `release/0.1`, which needs no bypass) and Task 170.100 (close-out after the merge); ACC-006 to ACC-008 depend on them.
 
 ### Blockers
 
@@ -260,6 +263,12 @@ Adding a required check before its job exists on the branch blocks every pull re
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-24 22:58:17.764+01:00 - `diagrams` job removed from CI until PR #30 (Task 158.150 done)
+
+- `.github/workflows/ci.yml`: the job `diagrams` is removed (14 jobs now); the header says that `diagrams` is deliberately not a job until PR #30 / issue #22, and that the follow-up adds it again. The `justfile`, `scripts/gates/diagrams.py` and `scripts/gates/tests/test_diagrams.py` are unchanged; `diagrams/` is not touched.
+- This plan: REQ-006, ACC-005 (new wording; evidence to be confirmed on the next CI run on PR #32), Scope, Design Notes (required checks), Task 150.110 (note), Task 158.150, Decisions Made (the new entry; the Phase 150 `diagrams` decision marked as superseded), Current Status with the open follow-up, Related PRs, More Information. `branch-protection.md`: the 15 required checks are all 14 jobs of `ci.yml` plus `check-branch-flow`; "The order", step 1, without the `diagrams` exception; the read-modify-PUT example refers to the follow-up after PR #30. `AGENTS.md` and `README.md`: `diagrams` is a local gate that becomes a CI job and a required check after PR #30 / issue #22.
+- Gate evidence (local): `just check-workflows`: 2 workflows, 15 jobs, 0 problems, actionlint exit 0; `just check-pins`: 3 workflow/action files, 32 `uses:`, failed 0; `just workflow-scan`: no findings (15 suppressed); `just validate`: linted=111 failed=0 skipped=4; `just reuse-lint`: 537 / 537, compliant; `just test-gates`: 176 passed; `just diagrams`: exit 1, 7 findings (unchanged, expected).
 
 #### 2026-12-24 22:21:00.631+01:00 - Catch-all code owner (Task 158.140 done)
 
@@ -402,6 +411,14 @@ Baseline: specmgr 0.40.0 lints the 109 tracked specmgr documents of `dev`, exclu
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
 
+#### 2026-12-24 22:58:17.764+01:00 - `diagrams` is not a CI job until PR #30 is merged (owner decision of 2026-12-24, Option A; Task 158.150)
+
+- Decision: remove the `diagrams` job from `.github/workflows/ci.yml` until PR #30 (branch `feat-22-spec-followup`, GitHub issue #22) is merged. The recipes `just diagrams` and `just render-diagrams`, `scripts/gates/diagrams.py` and its tests stay, so the gate still runs locally and its tests run in `test-gates`. This supersedes the `diagrams` job of the Phase 150 decision "CI workflow choices".
+- Reason: the red `diagrams` job (7 findings: the 6 missing `diagrams/uc/*.svg` renders, and the `refs` SVG rendered with PlantUML 1.2026.6 while 1.2026.10 is pinned) marks the whole CI run of PR #32 as failed, although every other job is green. PR #30 changes 38 files under `diagrams/`; PR #32 must not touch `diagrams/`, so a render here would collide with PR #30.
+- Rejected: B, merge PR #30 first and render here (couples this pull request to the other one and delays it); C, `continue-on-error` on the job (shows a failing gate as green and hides the failure); D, leave the job red (every run of PR #32 stays marked as failed).
+- Follow-up after the merge of PR #30 (GitHub issue #33): run `just render-diagrams` with the pinned image, commit the renders, add the `diagrams` job to `ci.yml` again, and make `diagrams` the 16th required check in the three checks rulesets.
+- `check-workflows` checks only that each job runs one existing recipe, not that each recipe has a job, so no exception in the gate or its tests is needed.
+
 #### 2026-12-24 22:21:00.631+01:00 - Code owner coverage: catch-all in CODEOWNERS (owner decision of 2026-12-24; Task 158.140)
 
 - Decision: `.github/CODEOWNERS` gets the catch-all `* @dfch` as its first rule. The specific entries of REQ-008 stay after it; they also name `@dfch` and mark the gate-defining paths. In CODEOWNERS the last matching pattern wins, so the catch-all must be first, or it would override the specific entries.
@@ -462,7 +479,7 @@ Implementation choices (phase implementer, within these decisions):
 
 #### 2026-12-23 20:52:13.947+01:00 - CI workflow choices (Phase 150)
 
-- `diagrams` job: a normal CI job without `continue-on-error`. It shows red on the pull request until GitHub issue #22 renders `diagrams/uc/*.puml` (and the `refs` SVG again with PLANTUML_IMAGE), and it is not a required check. ACC-005 is amended: every gate of REQ-006 is its own CI job, and every job except `diagrams` is green. `continue-on-error` would show a failing report as green.
+- `diagrams` job: a normal CI job without `continue-on-error`. It shows red on the pull request until GitHub issue #22 renders `diagrams/uc/*.puml` (and the `refs` SVG again with PLANTUML_IMAGE), and it is not a required check. ACC-005 is amended: every gate of REQ-006 is its own CI job, and every job except `diagrams` is green. `continue-on-error` would show a failing report as green. (Superseded on 2026-12-24 by Option A, Task 158.150: the `diagrams` job is removed until PR #30 is merged.)
 - Push and pull request deferred (owner's run instruction: no push during the phases): Task 150.110 stays open for the pull request and the first CI run; the orchestrator pushes and opens the pull request after Task 160.100. This replaces the timing "pushed when the CI workflow exists (Phase 150)" of the decision of 2026-12-23 13:18.
 - Dependabot `nuget` excludes `scripts/gates/fixtures/**` (`exclude-paths`), and the .NET fixture projects have no NuGet lock file (orchestrator decision). `scripts/gates/fixtures/Directory.Build.props` imports the root `Directory.Build.props` and sets `RestorePackagesWithLockFile` to false; the four fixture `packages.lock.json` files are removed, and the gate tests restore the fixtures without `--locked-mode`. The fixtures still take their versions from the root `Directory.Packages.props` (`Biz.Dfch.GraphMgr.Architecture.FixtureTests`: `xunit.v3`, `TngTech.ArchUnitNET.xUnitV3`), so a Dependabot update of the real projects applies to the fixtures too, and no fixture lock file can go stale. The projects of `Biz.Dfch.GraphMgr.slnx` keep their lock files and the locked-mode restore. This replaces the "locked `packages.lock.json`" of the fixtures in the Phase 140 decisions.
 - Dependabot `cooldown` `default-days: 7` for every ecosystem: the zizmor audit `dependabot-cooldown` (medium) requires it, and `workflow-scan` now scans `.github/dependabot.yml`.
@@ -517,8 +534,11 @@ The owner decided on 2026-12-23 that the repository contains a C# application an
 ### Related PRs / Commits
 
 - GitHub issue #25.
-- PR #32: `feat-25-ci-foundation` into `dev` (open; CI run 51426550108 green except `diagrams`).
+- PR #32: `feat-25-ci-foundation` into `dev` (open; CI run 51426550108 green except `diagrams`; the `diagrams` job is removed by Task 158.150).
+- PR #30: `feat-22-spec-followup` (GitHub issue #22; changes `diagrams/`). The `diagrams` CI job returns after its merge.
 
 ### More Information
 
 The sibling repositories that were read (branch `dev`, 2026-12-23): dfch/biz.dfch.SpecMgr, dfch/biz.dfch.SpecMgrDemo, dfch/biz.dfch.LlmOps, dfensgmbh/biz.dfch.SpecVwr.
+
+Open follow-up (Task 158.150, GitHub issue #33): after PR #30 is merged, run `just render-diagrams` with the pinned PLANTUML_IMAGE, commit the renders, add the `diagrams` job to `ci.yml` again, and make `diagrams` the 16th required check in `dev-checks`, `main-checks` and `release-checks`.

@@ -154,9 +154,10 @@ list the ids; the value is confirmed by the ruleset 30049580 of `dfch/biz.dfch.S
 
 ### The 15 required checks
 
-The check name is the job id, because the jobs have no `name:`. The 15 required checks are the 14 jobs of
-`.github/workflows/ci.yml` without `diagrams`, plus the job `check-branch-flow` of `.github/workflows/branch-flow.yml`
-(Phase 158). `diagrams` stays a report until GitHub issue #22 has rendered `diagrams/uc/*.puml`. A required status check
+The check name is the job id, because the jobs have no `name:`. The 15 required checks are all 14 jobs of
+`.github/workflows/ci.yml`, plus the job `check-branch-flow` of `.github/workflows/branch-flow.yml` (Phase 158). The gate
+`diagrams` is not a job of `ci.yml` until PR #30 (GitHub issue #22) is merged (owner decision of 2026-12-24, Option A,
+Task 158.150); it runs only locally with `just diagrams`. A required status check
 of a ruleset is matched by its name and its `integration_id`; the workflow that runs it does not matter, so the move of
 `check-branch-flow` into its own workflow changes neither the name nor the list.
 
@@ -179,8 +180,9 @@ catch-all `* @dfch` and explicit entries for the gate-defining paths), so the re
 the code owner's approval for such a change by anybody but the admin, and the fork pull request approval (step 2e) stops
 the workflows of a fork from running before a maintainer has looked at them.
 
-When `diagrams` becomes a gate (after issue #22), add it with the read-modify-PUT pattern below to the three checks
-rulesets.
+The follow-up after PR #30 renders the SVGs with `just render-diagrams`, adds the job `diagrams` to `ci.yml` again,
+and then adds `diagrams` as the 16th required check with the read-modify-PUT pattern below to the three checks
+rulesets. Add the check only after the job is on the target branch (see the warning in "The order").
 
 ### Repository settings (Q6, REQ-011, owner decisions 6 to 10 of Phase 158)
 
@@ -240,7 +242,7 @@ Notes:
 
 ## The order
 
-1. The pull request of this feature is merged into `dev`, with every job green except `diagrams`. Its runs create the
+1. The pull request of this feature is merged into `dev`, with every job green. Its runs create the
    15 check names (14 from `ci.yml`, `check-branch-flow` from `branch-flow.yml`). GitHub lists a check in the ruleset
    UI only after it ran in the last 7 days; the API accepts the name earlier, but a check that never reports blocks the
    merge.
@@ -556,8 +558,8 @@ jq -c '{name, target, include: .conditions.ref_name.include,
 ### A later change: read, modify, PUT
 
 PUT replaces the whole ruleset: a field that is not in the body is removed. So read the ruleset, keep the fields that
-PUT accepts, change only what is needed, look at the file, then send it. Example: add `diagrams` as a required check
-(after issue #22) to the three checks rulesets:
+PUT accepts, change only what is needed, look at the file, then send it. Example: add `diagrams` as the 16th required
+check to the three checks rulesets (the follow-up after PR #30, when the job `diagrams` is in `ci.yml` again):
 
 ```bash
 ADD='["diagrams"]'
