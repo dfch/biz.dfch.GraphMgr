@@ -1,0 +1,30 @@
+# Example for test-gates (check-pins): a local setup action.
+name: Set up
+description: Install the tools, pinned.
+inputs:
+  node-version:
+    description: The version of uv.
+    default: "0.13.17"
+  python-version:
+    description: The version of Python.
+    default: "3.14.11"
+  pre-commit:
+    description: Also install pre-commit.
+    default: "false"
+runs:
+  using: composite
+  steps:
+    - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # astral-sh/setup-uv v10.4.2
+      with:
+        version: ${{ inputs.node-version }}
+        python-version: ${{ inputs.python-version }}
+    - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # actions/setup-dotnet v4.3.1
+      with:
+        global-json-file: global.json
+    - name: Install just
+      shell: bash
+      run: uv tool install rust-just==1.60.0
+    - name: Install pre-commit
+      if: inputs.pre-commit == 'true'
+      shell: bash
+      run: uv tool install pre-commit==4.7.0

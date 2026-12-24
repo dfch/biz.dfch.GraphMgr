@@ -1,0 +1,200 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# SPDX-FileCopyrightText: 2026 Ronald Rink, d-fens GmbH, https://d-fens.ch
+
+# The gates of GraphMgr (feat-25-ci-foundation, REQ-005 to REQ-007). The
+# rules, which `just check-workflows` and `just check-pins` enforce:
+#
+# - Each job runs exactly one `just <recipe>`, and the job id is the gate
+#   name. Run the same recipe locally with `just <recipe>`.
+# - Each `uses:` is pinned to a full commit SHA with the comment
+#   `# <owner>/<name> <tag>`. The tool versions are in tools/versions.env.
+# - The workflow can only read the repository, and the checkout keeps no
+#   credentials.
+#
+# A tool that a gate needs on the runner is installed by
+# .github/actions/setup, not by an extra step here.
+#
+# The gate `diagrams` is deliberately not a job here (owner decision of
+# 2026-12-24, Option A): its renders change in PR #30 (GitHub issue #22), and
+# until then it fails. Run it locally with `just diagrams`. After PR #30 is
+# merged, a follow-up renders the SVGs with `just render-diagrams`, adds the job
+# `diagrams` here again and makes it a required check.
+#
+# Every job has a timeout (15 minutes; more for test-gates, which builds and
+# tests the .NET fixtures, and secret-scan, which scans the whole history), so
+# that a hanging tool cannot hold a runner for the default 6 hours.
+#
+# The gate check-branch-flow is not here: it runs in branch-flow.yml, which
+# also runs when the base branch of a pull request changes (activity type
+# `edited`).
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [dev, main, "release/**"]
+
+permissions:
+  contents: read
+
+# A new push to a pull request cancels its older run. A push run on dev, main or
+# release/** is never cancelled: each commit of a protected branch keeps its own result.
+# Its group is the commit SHA, because GitHub also cancels a pending run when a
+# newer run queues in the same group, even without cancel-in-progress.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # actions/checkout v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: just validate
+
+  commit-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # actions/checkout v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: just commit-check
+
+  check-pins:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # actions/checkout v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: just check-pins
+
+  check-sudo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # actions/checkout v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: just check-sudo
+
+  check-workflows:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # actions/checkout v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: just check-workflows
+
+  workflow-scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # actions/checkout v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: just workflow-scan
+
+  secret-scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # actions/checkout v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: just secret-scan
+
+  reuse-lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # actions/checkout v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: just reuse-lint
+
+  lint-python:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # actions/checkout v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: just lint-python
+
+  format-dotnet:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # actions/checkout v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          dotnet: "true"
+      - run: just format-dotnet
+
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # actions/checkout v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          dotnet: "true"
+      - run: just build
+
+  test-unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # actions/checkout v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          dotnet: "true"
+      - run: just test-unit
+
+  test-architecture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # actions/checkout v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          dotnet: "true"
+      - run: just test-architecture
+
+  test-gates:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # actions/checkout v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          dotnet: "true"
+          pre-commit: "true"
+      - run: just test-gates

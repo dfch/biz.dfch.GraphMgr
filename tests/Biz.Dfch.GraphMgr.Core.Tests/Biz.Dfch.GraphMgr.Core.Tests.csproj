@@ -1,0 +1,23 @@
+<!--
+  SPDX-License-Identifier: AGPL-3.0-only
+  SPDX-FileCopyrightText: 2026 Ronald Rink, d-fens GmbH, https://d-fens.ch
+-->
+<!-- Unit tests of the core library (xUnit v3; feat-25-ci-foundation, REQ-002). -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Biz.Dfch.GraphMgr.Core.Tests</RootNamespace>
+    <!-- xUnit v3 test projects are executables (Microsoft.Testing.Platform). -->
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Biz.Dfch.GraphMgr.Core/Biz.Dfch.GraphMgr.Core.csproj" />
+  </ItemGroup>
+</Project>

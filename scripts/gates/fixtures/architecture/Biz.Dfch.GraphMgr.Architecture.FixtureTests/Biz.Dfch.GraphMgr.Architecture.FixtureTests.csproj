@@ -1,0 +1,36 @@
+<!--
+  SPDX-License-Identifier: AGPL-3.0-only
+  SPDX-FileCopyrightText: 2026 Ronald Rink, d-fens GmbH, https://d-fens.ch
+-->
+<!--
+  Tests of the architecture rule on fixtures, run by `just test-gates`
+  (scripts/gates/tests/test_architecture_fixture.py; feat-25-ci-foundation, ACC-003).
+  The project is not in Biz.Dfch.GraphMgr.slnx. It compiles the rule and the loader of
+  the architecture tests from their source files (Compile Link), so the tests check the
+  same code as `just test-architecture`, and it does not reference the architecture test
+  project, so the bad fixture never reaches the output folder of that project.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Biz.Dfch.GraphMgr.Architecture.FixtureTests</RootNamespace>
+    <!-- xUnit v3 test projects are executables (Microsoft.Testing.Platform). -->
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="TngTech.ArchUnitNET.xUnitV3" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../../../../../tests/Biz.Dfch.GraphMgr.Architecture.Tests/LayerRules.cs" Link="Rules/LayerRules.cs" />
+    <Compile Include="../../../../../tests/Biz.Dfch.GraphMgr.Architecture.Tests/SolutionArchitecture.cs" Link="Rules/SolutionArchitecture.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../../../../src/Biz.Dfch.GraphMgr.Core/Biz.Dfch.GraphMgr.Core.csproj" />
+    <ProjectReference Include="../Biz.Dfch.GraphMgr.Architecture.BadFixture/Biz.Dfch.GraphMgr.Architecture.BadFixture.csproj" />
+  </ItemGroup>
+</Project>

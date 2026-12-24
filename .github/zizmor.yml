@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# SPDX-FileCopyrightText: 2026 Ronald Rink, d-fens GmbH, https://d-fens.ch
+
+# Configuration of zizmor (the gate workflow-scan, scripts/gates/workflow_scan.py;
+# feat-25-ci-foundation, REQ-006). Taken from dfensgmbh/biz.dfch.SpecVwr.
+rules:
+  # zizmor suggests `uses: $/.github/actions/...` for the local actions.
+  # actionlint 1.7.12 (ACTIONLINT_IMAGE, the gate check-workflows) does not
+  # accept this syntax yet, so the workflows keep `./.github/actions/...`.
+  # Check again with the next version of actionlint.
+  self-repository:
+    disable: true

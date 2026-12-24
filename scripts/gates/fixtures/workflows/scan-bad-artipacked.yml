@@ -1,0 +1,12 @@
+# Example for test-gates: workflow-scan must fail (zizmor: the checkout keeps the credentials).
+name: CI
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # actions/checkout v7.0.1
+      - run: just validate

@@ -1,0 +1,28 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# SPDX-FileCopyrightText: 2026 Ronald Rink, d-fens GmbH, https://d-fens.ch
+
+# Every path has a code owner: the catch-all `* @dfch` below is the first
+# rule, so a pull request of anybody but the admin needs the review of the
+# code owner for every file it changes (owner decision of 2026-12-24,
+# feat-25-ci-foundation, REQ-008: do not assume that only dfch opens pull
+# requests). GitHub asks for this review automatically; the review rulesets
+# `<branch>-review` require it for every pull request into dev, main and
+# release/* (owner decision 4 of Phase 158; the admin can bypass only these
+# review rulesets).
+#
+# The last matching pattern wins, so the catch-all must stay first. The
+# specific entries after it name the same owner; they mark the gate-defining
+# paths: the CI configuration, the justfile, the gate scripts, the pinned
+# tool versions, the .NET build settings, the decisions and the rules for
+# agents. Some of these paths do not exist yet; they are listed so that they
+# are marked when they are added.
+*                         @dfch
+/.github/                 @dfch
+/justfile                 @dfch
+/scripts/                 @dfch
+/tools/                   @dfch
+/.pre-commit-config.yaml  @dfch
+/global.json              @dfch
+/Directory.*.props        @dfch
+/docs/dec/                @dfch
+/AGENTS.md                @dfch

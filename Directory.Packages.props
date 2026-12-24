@@ -1,0 +1,19 @@
+<!--
+  SPDX-License-Identifier: AGPL-3.0-only
+  SPDX-FileCopyrightText: 2026 Ronald Rink, d-fens GmbH, https://d-fens.ch
+-->
+<!--
+  Central package management (feat-25-ci-foundation, REQ-001). Every version is
+  exact; the latest stable release on nuget.org on 2026-12-23.
+-->
+<Project>
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- xUnit v3 on Microsoft.Testing.Platform v2 (global.json selects the runner for `dotnet test`). -->
+    <PackageVersion Include="xunit.v3" Version="4.0.4" />
+    <!-- ArchUnitNET with its xUnit v3 extension (owner decision Q8). -->
+    <PackageVersion Include="TngTech.ArchUnitNET.xUnitV3" Version="0.13.5" />
+  </ItemGroup>
+</Project>

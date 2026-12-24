@@ -1,0 +1,17 @@
+<!--
+  SPDX-License-Identifier: AGPL-3.0-only
+  SPDX-FileCopyrightText: 2026 Ronald Rink, d-fens GmbH, https://d-fens.ch
+-->
+<!--
+  Bad fixture of `just test-gates` (feat-25-ci-foundation, Task 140.120): a
+  compiler warning (CS0219), which Directory.Build.props turns into an error, so
+  `just build` must fail on code like this.
+  The project is not in Biz.Dfch.GraphMgr.slnx; it gets the settings of the root
+  Directory.Build.props and .editorconfig like every project of the solution.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Biz.Dfch.GraphMgr.Fixture.BadBuild</RootNamespace>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+</Project>

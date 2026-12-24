@@ -1,0 +1,18 @@
+<!--
+  SPDX-License-Identifier: AGPL-3.0-only
+  SPDX-FileCopyrightText: 2026 Ronald Rink, d-fens GmbH, https://d-fens.ch
+-->
+<!--
+  The .NET fixture projects of `just test-gates` (feat-25-ci-foundation) get the settings
+  of the root Directory.Build.props, like every project of the solution, but no NuGet
+  lock file. They take their package versions from the root Directory.Packages.props, so
+  an update of a version there (for example by Dependabot) applies to them without a lock
+  file that could go stale. The tests restore them without locked mode.
+-->
+<Project>
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+
+  <PropertyGroup>
+    <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
+  </PropertyGroup>
+</Project>
