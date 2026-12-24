@@ -152,3 +152,91 @@ def test_range_outside_github_actions() -> None:
 def test_range_of_another_event_is_an_error(tmp_path: Path) -> None:
     with pytest.raises(GateError):
         commit_check.range_from_event(event(tmp_path, "schedule", {}))
+
+
+# The commits already on a protected branch (origin/dev, origin/main, origin/release/*) are
+# skipped (owner decision 3 of 2026-12-24, Task 157.100). The temporary repository has no
+# remote; `git update-ref refs/remotes/origin/<branch>` makes the remote-tracking refs that
+# a checkout with `fetch-depth: 0` has in CI.
+
+
+def commit(repo: Path, message: str) -> str:
+    """Make an empty commit; return its SHA."""
+    git(repo, "commit", "-q", "--allow-empty", "-m", message)
+    return git(repo, "rev-parse", "HEAD").strip()
+
+
+def test_bad_commit_already_on_dev_is_skipped(repo: Path) -> None:
+    base = git(repo, "rev-parse", "HEAD").strip()
+    commit(repo, "A bad old message")
+    git(repo, "update-ref", "refs/remotes/origin/dev", "HEAD")
+    commit(repo, "docs(feat-25): a new good message")
+    result = run_gate("commit_check.py", f"{base}..HEAD", "--config", CONFIG, cwd=repo)
+    assert result.returncode == 0, result.stdout
+    assert "protected refs (their commits are skipped): origin/dev" in result.stdout
+    assert "checked: 1, failed: 0" in result.stdout
+    assert "A bad old message" not in result.stdout
+
+
+def test_bad_new_commit_on_a_pull_request_branch_fails(repo: Path) -> None:
+    git(repo, "update-ref", "refs/remotes/origin/dev", "HEAD")
+    git(repo, "switch", "-q", "-c", "feat-x")
+    commit(repo, "docs(feat-x): a good message")
+    commit(repo, "A bad new message")
+    result = run_gate("commit_check.py", "origin/dev..HEAD", "--config", CONFIG, cwd=repo)
+    assert result.returncode == 1, result.stdout
+    assert "checked: 2, failed: 1" in result.stdout
+    assert "FAIL" in result.stdout and "A bad new message" in result.stdout
+
+
+def test_first_release_pull_request_to_main_passes(repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """release/0.1 -> main: main is far behind, the old bad commit is on origin/dev (the first release)."""
+    main = git(repo, "rev-parse", "HEAD").strip()
+    git(repo, "update-ref", "refs/remotes/origin/main", main)
+    commit(repo, "Import GraphMgr design and specs from RelMgr")
+    for number in range(3):
+        commit(repo, f"docs(feat-{number}): a good message")
+    git(repo, "update-ref", "refs/remotes/origin/dev", "HEAD")
+    git(repo, "switch", "-q", "-c", "release/0.1")
+    head = commit(repo, "build(release): set the version to 0.1.0")
+    git(repo, "update-ref", "refs/remotes/origin/release/0.1", head)
+    payload = {"pull_request": {"base": {"sha": main, "ref": "main"}, "head": {"sha": head, "ref": "release/0.1"}}}
+    for name, value in event(tmp_path, "pull_request", payload).items():
+        monkeypatch.setenv(name, value)
+    result = run_gate("commit_check.py", "--config", CONFIG, cwd=repo)
+    assert result.returncode == 0, result.stdout
+    assert "origin/dev, origin/main, origin/release/0.1" in result.stdout
+    assert "checked: 0, failed: 0" in result.stdout
+    assert "nothing to check" in result.stdout
+
+
+def test_push_range_already_on_dev_passes(repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    before = git(repo, "rev-parse", "HEAD").strip()
+    commit(repo, "A bad old message")
+    after = commit(repo, "docs(feat-25): a good message")
+    git(repo, "update-ref", "refs/remotes/origin/dev", after)
+    for name, value in event(tmp_path, "push", {"before": before, "after": after}).items():
+        monkeypatch.setenv(name, value)
+    result = run_gate("commit_check.py", "--config", CONFIG, cwd=repo)
+    assert result.returncode == 0, result.stdout
+    assert "checked: 0, failed: 0" in result.stdout
+
+
+def test_without_protected_refs_every_commit_is_checked(repo: Path) -> None:
+    commit(repo, "A bad message")
+    result = run_gate("commit_check.py", "HEAD~1..HEAD", "--config", CONFIG, cwd=repo)
+    assert result.returncode == 1, result.stdout
+    assert "protected refs (their commits are skipped): none found" in result.stdout
+    assert "checked: 1, failed: 1" in result.stdout
+
+
+def test_protected_ref_without_its_commit_is_left_out(repo: Path) -> None:
+    """A ref whose commit is not in the clone (as in a shallow clone) does not stop the gate."""
+    commit(repo, "docs(feat-25): a good message")
+    git(repo, "update-ref", "refs/remotes/origin/release/0.1", "HEAD")
+    refs = repo / ".git" / "refs" / "remotes" / "origin" / "release"
+    (refs / "0.1").write_text("f" * 40 + "\n", encoding="utf-8")
+    result = run_gate("commit_check.py", "HEAD~1..HEAD", "--config", CONFIG, cwd=repo)
+    assert result.returncode == 0, result.stdout
+    assert "refs/remotes/origin/release/0.1 left out" in result.stdout
+    assert "checked: 1, failed: 0" in result.stdout

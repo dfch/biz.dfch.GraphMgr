@@ -24,13 +24,13 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [dev, main]
+    branches: [dev, main, "release/**"]
 
 permissions:
   contents: read
 
-# A new push to a pull request cancels its older run. A push run on dev or main
-# is never cancelled: each commit of a protected branch keeps its own result.
+# A new push to a pull request cancels its older run. A push run on dev, main or
+# release/** is never cancelled: each commit of a protected branch keeps its own result.
 # Its group is the commit SHA, because GitHub also cancels a pending run when a
 # newer run queues in the same group, even without cancel-in-progress.
 concurrency:
@@ -58,6 +58,18 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup
       - run: just commit-check
+
+  check-branch-flow:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # The gate reads only the event payload; the checkout and the setup action
+      # provide the justfile, just and the gate script.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # actions/checkout v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: just check-branch-flow
 
   check-pins:
     runs-on: ubuntu-latest

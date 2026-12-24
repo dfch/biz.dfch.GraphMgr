@@ -1,7 +1,9 @@
 # Branch Protection and Repository Settings
 
 This document holds the procedure and the target state for the GitHub settings of feat-25-ci-foundation (REQ-010 to
-REQ-012, ACC-006 to ACC-008). It is plain Markdown, not a specmgr document. `REUSE.toml` covers it (`.specmgr/**`).
+REQ-012, REQ-014, ACC-006 to ACC-008, ACC-010). It is plain Markdown, not a specmgr document. `REUSE.toml` covers it
+(`.specmgr/**`). The branch model and the release procedure that these settings protect are in the SOP "Release: Branch
+Model and Release Procedure" (owner decisions of 2026-12-24, Phase 157).
 
 ## Who does what
 
@@ -12,8 +14,8 @@ REQ-012, ACC-006 to ACC-008). It is plain Markdown, not a specmgr document. `REU
 - For each change, the GET output before and after the change goes to the plan's Updates (REQ-012).
 - The agent that wrote this document ran GET calls only.
 
-The tasks: 160.110 (settings and the `dev` ruleset), 160.120 (the throwaway pull request), 160.130 (the `main`
-ruleset).
+The tasks: 160.110 (settings and the `dev`, `release/*` and tag rulesets), 160.120 (the throwaway pull request),
+160.130 (the `main` ruleset, at the first release).
 
 ## The before state (read on 2026-12-23 21:00 +01:00, GET only)
 
@@ -38,26 +40,54 @@ ruleset).
 
 ### Rulesets
 
-Two rulesets with the same rules. Only the name and the condition differ.
+Four rulesets. The three branch rulesets have the same rules; they differ only in the name, the condition, `strict`
+(false on `main`, owner decision 2 of 2026-12-24) and `do_not_enforce_on_create` (true on `release/*`). The tag
+ruleset makes the release tags immutable.
 
-| Field | `dev` | `main` |
-|---|---|---|
-| `target` | `branch` | `branch` |
-| `enforcement` | `active` | `active` |
-| `conditions.ref_name.include` | `["~DEFAULT_BRANCH"]` | `["refs/heads/main"]` |
-| `bypass_actors` | `RepositoryRole` `actor_id` 5 (admin), `bypass_mode` `pull_request` | same |
+| Field | `dev` | `main` | `release` | `release-tags` |
+|---|---|---|---|---|
+| `target` | `branch` | `branch` | `branch` | `tag` |
+| `enforcement` | `active` | `active` | `active` | `active` |
+| `conditions.ref_name.include` | `["~DEFAULT_BRANCH"]` | `["refs/heads/main"]` | `["refs/heads/release/**"]` | `["refs/tags/v*"]` |
+| `bypass_actors` | `RepositoryRole` `actor_id` 5 (admin), `bypass_mode` `pull_request` | same | same | none |
+| `strict_required_status_checks_policy` | true | **false** | true | (no status checks) |
+| `do_not_enforce_on_create` | false | false | **true** | (no status checks) |
 
-The rules (owner decisions Q1, Q5, Q6):
+The rules of the branch rulesets (owner decisions Q1, Q5, Q6; decision 2 of 2026-12-24 for `strict`):
 
 - `deletion` and `non_fast_forward`: a branch cannot be deleted or force-pushed.
 - `pull_request`: `required_approving_review_count` 0, `require_code_owner_review` false,
   `dismiss_stale_reviews_on_push` true, `require_last_push_approval` false, `required_review_thread_resolution` false,
   `allowed_merge_methods` `["merge"]` (Q1).
-- `required_status_checks`: `strict_required_status_checks_policy` true, `do_not_enforce_on_create` false, the 14
-  checks below, each with `integration_id` 15368 (GitHub Actions).
+- `required_status_checks`: the 15 checks below, each with `integration_id` 15368 (GitHub Actions).
+  `strict_required_status_checks_policy` (the branch must be up to date with its base before the merge) is true on
+  `dev` and `release/*` and **false on `main`** (owner decision 2 of 2026-12-24): the head of a release pull request,
+  `release/x.y`, has passed all checks already, and with `strict` on `main` every release after the first would need
+  a pointless merge of `main` into `release/x.y` first, because the release merge commit on `main` is on no release
+  branch. `do_not_enforce_on_create` is false on `dev` and `main`, and true on `release/*`: a release branch is created
+  by a push of the `dev` tip (SOP step 2), whose checks ran on `dev`; the checks must not stop the creation of the
+  branch. Every later change of `release/x.y` comes through a pull request with all checks.
 - `code_scanning`: tool `CodeQL`, `security_alerts_threshold` `high_or_higher`, `alerts_threshold` `none`. A pull
   request is blocked by a new CodeQL alert with security severity High or Critical. It is not a status check; GitHub
   evaluates it in the merge box.
+
+- `release/*` only: `deletion` blocked means a release line is kept after its release (the SOP keeps
+  `release/x.y` for the hotfixes of `x.y`).
+
+The rules of the tag ruleset `release-tags` (`target` `tag`; rule types from the REST reference "Create a repository
+ruleset" and "Available rules for rulesets", read on 2026-12-24):
+
+- `deletion`: a `v*` tag cannot be deleted.
+- `update` with `update_allows_fetch_and_merge` false: a `v*` tag cannot be moved to another commit (a tag push that
+  changes the tag is an update).
+- `non_fast_forward`: a forced update of a `v*` tag is blocked as well.
+- No `creation` rule: creating a new `v*` tag stays allowed for everyone with write access, which is only the admin
+  (`dfch`, the only collaborator; the workflows have `contents: read` and cannot push a tag). A `creation` rule would
+  allow the creation only to the bypass actors, but a bypass actor bypasses every rule of the ruleset, so the admin
+  could then also move or delete a tag. Without bypass actors the tags are immutable for everyone; a tag made by
+  mistake can be removed only after the owner disables the ruleset for that change. If a second person with write
+  access joins, a second tag ruleset with only `creation` and the admin bypass (`always`) restricts the creation
+  without weakening the immutability.
 
 Bypass: `actor_id` 5 of the type `RepositoryRole` is the admin role (2 is maintain, 4 is write). The REST docs do not
 list the ids; the value is confirmed by the ruleset 30049580 of `dfch/biz.dfch.SpecMgr` (GET, `actor_id` 5,
@@ -65,13 +95,17 @@ list the ids; the value is confirmed by the ruleset 30049580 of `dfch/biz.dfch.S
 can merge a pull request with a missing or failed check, but cannot push directly to the branch. With 0 required
 approvals, the bypass is needed only when a check fails or does not run.
 
-### The 14 required checks
+### The 15 required checks
 
 The check name is the job id of `.github/workflows/ci.yml`, because the jobs have no `name:`. Every job is a required
 check except `diagrams`, which stays a report until GitHub issue #22 has rendered `diagrams/uc/*.puml`.
 
-`validate`, `commit-check`, `check-pins`, `check-sudo`, `check-workflows`, `workflow-scan`, `secret-scan`,
-`reuse-lint`, `lint-python`, `format-dotnet`, `build`, `test-unit`, `test-architecture`, `test-gates`.
+`validate`, `commit-check`, `check-branch-flow`, `check-pins`, `check-sudo`, `check-workflows`, `workflow-scan`,
+`secret-scan`, `reuse-lint`, `lint-python`, `format-dotnet`, `build`, `test-unit`, `test-architecture`, `test-gates`.
+
+`check-branch-flow` (Phase 157) enforces the rule that the rulesets cannot express: a pull request into `main` must
+come from a `release/*` branch. On `dev` and `release/*` it always passes for a pull request, so it is required in all
+three branch rulesets (the same list everywhere).
 
 When `diagrams` becomes a gate (after issue #22), add it with the read-modify-PUT pattern below.
 
@@ -112,16 +146,19 @@ Notes:
 ## The order
 
 1. The pull request of this feature is merged into `dev`, with every job green except `diagrams`. Its run creates the
-   14 check names. GitHub lists a check in the ruleset UI only after it ran in the last 7 days; the API accepts the
+   15 check names. GitHub lists a check in the ruleset UI only after it ran in the last 7 days; the API accepts the
    name earlier, but a check that never reports blocks the merge.
 2. Change the repository settings: merge methods, Actions, CodeQL, Dependabot. Turn on CodeQL **before** the
    `code_scanning` rule: the rule needs CodeQL results for the commit and for the branch that the pull request
    updates. Without the default setup there are no results, and every pull request waits for them. Wait until the
    first CodeQL analysis of `dev` is finished (step 2 check).
-3. POST the `dev` ruleset (Task 160.110).
+3. POST the `dev` ruleset, and together with it the `release` ruleset (step 3b) and the tag ruleset `release-tags`
+   (step 3c) (Task 160.110). Neither needs a check run on `main`: `release/*` branches are created from `dev`, so
+   `ci.yml` and its 15 jobs are on them from the start, and the tag ruleset has no status checks.
 4. Open a throwaway pull request whose failing gate must block the merge (Task 160.120, ACC-006), then close it
    without a merge and delete its branch.
-5. Create the `main` ruleset only after the workflow is on `main` (Task 160.130, ACC-007).
+5. Create the `main` ruleset at the first release (Task 160.130, ACC-007): after the release pull request
+   `release/0.1` -> `main` is merged (SOP), `ci.yml` is on `main`. Until then `main` holds only "Initial commit".
 
 **Warning:** a required check whose job does not exist on the target branch never reports, so it blocks every pull
 request to that branch. Therefore the `main` ruleset waits until `ci.yml` is on `main`. The same applies when a job is
@@ -241,6 +278,7 @@ cat > "${D}/ruleset-dev.json" <<'JSON'
         "required_status_checks": [
           { "context": "validate", "integration_id": 15368 },
           { "context": "commit-check", "integration_id": 15368 },
+          { "context": "check-branch-flow", "integration_id": 15368 },
           { "context": "check-pins", "integration_id": 15368 },
           { "context": "check-sudo", "integration_id": 15368 },
           { "context": "check-workflows", "integration_id": 15368 },
@@ -269,21 +307,66 @@ cat > "${D}/ruleset-dev.json" <<'JSON'
 JSON
 
 jq empty "${D}/ruleset-dev.json" && jq '.rules[] | select(.type == "required_status_checks")
-  | .parameters.required_status_checks | length' "${D}/ruleset-dev.json"   # 14
+  | .parameters.required_status_checks | length' "${D}/ruleset-dev.json"   # 15
 gh api --method POST "${REPO}/rulesets" --input "${D}/ruleset-dev.json" --jq '{id, name, enforcement}'
 ```
 
 Write down the `id` of the answer; it goes to the plan's Updates.
 
-### Step 5: the `main` ruleset (POST)
+### Step 3b: the `release` ruleset (POST)
 
-The same body with two changes: `name` `main` and `conditions.ref_name.include` `["refs/heads/main"]`. Make it
-from the `dev` file, so that the rules stay equal:
+The `dev` body with three changes: `name` `release`, `conditions.ref_name.include` `["refs/heads/release/**"]`, and
+`do_not_enforce_on_create` true. Make it from the `dev` file, so that the rules stay equal:
 
 ```bash
-jq '.name = "main" | .conditions.ref_name.include = ["refs/heads/main"]' "${D}/ruleset-dev.json" \
-  > "${D}/ruleset-main.json"
-jq empty "${D}/ruleset-main.json"
+jq '.name = "release" | .conditions.ref_name.include = ["refs/heads/release/**"]
+  | (.rules[] | select(.type == "required_status_checks") | .parameters.do_not_enforce_on_create) = true' \
+  "${D}/ruleset-dev.json" > "${D}/ruleset-release.json"
+jq empty "${D}/ruleset-release.json" && jq '.rules[] | select(.type == "required_status_checks") | .parameters
+  | {strict_required_status_checks_policy, do_not_enforce_on_create, n: (.required_status_checks | length)}' \
+  "${D}/ruleset-release.json"   # true, true, 15
+gh api --method POST "${REPO}/rulesets" --input "${D}/ruleset-release.json" --jq '{id, name, enforcement}'
+```
+
+### Step 3c: the tag ruleset `release-tags` (POST)
+
+```bash
+cat > "${D}/ruleset-release-tags.json" <<'JSON'
+{
+  "name": "release-tags",
+  "target": "tag",
+  "enforcement": "active",
+  "conditions": {
+    "ref_name": { "include": ["refs/tags/v*"], "exclude": [] }
+  },
+  "bypass_actors": [],
+  "rules": [
+    { "type": "deletion" },
+    { "type": "update", "parameters": { "update_allows_fetch_and_merge": false } },
+    { "type": "non_fast_forward" }
+  ]
+}
+JSON
+
+jq empty "${D}/ruleset-release-tags.json"
+gh api --method POST "${REPO}/rulesets" --input "${D}/ruleset-release-tags.json" --jq '{id, name, target, enforcement}'
+```
+
+Check at the first release, after `git tag -a v0.1.0` and `git push origin v0.1.0` (SOP): `git push --force origin
+<other-commit>:refs/tags/v0.1.0` and `git push origin :refs/tags/v0.1.0` must both be rejected.
+
+### Step 5: the `main` ruleset (POST)
+
+The same body with three changes: `name` `main`, `conditions.ref_name.include` `["refs/heads/main"]`, and
+`strict_required_status_checks_policy` false (owner decision 2 of 2026-12-24). Make it from the `dev` file, so that the
+other rules stay equal:
+
+```bash
+jq '.name = "main" | .conditions.ref_name.include = ["refs/heads/main"]
+  | (.rules[] | select(.type == "required_status_checks") | .parameters.strict_required_status_checks_policy) = false' \
+  "${D}/ruleset-dev.json" > "${D}/ruleset-main.json"
+jq empty "${D}/ruleset-main.json" && jq '.rules[] | select(.type == "required_status_checks") | .parameters
+  | {strict_required_status_checks_policy, n: (.required_status_checks | length)}' "${D}/ruleset-main.json"   # false, 15
 gh api --method POST "${REPO}/rulesets" --input "${D}/ruleset-main.json" --jq '{id, name, enforcement}'
 ```
 
@@ -291,11 +374,11 @@ gh api --method POST "${REPO}/rulesets" --input "${D}/ruleset-main.json" --jq '{
 
 PUT replaces the whole ruleset: a field that is not in the body is removed. So read the ruleset, keep the fields that
 PUT accepts, change only what is needed, look at the file, then send it. Example: add `diagrams` as a required check
-(after issue #22) to both rulesets:
+(after issue #22) to the three branch rulesets:
 
 ```bash
 ADD='["diagrams"]'
-for ID in <dev-id> <main-id>; do
+for ID in <dev-id> <main-id> <release-id>; do
   gh api "${REPO}/rulesets/${ID}" \
     | jq --argjson add "${ADD}" '{name, target, enforcement, conditions, bypass_actors,
         rules: (.rules | map(if .type == "required_status_checks"
@@ -313,7 +396,7 @@ To remove a check, use `map(select(.context != "<name>"))` instead of the additi
 
 ## The checks after the rulesets
 
-After step 3 (and the same for `main` after step 5):
+After step 3 (and the same for `release` and `release-tags` after steps 3b and 3c, and for `main` after step 5):
 
 ```bash
 gh api "${REPO}/rulesets" --jq '.[] | {id, name, enforcement}'
@@ -324,10 +407,12 @@ gh api "${REPO}/rules/branches/dev" --jq '[.[].type]'
 
 Expected:
 
-- `enforcement` `active`; `conditions.ref_name.include` `["~DEFAULT_BRANCH"]` (`main`: `["refs/heads/main"]`).
-- `bypass_actors`: one entry, `actor_id` 5, `RepositoryRole`, `pull_request`.
+- `enforcement` `active`; `conditions.ref_name.include` `["~DEFAULT_BRANCH"]` (`main`: `["refs/heads/main"]`;
+  `release`: `["refs/heads/release/**"]`; `release-tags`: `["refs/tags/v*"]`).
+- `bypass_actors`: one entry, `actor_id` 5, `RepositoryRole`, `pull_request` (`release-tags`: none).
 - `rules` types: `deletion`, `non_fast_forward`, `pull_request`, `required_status_checks`, `code_scanning`; the
-  parameters as in the body above, with the 14 contexts.
+  parameters as in the body above, with the 15 contexts; `strict` false only on `main`, `do_not_enforce_on_create`
+  true only on `release`. `release-tags`: `deletion`, `update`, `non_fast_forward`.
 - `rules/branches/dev` lists the same five types.
 
 ACC-006 (Task 160.120): a throwaway branch with a failing gate (for example a file without an SPDX header and not
@@ -343,31 +428,25 @@ merge; only the admin bypass is offered. Close the pull request with `gh pr clos
 
 ## Points for the owner
 
-- **The first release to `main` (open owner decision for Task 160.130).** `main` is only "Initial commit"
+- **The first release to `main` (resolved by owner decision 3 of 2026-12-24).** `main` is only "Initial commit"
   (`2e39694`), an ancestor of `dev`. The old commit "Import GraphMgr design and specs from RelMgr" (`e7c7d12`) is on
-  `dev` and not on `main`, and it does not follow Conventional Commits. Both ways to bring `dev` to `main` leave
-  **one red `commit-check` run on `main`**:
-  - (a) Fast-forward `main` to `dev` before the `main` ruleset exists
-    (`git push origin origin/dev:refs/heads/main`). With the fast-forward, `ci.yml` is on `main`, and
-    `on: push: branches: [dev, main]` starts a push run. `commit_check.py` takes the push range `before..after`
-    from the event, that is `2e39694..<dev tip>`: on 2026-12-23 it held 92 non-merge commits, and the old commit
-    fails (`just commit-check 2e39694..origin/dev`: checked 92, failed 1).
-  - (b) A release pull request `dev` to `main`, merged once with the admin bypass. Its pull request run fails for
-    the same commit, and so does the push run of the merge: `git rev-list --no-merges` skips the merge commit, but
-    still lists the old commit in `before..after`.
-
-  The mitigation options for the owner:
-  1. Accept the one red `commit-check` run on `main` and record it (with its run id) in the plan's Updates. Later
-     push ranges on `main` start at a commit that is already on `main`, so the next runs are green.
-  2. A gate change: `commit-check` skips a push range that starts at a commit outside the protected history, that
-     is, a commit from before the Conventional Commits rule (for example `before` = `2e39694`, the initial commit of
-     `main`). The start of the protected history must then be defined, for example by a fixed commit in the gate.
-  3. `commit-check` checks only the pull request ranges on `main`: for a push to `main` it checks nothing, because
-     every commit came through a pull request that was already checked.
-
-  `commit_check.py` is unchanged until the owner decides; the decision is part of Task 160.130.
-- **`strict` and merge commits.** A release merge commit on `main` is not on `dev`. With `strict` on, the next release
-  pull request is "not up to date" until `main` is merged back into `dev` with a pull request.
+  `dev` and not on `main`, and it does not follow Conventional Commits. Before Phase 157, a release pull request into
+  `main` and the push run of its merge failed `commit-check` on this commit (`commit-check` on
+  `origin/main..origin/dev`: checked 92, failed 1). Since Phase 157, `commit-check` checks only the commits that are
+  not yet on a protected branch (`origin/dev`, `origin/main`, `origin/release/*`): everything on those branches was
+  checked when its pull request was merged. The same range now gives checked 0, failed 0. So the first release is a
+  normal release pull request `release/0.1` -> `main` (SOP) and needs no bypass; push runs on protected branches have
+  nothing new to check. The two commits that predate the rule stay (decision 4: no history rewrite).
+- **`strict` and merge commits.** A release merge commit on `main` is on no release branch and not on `dev`. With
+  `strict` on `main`, the next release pull request would be "not up to date" until `main` is merged into the release
+  branch. Therefore `strict` is false on `main` (decision 2); `dev` and `release/*` keep it. `main` is never merged
+  back into `dev`: its merge commit adds no content that `release/x.y` does not have, and `release/x.y` is merged back
+  into `dev` (SOP).
+- **A pull request whose base is changed to `main`.** `ci.yml` runs on `pull_request` with the default activity types
+  (`opened`, `synchronize`, `reopened`). If the base of an open pull request is changed later (activity type
+  `edited`), no new run starts, and the `check-branch-flow` result of the old base stays on the head commit. To be
+  decided by the owner: add `edited` to the `pull_request` types (it also re-runs all jobs when the title or the body
+  is edited), or accept it, because only the admin can open and retarget pull requests in this repository.
 - **`allow_update_branch`** is false. With `strict` on, the "Update branch" button in a pull request helps; it is not
   part of Q6 and stays unchanged unless the owner decides otherwise.
 - **`delete_branch_on_merge`** is false and stays unchanged (not part of Q6).

@@ -13,6 +13,18 @@ Merge commits are skipped (`git rev-list --no-merges`): GitHub writes their mess
 ("Merge pull request #N ...") and they do not follow Conventional Commits. The range is
 resolved first, so an unknown commit (for example after a force push) fails the gate.
 
+Commits that are already on a protected branch are skipped too (owner decision 3 of
+2026-12-24, Phase 157): every commit on `origin/dev`, `origin/main` or `origin/release/*`
+was checked when its pull request was merged. The commits that are checked are
+`git rev-list --no-merges <range> --not <protected refs>`, for every kind of range. So the
+first release pull request `release/0.1` -> `main` does not check again the two commits
+that predate the rule (`Initial commit`, `Import GraphMgr design and specs from RelMgr`),
+and a push run on a protected branch usually has nothing new to check. A protected ref
+that does not exist (no `release/*` branch yet) or whose commit is not in the clone (a
+shallow clone) is left out; the gate prints the refs it used. In CI the job checks out
+with `fetch-depth: 0`, which fetches all branches (actions/checkout README: "0 indicates
+all history for all branches and tags"), so the refs exist there.
+
 The range:
 
 * the argument, for example `origin/dev..HEAD` or `<base>..<head>`;
@@ -20,8 +32,9 @@ The range:
   `pull_request` -> `<base sha>..<head sha>`; `push` -> `<before>..<after>`, or only the
   pushed commit (`<after>^!`) for a new branch. So the workflow step is only
   `just commit-check`, with no expression and no shell in the workflow;
-* else `origin/dev..HEAD`. The whole history is never checked: its first two commits
-  predate the rule.
+* else `origin/dev..HEAD`.
+
+A range with no commit left to check passes, with a message.
 
 Usage: uv run --frozen python scripts/gates/commit_check.py [range] [--config FILE]
 """
@@ -37,6 +50,9 @@ from _lib import EXIT_ERROR, EXIT_FAIL, EXIT_PASS, REPO_ROOT, GateError, load_ya
 HOOK_ID = "conventional-commit"
 DEFAULT_RANGE = "origin/dev..HEAD"
 NULL_SHA = "0" * 40
+# The protected branches, as remote-tracking refs (git for-each-ref patterns: a pattern
+# matches the ref itself or every ref below it up to a slash).
+PROTECTED_PATTERNS = ["refs/remotes/origin/dev", "refs/remotes/origin/main", "refs/remotes/origin/release/"]
 # The pygrep args that this script implements.
 SUPPORTED_ARGS = {"--multiline", "--negate", "--ignore-case"}
 
@@ -106,19 +122,38 @@ def range_from_event(environ: dict[str, str]) -> str | None:
     raise GateError(f"commit-check has no range for the event {event_name}; give the range as an argument")
 
 
-def commits(revision_range: str, cwd: Path) -> list[str]:
-    """Return the non-merge commits of the range, oldest first."""
-    try:
-        output = subprocess.run(
-            ["git", "rev-list", "--reverse", "--no-merges", revision_range],
-            cwd=cwd,
-            check=True,
-            capture_output=True,
-            text=True,
-        ).stdout
-    except subprocess.CalledProcessError as error:
-        raise GateError(f"git rev-list {revision_range} failed: {error.stderr.strip()}") from error
-    return output.split()
+def git_output(args: list[str], cwd: Path) -> subprocess.CompletedProcess[str]:
+    """Run git without check; return the result with text output."""
+    return subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True)
+
+
+def protected_refs(cwd: Path) -> list[str]:
+    """Return the existing refs of the protected branches whose commit is in the clone, sorted.
+
+    A missing ref is simply not listed; a ref whose commit is missing (a shallow clone) is
+    left out with a note, so that `git rev-list --not` cannot fail on it.
+    """
+    listed = git_output(["for-each-ref", "--format=%(refname)", *PROTECTED_PATTERNS], cwd)
+    if listed.returncode != 0:
+        raise GateError(f"git for-each-ref failed: {listed.stderr.strip()}")
+    result: list[str] = []
+    for ref in sorted(listed.stdout.split()):
+        if git_output(["rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}"], cwd).returncode == 0:
+            result.append(ref)
+        else:
+            print(f"commit-check: protected ref {ref} left out (its commit is not in the clone)")
+    return result
+
+
+def commits(revision_range: str, cwd: Path, exclude: list[str] | None = None) -> list[str]:
+    """Return the non-merge commits of the range that are not reachable from `exclude`, oldest first."""
+    command = ["rev-list", "--reverse", "--no-merges", revision_range]
+    if exclude:
+        command += ["--not", *exclude]
+    result = git_output(command, cwd)
+    if result.returncode != 0:
+        raise GateError(f"git rev-list {revision_range} failed: {result.stderr.strip()}")
+    return result.stdout.split()
 
 
 def message_of(sha: str, cwd: Path) -> str:
@@ -151,8 +186,15 @@ def main(argv: list[str]) -> int:
     rule = read_rule(config)
     revision_range = positional[0] if positional else range_from_event(dict(os.environ)) or DEFAULT_RANGE
     cwd = Path.cwd()
-    shas = commits(revision_range, cwd)
-    print(f"commit-check: range {revision_range}, {len(shas)} non-merge commit(s)")
+    protected = protected_refs(cwd)
+    names = ", ".join(ref.removeprefix("refs/remotes/") for ref in protected) or "none found"
+    print(f"commit-check: protected refs (their commits are skipped): {names}")
+    shas = commits(revision_range, cwd, protected)
+    print(f"commit-check: range {revision_range}, {len(shas)} non-merge commit(s) not on a protected branch")
+    if not shas:
+        print("commit-check: nothing to check; every commit of the range is already on a protected branch")
+        print("checked: 0, failed: 0")
+        return EXIT_PASS
     failed = 0
     for sha in shas:
         message = message_of(sha, cwd)

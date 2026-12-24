@@ -4,7 +4,7 @@ created: '2026-12-23T12:34:50.789+01:00'
 id: feat-25-ci-foundation
 status: review
 type: feat
-updated: '2026-12-23T21:30:11.310+01:00'
+updated: '2026-12-24T19:52:57.233+01:00'
 version: 1.0.0
 ---
 
@@ -19,7 +19,8 @@ DEC 1b5181b9-4156-49a3-9b55-92d25b6348ff (implementation language C# / .NET 10) 
 - **.NET:** a .NET 10 solution scaffold (SDK pinned by `global.json`, central package management, NuGet lock files, analyzers, warnings as errors, a test project, an architecture test project).
 - **Python:** only CI tooling and specmgr remain in Python. The hello-world package `biz_dfch_graphmgr` is removed and Python is pinned to 3.14.
 - **Gates:** each gate is one `just` recipe that runs the same locally and in CI. The design is taken from the sibling repositories (Design Notes, "Reuse").
-- **GitHub:** rulesets for `dev` and `main` with the gates as required checks, plus the security settings of the repository.
+- **GitHub:** rulesets for `dev`, `main` and `release/*` with the gates as required checks, a ruleset that makes the release tags `v*` immutable, plus the security settings of the repository.
+- **Branch and release model (Phase 157):** feature branches into `dev`, `release/x.y` from `dev` into `main` and back into `dev`, the gate `check-branch-flow`, and the release SOP 976e3a47-e729-4f01-9ded-fa5ffa322640.
 
 The GitHub state on 2026-12-23 (read with `gh api`, GET only): `dev` and `main` have no rulesets and no classic branch protection. All three merge methods are allowed, and pull requests have been merged with merge commits so far. Actions allows all actions and does not require SHA pinning. The CodeQL default setup is `not-configured`, the Dependabot alerts are off, and `dfch` is the only collaborator (admin).
 
@@ -32,7 +33,8 @@ The GitHub state on 2026-12-23 (read with `gh api`, GET only): `dev` and `main` 
 - REQ-005: Each gate shall be one recipe of the `justfile`, implemented by a script in `scripts/gates/`. Each CI job shall run exactly one `just <recipe>`, and the job name shall be the gate name.
 - REQ-006: The gates shall be at least:
   - `validate`: specmgr lint of the tracked specmgr documents, without `docs/history/`.
-  - `commit-check`: every commit subject follows Conventional Commits 1.0.0: `type(scope)!: subject` or `type!: subject`, with the type one of `feat`, `fix`, `docs`, `chore`, `ci`, `build`, `refactor`, `test`, `perf`, `style`, `revert`, an optional free-form scope, and an optional `!`. A subject without a scope is permitted, but a scope is preferred (Q2). The gate does not fail on a missing scope; `AGENTS.md` states the preference.
+  - `commit-check`: every commit subject follows Conventional Commits 1.0.0: `type(scope)!: subject` or `type!: subject`, with the type one of `feat`, `fix`, `docs`, `chore`, `ci`, `build`, `refactor`, `test`, `perf`, `style`, `revert`, an optional free-form scope, and an optional `!`. A subject without a scope is permitted, but a scope is preferred (Q2). The gate does not fail on a missing scope; `AGENTS.md` states the preference. Commits already on a protected branch are not checked again (REQ-014).
+  - `check-branch-flow`: a pull request into `main` comes from a `release/*` branch (REQ-014).
   - `check-pins`: every action pinned to a full SHA with a version comment, and the versions equal to `tools/versions.env`.
   - `check-sudo`.
   - `check-workflows`: actionlint with shellcheck.
@@ -49,10 +51,11 @@ The GitHub state on 2026-12-23 (read with `gh api`, GET only): `dev` and `main` 
 - REQ-007: Every `uses:` in `.github/` shall be pinned to a full commit SHA with the action name and release tag in a comment. Workflows shall set `permissions: contents: read` at the top level, and checkout shall use `persist-credentials: false` where no push is needed.
 - REQ-008: `.github/CODEOWNERS` shall cover `.github/`, the `justfile`, `scripts/`, `tools/`, `.pre-commit-config.yaml`, `global.json`, the `Directory.*.props` files, `docs/dec/` and `AGENTS.md`.
 - REQ-009: The commit-msg hooks in `.pre-commit-config.yaml` shall enforce the same rules as the `commit-check` gate.
-- REQ-010: `dev` and `main` shall be protected by rulesets: pull request required with 0 approvals (Q5), the blocking gates as required status checks with `strict` on, deletion and non-fast-forward blocked, merge commit as the only allowed merge method (no squash, no rebase; Q1), and the admin role as the only bypass actor, in mode `pull_request`. A required check shall be added to a ruleset only after the workflow job exists on the branch the ruleset protects.
+- REQ-010: `dev`, `main` and `release/*` shall be protected by rulesets: pull request required with 0 approvals (Q5), the blocking gates as required status checks with `strict` on (off on `main`; owner decision 2 of 2026-12-24), deletion and non-fast-forward blocked, merge commit as the only allowed merge method (no squash, no rebase; Q1), and the admin role as the only bypass actor, in mode `pull_request`. A required check shall be added to a ruleset only after the workflow job exists on the branch the ruleset protects.
 - REQ-011: The repository settings shall be (Q6): allowed actions "selected" (GitHub-owned actions plus the actions in the workflows) with SHA pinning required; CodeQL default setup for C#, actions and Python, with a `code_scanning` rule in both rulesets (`security_alerts_threshold` `high_or_higher`, `alerts_threshold` `none`); Dependabot alerts on; and `.github/dependabot.yml` for `github-actions`, `nuget` and `uv`. The repository merge settings shall allow merge commits only.
 - REQ-012: Every change to a GitHub setting shall be made only after the owner approves it. The command and the state before and after (read with `gh api` GET) shall be recorded in Updates. `branch-protection.md` in this feature folder shall hold the procedure and the target state.
 - REQ-013: `AGENTS.md` and `README.md` shall describe the new toolchain: the .NET SDK, uv, just and pre-commit, the gate recipes, and that Python is used only for CI tooling. The bullet in `AGENTS.md` "Project state" that says there are no tests, no lint and no CI shall be replaced.
+- REQ-014: The repository shall follow the branch and release model of the owner decisions of 2026-12-24: feature branches are created from `dev` and merged into `dev`; a release branch `release/x.y` is created from `dev`, takes only stabilization fixes and the version bump, is merged into `main` (tag `vX.Y.Z` on the merge commit) and back into `dev`; a hotfix is made on the existing `release/x.y`; `main` only receives merges from `release/*`; every merge is a merge commit by pull request. The gate `check-branch-flow` shall fail a pull request into `main` whose head is not a `release/*` branch and pass every other pull request and every other event. `commit-check` shall check only the commits that are not on a protected branch (`origin/dev`, `origin/main`, `origin/release/*`), for pull request, push and explicit ranges, and shall handle missing protected refs. The SOP 976e3a47-e729-4f01-9ded-fa5ffa322640 ("Release: Branch Model and Release Procedure") shall describe the model and the release and hotfix procedure. `branch-protection.md` shall hold the `release/*` ruleset and a tag ruleset that makes the `v*` tags immutable.
 
 ### Acceptance Criteria
 
@@ -65,6 +68,7 @@ The GitHub state on 2026-12-23 (read with `gh api`, GET only): `dev` and `main` 
 - [ ] ACC-007: The `main` ruleset is applied after the first merge of the workflow into `main`, with the same check (REQ-010).
 - [ ] ACC-008: The repository settings of REQ-011 match the owner decisions and are recorded in Updates as before/after GET output.
 - [x] ACC-009: `AGENTS.md` and `README.md` describe the toolchain and the gates (REQ-013), and specmgr lint passes on every changed specmgr document. Met: `AGENTS.md` ("Project state", "Commands", and since Phase 155 the specmgr lint command and the wrapper prefixes) and `README.md` ("Development") describe the toolchain and the gates; `just validate` (linted=110, failed=0) and job `validate` of CI run 51426550108 pass, and specmgr 0.40.0 lint of this README passes.
+- [x] ACC-010: The branch and release model of REQ-014 is in place: `just test-gates` shows that `check-branch-flow` passes `release/0.1` -> `main`, `feat-x` -> `dev`, `hotfix-x` -> `release/0.1` and a push event, and fails `feat-x` -> `main` and `dev` -> `main`; that `commit-check` skips a bad commit already on `origin/dev`, fails a bad new commit of a pull request branch, passes the first release pull request `release/0.1` -> `main` and a push range already on `origin/dev`; `ci.yml` has the job `check-branch-flow` and `check-workflows` passes; the SOP passes specmgr lint; `branch-protection.md` has the `release/*` and the tag ruleset targets, with every body valid for `jq empty`. Met: `just test-gates` 156 passed (`test_check_branch_flow.py`, the protected-ref tests of `test_commit_check.py`); `just check-workflows`: 16 jobs, 0 problems, actionlint exit 0; specmgr 0.40.0 lint of the SOP: linted=1 failed=0; `jq empty` passes on the bodies of `dev`, `main`, `release` and `release-tags`; `commit_check.py origin/main..origin/dev`: checked 0, failed 0 (before Phase 157: checked 92, failed 1).
 
 ### Scope
 
@@ -74,7 +78,8 @@ The GitHub state on 2026-12-23 (read with `gh api`, GET only): `dev` and `main` 
 - Conversion of the Python scaffold into a CI-tools project, pinned to Python 3.14.
 - `tools/versions.env`, the `justfile`, `scripts/gates/` with fixtures, `.github/actions/setup`, `.github/workflows/ci.yml`, `.github/zizmor.yml`, CODEOWNERS, `.gitattributes`, `.editorconfig`, the commit-msg hooks in `.pre-commit-config.yaml`, and `.github/dependabot.yml`.
 - `REUSE.toml`, `LICENSES/AGPL-3.0-only.txt` and SPDX headers (`AGPL-3.0-only`; Q3).
-- Branch protection rulesets for `dev` and `main`, and the security settings of the repository (owner-applied or owner-approved).
+- Branch protection rulesets for `dev`, `main` and `release/*`, a tag ruleset for the release tags `v*`, and the security settings of the repository (owner-applied or owner-approved).
+- The branch and release model (Phase 157, REQ-014): the gate `check-branch-flow`, the exclusion of protected commits in `commit-check`, `VersionPrefix` in `Directory.Build.props`, and the release SOP 976e3a47-e729-4f01-9ded-fa5ffa322640.
 - Updates to `AGENTS.md` and `README.md` for the toolchain.
 
 #### Explicitly Out Of Scope
@@ -83,7 +88,7 @@ The GitHub state on 2026-12-23 (read with `gh api`, GET only): `dev` and `main` 
 - The specification follow-up of GitHub issue #22 (TSK 066a53fa-5f53-4b60-9476-a990cf646b0d). This includes the missing renders of `diagrams/uc/*.puml`; if the `diagrams` gate is chosen, it stays a report until #22 is merged.
 - SBOM, license, vulnerability and mutation gates (SpecMgrDemo feat-8 style). They are a follow-up once there are dependencies to scan.
 - Coverage and mutation thresholds. With no product code there is no baseline.
-- Release and publish workflows.
+- Release and publish workflows. A release is made by hand, as the release SOP describes.
 
 ### Dependencies
 
@@ -126,26 +131,29 @@ From devguide.python.org/versions, read on 2026-12-23:
 
 The recommendation is 3.14. A new project should not start on a version that receives only security fixes. 3.14 is the system Python of the workstation (3.14.4), and the spike already pinned CPython 3.14.11 with uv 0.13.15. specmgr's own CI tests only 3.11 to 3.13, so 3.15 is a risk until specmgr covers it, and the local uv 0.12.1 knows only `3.15.0b4`. Python here runs only CI scripts, so a later move to 3.15 means changing `tools/versions.env`, `.python-version` and the `requires-python` specifier of `pyproject.toml` (`>=3.14,<3.15` since Phase 155), then `uv lock`. An optional, non-required `lint-python` job on 3.15 can show early when that move is safe (it needs the specifier widened first).
 
-#### Branch protection target (owner decisions Q1, Q5 and Q6 of 2026-12-23; `branch-protection.md` holds the commands)
+#### Branch protection target (owner decisions Q1, Q5 and Q6 of 2026-12-23, decisions 2 and 3 of 2026-12-24; `branch-protection.md` holds the commands)
 
-| Setting | `dev` (default branch) | `main` |
-|---|---|---|
-| Pull request required | yes | yes |
-| Required approvals / code owner review | 0 / off (Q5) | 0 / off (Q5) |
-| Required status checks | the gates of REQ-006 that are blocking (integration id 15368, GitHub Actions) | same |
-| Require branch up to date (`strict`) | yes | yes (SpecMgrDemo has `false` on `main`; this repository makes them equal) |
-| Allowed merge methods | merge (Q1) | merge |
-| Deletion, non-fast-forward | blocked | blocked |
-| Bypass | admin role in mode `pull_request` (not `always`) | same |
-| `code_scanning` (CodeQL) | `high_or_higher` / `none` (Q6) | same |
+| Setting | `dev` (default branch) | `main` | `release/*` (`refs/heads/release/**`) |
+|---|---|---|---|
+| Pull request required | yes | yes | yes |
+| Required approvals / code owner review | 0 / off (Q5) | 0 / off (Q5) | 0 / off (Q5) |
+| Required status checks | the 15 blocking gates of REQ-006 (every `ci.yml` job except `diagrams`; integration id 15368, GitHub Actions) | same | same |
+| Require branch up to date (`strict`) | yes | **no** (decision 2 of 2026-12-24: a release head has passed all checks already; `strict` would force a pointless merge of `main` into the release branch after each release) | yes |
+| `do_not_enforce_on_create` | no | no | yes (a release branch is created by a push of the `dev` tip) |
+| Allowed merge methods | merge (Q1) | merge | merge |
+| Deletion, non-fast-forward | blocked | blocked | blocked (a release line is kept for its hotfixes) |
+| Bypass | admin role in mode `pull_request` (not `always`) | same | same |
+| `code_scanning` (CodeQL) | `high_or_higher` / `none` (Q6) | same | same |
+
+Tag ruleset `release-tags` (`target` `tag`, `refs/tags/v*`): `deletion`, `update` (`update_allows_fetch_and_merge` false) and `non_fast_forward`, no bypass actors, so the release tags are immutable; no `creation` rule, so the admin (the only person with write access) creates the tags.
 
 Order:
 
 1. Merge the PR of this feature into `dev`. Its run creates the check names.
 2. Change the repository settings of Q6 first: merge methods, Actions, Dependabot, and the CodeQL default setup. Wait until the first CodeQL analysis of `dev` is finished before the `code_scanning` rule exists.
-3. Create the `dev` ruleset.
+3. Create the `dev` ruleset, and together with it the `release/*` ruleset and the tag ruleset.
 4. Open a throwaway PR to verify ACC-006.
-5. At the first release to `main`, create the `main` ruleset. The first release leaves one red `commit-check` push run on `main`; the mitigation is an open owner decision (`branch-protection.md`, "Points for the owner").
+5. At the first release (`release/0.1` into `main`, SOP), create the `main` ruleset. Since Phase 157 the first release needs no bypass and leaves no red `commit-check` run: `commit-check` skips the commits already on a protected branch (decision 3 of 2026-12-24).
 
 Adding a required check before its job exists on the branch blocks every pull request.
 
@@ -167,6 +175,7 @@ Adding a required check before its job exists on the branch blocks every pull re
 - DEC 1b5181b9-4156-49a3-9b55-92d25b6348ff: Implementation Language: C# / .NET 10 (the open question "second toolchain" is answered here).
 - DEC 2c4a32c5-c9a7-4ad7-8740-53288b3ff15b: bespoke system following the specmgr pattern.
 - DEC ad34e8d1-ba76-4176-affc-31f843d94961: write concurrency (single writer); the architecture test seam of REQ-002 protects the single write path.
+- SOP 976e3a47-e729-4f01-9ded-fa5ffa322640: Release: Branch Model and Release Procedure (Phase 157, REQ-014; `docs/sop/en/97/976e3a47-e729-4f01-9ded-fa5ffa322640-release-branch-model-and-release-procedure.md`).
 
 ### Task List
 
@@ -207,12 +216,20 @@ Adding a required check before its job exists on the branch blocks every pull re
 - [x] Task 155.110: Fix the review findings S1–S5 (code smells).
 - [x] Task 155.120: Implement the review findings G1 and I1–I4.
 
+#### Phase 157: Branch and Release Model
+
+- [x] Task 157.100: `commit-check` excludes the commits already on a protected branch (`git rev-list --no-merges <range> --not <existing refs of origin/dev, origin/main, origin/release/*>`) for pull request, push and explicit ranges; missing refs and refs without their commit are left out, the refs used are printed, and a range with 0 commits passes; tests with fake `origin/...` refs (decision 3 of 2026-12-24).
+- [x] Task 157.110: New gate `check-branch-flow` (`scripts/gates/check_branch_flow.py`, `justfile` recipe, CI job): a pull request into `main` must come from `release/*`; other pull requests, other events and a local run without an event pass; `release/**` in the `push` trigger of `ci.yml`; tests.
+- [x] Task 157.120: `branch-protection.md`: `main` with `strict` false (decision 2), 15 required checks with `check-branch-flow`, the `release/*` ruleset and the tag ruleset `release-tags`, E1 resolved by decision 3, the new order; the JSON bodies pass `jq empty`.
+- [x] Task 157.130: The release SOP 976e3a47-e729-4f01-9ded-fa5ffa322640 (`mcp__specmgr__create_sop`), and `<VersionPrefix>0.1.0</VersionPrefix>` in `Directory.Build.props`.
+- [x] Task 157.140: Documentation: `AGENTS.md` (branch model, `sop` in the type list, `check-branch-flow`), `README.md` (the gate and the branch model with a link to the SOP), and this plan (REQ-014, ACC-010, scope, decisions, Updates).
+
 #### Phase 160: GitHub Settings
 
 - [x] Task 160.100: Write `branch-protection.md` in this feature folder: the target state, the `gh api` commands (POST for a new ruleset, PUT replaces a whole ruleset), and the before state.
-- [ ] Task 160.110: After the merge into `dev` and with owner approval, in this order (`branch-protection.md`, "The order"): apply the repository settings of Q6 first; turn on the CodeQL default setup and wait until its first analysis is finished, before the `code_scanning` rule exists; then create the `dev` ruleset. Record the before/after GET output (REQ-010 to REQ-012, ACC-006, ACC-008).
+- [ ] Task 160.110: After the merge into `dev` and with owner approval, in this order (`branch-protection.md`, "The order"): apply the repository settings of Q6 first; turn on the CodeQL default setup and wait until its first analysis is finished, before the `code_scanning` rule exists; then create the `dev` ruleset, together with the `release/*` ruleset and the tag ruleset `release-tags` (Phase 157). Record the before/after GET output (REQ-010 to REQ-012, ACC-006, ACC-008).
 - [ ] Task 160.120: Throwaway pull request with a failing gate; confirm that it is blocked; close it.
-- [ ] Task 160.130: At the first merge of the workflow into `main`: create the `main` ruleset (ACC-007). Before that, the owner decides how to handle the one red `commit-check` push run on `main` that the first release causes (`branch-protection.md`, "Points for the owner").
+- [ ] Task 160.130: At the first release (`release/0.1` into `main`, SOP 976e3a47-e729-4f01-9ded-fa5ffa322640): create the `main` ruleset with `strict` false (ACC-007). The red `commit-check` run of the first release is resolved by owner decision 3 of 2026-12-24 (Task 157.100); no bypass is needed.
 
 #### Phase 170: Close-Out
 
@@ -222,7 +239,7 @@ Adding a required check before its job exists on the branch blocks every pull re
 
 ### Current Status
 
-**As of 2026-12-23**: Phases 100 to 155 and Task 160.100 are done. PR #32 (`feat-25-ci-foundation` into `dev`) is open. CI run 51426550108 on PR #32 (head `fdb51cda`) is green in every job except `diagrams`, which stays red as a report until issue #22 (ACC-005). Phase 155 fixed the findings of the post-implementation review (not yet pushed; the orchestrator commits and pushes it): every gate passes locally except `diagrams` (unchanged 7 findings), and `just test-gates` passes 131 tests. ACC-001 to ACC-005 and ACC-009 are met. Waiting for the merge of PR #32. Open: Tasks 160.110 to 160.130 (owner-approved, after the merge into `dev`; the `main` ruleset only after the workflow is on `main`, and the owner decides first how to handle the one red `commit-check` push run of the first release to `main`) and Task 170.100 (close-out after the merge); ACC-006 to ACC-008 depend on them.
+**As of 2026-12-24**: Phases 100 to 157 and Task 160.100 are done. PR #32 (`feat-25-ci-foundation` into `dev`) is open. CI run 51426550108 on PR #32 (head `fdb51cda`) is green in every job except `diagrams`, which stays red as a report until issue #22 (ACC-005). Phase 157 added the branch and release model of the owner decisions of 2026-12-24 (not yet pushed; the orchestrator commits and pushes Phases 155 and 157): the gate `check-branch-flow` (16 CI jobs, 15 required checks), the exclusion of protected commits in `commit-check`, the `release/*` and tag rulesets in `branch-protection.md`, `VersionPrefix` 0.1.0, and the release SOP 976e3a47-e729-4f01-9ded-fa5ffa322640. Every gate passes locally except `diagrams` (unchanged 7 findings), and `just test-gates` passes 156 tests. ACC-001 to ACC-005, ACC-009 and ACC-010 are met. Waiting for the merge of PR #32. Open: Tasks 160.110 to 160.130 (owner-approved, after the merge into `dev`: the settings and the `dev`, `release/*` and tag rulesets; the `main` ruleset at the first release `release/0.1`, which needs no bypass) and Task 170.100 (close-out after the merge); ACC-006 to ACC-008 depend on them.
 
 ### Blockers
 
@@ -231,6 +248,16 @@ Adding a required check before its job exists on the branch blocks every pull re
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-24 19:52:15.357+01:00 - Branch and release model (Phase 157 done)
+
+- Task 157.100: `scripts/gates/commit_check.py` lists the protected refs with `git for-each-ref refs/remotes/origin/dev refs/remotes/origin/main refs/remotes/origin/release/`, keeps a ref only if `git rev-parse --verify --quiet <ref>^{commit}` succeeds (a ref whose commit is not in the clone is printed as "left out"), and checks `git rev-list --reverse --no-merges <range> --not <refs>` for every kind of range (argument, pull request, push, new branch). It prints the refs it used ("none found" without any), and a range with no commit left passes with "nothing to check" and "checked: 0, failed: 0". Six new tests in `test_commit_check.py` with fake `refs/remotes/origin/...` refs in a temporary repository: a bad commit already on `origin/dev` is skipped; a bad new commit of a pull request branch fails; the first release pull request `release/0.1` -> `main` (a pull_request event, `main` far behind, the old bad commit on `origin/dev`) passes with 0 commits; a push range that is all on `origin/dev` passes; without protected refs every commit is checked; a ref without its commit is left out. The hook-equivalence test `test_rule_equals_the_hook` is unchanged and passes. The CI assumption is checked: the actions/checkout README of v7.0.1 says "Set `fetch-depth: 0` to fetch all history for all branches and tags" (input doc: "0 indicates all history for all branches and tags"); the `commit-check` job has `fetch-depth: 0`.
+- First-release demonstration: `commit_check.py origin/main..origin/dev` gave "checked: 92, failed: 1" before the change (`Import GraphMgr design and specs from RelMgr`) and gives "protected refs: origin/dev, origin/main", "checked: 0, failed: 0" after it.
+- Task 157.110: new `scripts/gates/check_branch_flow.py` and recipe `check-branch-flow *args` (positional arguments, as `commit-check`). For a `pull_request` event it reads `pull_request.base.ref` and `head.ref` from `GITHUB_EVENT_PATH`; base `main` requires a head `release/<name>`; other bases are not restricted; another event or no event passes with a message; `--base REF --head REF` simulates a pull request. New `scripts/gates/tests/test_check_branch_flow.py` (19 tests): the six cases of the task (and `release/` without a name -> `main` fails) through an event payload and through the arguments, a push event, a local run, wrong arguments (exit 2), an event without refs. `ci.yml`: new job `check-branch-flow` (checkout with `persist-credentials: false`, the setup action, `run: just check-branch-flow`, 15 minutes), and `push` `branches: [dev, main, "release/**"]`; the concurrency expression is unchanged, so push runs on `release/**` get their SHA group and are never cancelled (the comment says so). No test compares the gates with the CI jobs; `check-workflows` (each job runs `just <job id>`, an existing recipe) covers the new job.
+- Task 157.120: `branch-protection.md`: four rulesets (`dev`, `main`, `release`, `release-tags`); `main` with `strict_required_status_checks_policy` false, made from the `dev` body with `jq`; `release` from the `dev` body with `refs/heads/release/**` and `do_not_enforce_on_create` true; the tag ruleset `release-tags` (`target` `tag`, `refs/tags/v*`, rules `deletion`, `update` with `update_allows_fetch_and_merge` false, `non_fast_forward`, no bypass, no `creation` rule; rule types from the REST reference "Create a repository ruleset" and "Available rules for rulesets", read on 2026-12-24); 15 required checks with `check-branch-flow`; the order (the `release` and tag rulesets with `dev`, `main` at the first release); E1 rewritten as resolved by decision 3; a new owner point on a pull request whose base is changed to `main` afterwards. `jq empty` passes on all four bodies (the `main` and `release` bodies built with the documented `jq` commands); the 15 contexts equal the job ids of `ci.yml` without `diagrams`.
+- Task 157.130: SOP 976e3a47-e729-4f01-9ded-fa5ffa322640 "Release: Branch Model and Release Procedure" (status draft) at `docs/sop/en/97/976e3a47-e729-4f01-9ded-fa5ffa322640-release-branch-model-and-release-procedure.md`, created with `create_sop` after `get_sop_template` and `get_sop_example`; specmgr 0.40.0 lint: linted=1 failed=0; `reuse spdx` shows `AGPL-3.0-only` from the `docs/**` annotation. `Directory.Build.props` has `<VersionPrefix>0.1.0</VersionPrefix>` with a comment that it is set on the release branch per the SOP; `just build` 0 warnings, and the core assembly has FileVersion 0.1.0.0.
+- Task 157.140: `AGENTS.md` ("Project state": the branch model with the SOP id; "docs/": `sop` added to the type list, nothing else; "Commands": `check-branch-flow` and the `commit-check` exclusion), `README.md` ("Development": the branch model with a link to the SOP, `check-branch-flow` in the gate table), and this plan (Overview, REQ-006, REQ-010, REQ-014, ACC-010, Scope, Design Notes, Related Decisions, Tasks 157.100 to 157.140, 160.110, 160.130, Decisions Made).
+- Gate evidence (local): `just validate`: linted=111 failed=0 skipped=4 (110 plus the SOP); `just commit-check origin/dev..HEAD`: protected refs origin/dev, origin/main; checked 11, failed 0; `just check-branch-flow`: no GitHub Actions event, passes; `just check-pins`: 2 files, 34 `uses:`, failed 0; `just check-sudo`: 32 files, failed 0; `just check-workflows`: 1 workflow, 16 jobs, 0 problems, actionlint exit 0; `just workflow-scan`: no findings (16 suppressed); `just secret-scan`: 126 commits, no leaks; `just reuse-lint`: 528 / 528, compliant; `just diagrams`: exit 1, 7 findings (unchanged); `just lint-python`, `just format-dotnet` pass; `just build`: 0 warnings, 0 errors; `just test-unit`: 2/2; `just test-architecture`: 3/3; `just test-gates`: 156 passed; `uv lock --check` passes.
 
 #### 2026-12-23 21:29:36.914+01:00 - Review follow-up (Phase 155 done; Task 150.110 done)
 
@@ -348,6 +375,20 @@ Baseline: specmgr 0.40.0 lints the 109 tracked specmgr documents of `dev`, exclu
 ### Decisions Made
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-24 19:52:15.357+01:00 - Branch and release model (owner decisions of 2026-12-24; Phase 157)
+
+1. Branch model: feature branches are created from `dev` and merged into `dev` by pull request with a merge commit. For a release, `release/x.y` is created from `dev`; it takes only stabilization fixes and the version bump, is merged by pull request into `main` (merge commit; tag `vX.Y.Z` on that merge commit), then merged back by pull request into `dev`. A hotfix is made on the existing `release/x.y`, then goes to `main` (tag `vX.Y.Z+1`) and back to `dev`. `main` only ever receives merges from `release/*`. The prefix is `release/`. The back-merge is required, because the release branch carries commits that `dev` does not have; `main` is never merged into `dev`, because its merge commit adds no content that `release/x.y` does not have.
+2. `main` ruleset: `strict_required_status_checks_policy` false; `dev` (and `release/*`) stay true. A release pull request's head has passed all checks already, and `strict` on `main` would force a pointless back-merge after each release.
+3. E1 (commit-check): `commit-check` checks only the commits that are not yet on a protected branch (`origin/dev`, `origin/main`, `origin/release/*`); everything on those branches was checked when its pull request was merged. So the first release pull request `release/0.1` -> `main` does not check again the two pre-rule commits (`Initial commit`, `Import GraphMgr design and specs from RelMgr`), push runs have nothing new to check, and no admin bypass is needed. This replaces the E1 decision of 2026-12-23 ("`commit_check.py` is not changed"; the three mitigation options).
+4. No history rewrite: the two pre-rule commits stay. A rewrite would change all 109 SHAs on `dev`, while the plans and TXTs cite 114 commit SHAs, including the spike `bench_commit`s that feat-5 REQ-020 requires to stay reachable, plus tags and open branches. The first two commits predate the rule.
+5. One SOP for a release, which also describes how `main`, `dev` and `release/*` are used: SOP 976e3a47-e729-4f01-9ded-fa5ffa322640.
+
+Implementation choices (phase implementer, within these decisions):
+
+- The tag ruleset `release-tags` has `deletion`, `update` and `non_fast_forward`, no bypass actors and no `creation` rule. A bypass actor bypasses every rule of a ruleset, so a `creation` rule with an admin bypass would also let the admin move or delete a tag. Creation stays open to everyone with write access, which is only the admin; a second ruleset with only `creation` and the admin bypass can restrict it later without weakening the immutability.
+- The `release/*` ruleset has `do_not_enforce_on_create` true: a release branch is created by pushing the `dev` tip (SOP step 2), whose checks ran on `dev`; later changes come through pull requests with all checks.
+- `check-branch-flow` accepts `release/<name>` with any non-empty name (also with further slashes, as the ruleset pattern `release/**`); it does not check that the head repository is the base repository (a fork). See the open owner point in `branch-protection.md` on a base that is changed to `main` after the pull request was opened.
 
 #### 2026-12-23 21:29:36.914+01:00 - Review follow-up (orchestrator decisions; Phase 155)
 

@@ -38,6 +38,15 @@ validate:
 commit-check *range:
     uv run --frozen python scripts/gates/commit_check.py "$@"
 
+# The branch model of the release SOP: a pull request into main must come from
+# release/*. Reads the pull_request event of GitHub Actions; other events and a
+# local run without an event pass. Simulate: --base REF --head REF.
+
+# Gate: a pull request into main comes from a release/* branch.
+[positional-arguments]
+check-branch-flow *args:
+    uv run --frozen python scripts/gates/check_branch_flow.py "$@"
+
 # Pinned SHAs with a version comment in .github/, and global.json,
 # .python-version, the setup action inputs and the text pins equal to
 # tools/versions.env.

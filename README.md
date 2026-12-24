@@ -20,12 +20,15 @@ Prerequisites, with the versions of `tools/versions.env`:
 - pre-commit: `uv tool install pre-commit==<PRE_COMMIT_VERSION>`, then `pre-commit install` (commit-msg hook: Conventional Commits);
 - Docker (for `check-workflows`, `secret-scan`, `diagrams` and `test-gates`).
 
+Branch model: feature branches go into `dev`; a release goes `dev` -> `release/x.y` -> `main` (tagged `vX.Y.Z`) and back into `dev` ([SOP: Release: Branch Model and Release Procedure](docs/sop/en/97/976e3a47-e729-4f01-9ded-fa5ffa322640-release-branch-model-and-release-procedure.md)).
+
 `just --list` shows the recipes. Each gate is one recipe, and CI (`.github/workflows/ci.yml`) runs each gate as its own job with the same `just <gate>`:
 
 | Gate | Checks |
 |---|---|
 | `validate` | specmgr lint of the specification documents |
-| `commit-check` | the commit messages follow Conventional Commits |
+| `commit-check` | the commit messages follow Conventional Commits (commits already on a protected branch are skipped) |
+| `check-branch-flow` | a pull request into `main` comes from a `release/*` branch |
 | `check-pins` | actions pinned to a commit SHA; versions equal to `tools/versions.env` |
 | `check-sudo` | no script uses sudo |
 | `check-workflows` | the workflow shape and actionlint |
