@@ -1,0 +1,46 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# SPDX-FileCopyrightText: 2026 Ronald Rink, d-fens GmbH, https://d-fens.ch
+
+# The gate check-branch-flow of GraphMgr (feat-25-ci-foundation, REQ-014,
+# Phase 158): a pull request into main comes from a release/* branch of this
+# repository, not from another branch and not from a fork. The rules of ci.yml
+# apply here too, and `just check-workflows` and `just check-pins` enforce them:
+# one `just <recipe>` per job with the job id as the gate name, every `uses:`
+# pinned to a full commit SHA, read-only permissions, no kept credentials.
+#
+# The job is in its own workflow because of the activity type `edited`: GitHub
+# sends it when the title or the body of a pull request changes, or when its
+# base branch changes. A pull request whose base is changed to main later must
+# be checked again against the new base; ci.yml does not run on `edited`, so
+# that an edit of the title does not start all its jobs again. Only this cheap
+# job runs again, and its check name stays `check-branch-flow`.
+#
+# There is no push trigger: the gate passes every event that is not a pull
+# request, so a push run has nothing to check.
+name: Branch flow
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, edited]
+
+permissions:
+  contents: read
+
+# A newer event of the same pull request (a push, an edit) cancels the older
+# run; the newest run checks the current base and head.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  check-branch-flow:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # The gate reads only the event payload; the checkout and the setup action
+      # provide the justfile, just and the gate script.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # actions/checkout v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: just check-branch-flow

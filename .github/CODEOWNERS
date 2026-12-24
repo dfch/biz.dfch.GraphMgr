@@ -4,10 +4,11 @@
 # A change to the CI configuration, the justfile, the gate scripts, the
 # pinned tool versions, the .NET build settings, the decisions or the rules
 # for agents needs the review of the code owner (feat-25-ci-foundation,
-# REQ-008). GitHub asks for this review automatically; it is required only
-# when branch protection requires the review of a code owner (owner
-# decision Q5: not yet). Some paths do not exist yet; they are listed so
-# that they are covered when they are added.
+# REQ-008). GitHub asks for this review automatically; the review rulesets
+# `<branch>-review` require it for every pull request into dev, main and
+# release/* (owner decision 4 of Phase 158; the admin can bypass only these
+# review rulesets). Some paths do not exist yet; they are listed so that
+# they are covered when they are added.
 /.github/                 @dfch
 /justfile                 @dfch
 /scripts/                 @dfch

@@ -2,9 +2,9 @@
 classification: null
 created: '2026-12-24T19:47:53.422+01:00'
 id: 976e3a47-e729-4f01-9ded-fa5ffa322640
-status: draft
+status: active
 type: sop
-updated: '2026-12-24T19:47:53.422+01:00'
+updated: '2026-12-24T21:30:17.299+01:00'
 version: 1.0.0
 ---
 
@@ -26,7 +26,7 @@ This procedure applies to every change of the repository `dfch/biz.dfch.GraphMgr
 - `main` holds released states only. It receives merges from `release/*` only, and every merge into `main` is tagged.
 - A version is a SemVer version `X.Y.Z`; the tag is `vX.Y.Z`. While GraphMgr is before 1.0, the versions are `0.x.z`.
 - A back-merge is the pull request `release/x.y` into `dev` after a release. It is required, because the release branch carries commits (the version bump, the stabilization fixes) that `dev` does not have.
-- A protected branch is `dev`, `main` or a `release/*` branch. Each has a ruleset: no direct push, no force push, no deletion, a pull request with the required checks, merge commits only.
+- A protected branch is `dev`, `main` or a `release/*` branch. Each has two rulesets. The checks ruleset has no bypass for anybody, the admin included: no direct push, no force push, no deletion, a pull request with the required checks and the CodeQL rule, merge commits only. The review ruleset requires 1 approving review, by a code owner for the files that `.github/CODEOWNERS` lists; only the admin role can bypass it, and only in a pull request.
 
 ## Roles and Responsibilities
 
@@ -36,12 +36,14 @@ The repository owner (`dfch`) is accountable for each release and for the decisi
 
 ### Responsible
 
-- The release manager (the owner, or an agent that the owner instructs) creates the release branch, opens and merges the pull requests, creates the tag and the GitHub release, and opens the back-merge.
-- The author of a change opens the pull request of the change into `dev` or, for a stabilization fix or a hotfix, into `release/x.y`.
+- The release manager (the owner, or an agent that the owner instructs) creates the release branch, opens and merges the pull requests, and opens the back-merge. Only an account with the admin role can create a release tag (tag ruleset `release-tags-create`), so the admin creates the tag and the GitHub release.
+- The author of a change opens the pull request of the change into `dev` or, for a stabilization fix or a hotfix, into `release/x.y`. Anybody can open a pull request, also from a fork; every control holds regardless of the author.
+- A code owner reviews the pull requests of other contributors: every pull request needs 1 approving review, by a code owner for the files that `.github/CODEOWNERS` lists. The admin can merge their own pull request without a second person, by the bypass of the review ruleset; the required checks apply to the admin too.
 
 ### Support
 
-- GitHub Actions (`.github/workflows/ci.yml`) runs the gates as required checks on every pull request and on every push to `dev`, `main` and `release/**`.
+- GitHub Actions runs the gates as required checks: `.github/workflows/ci.yml` on every pull request and on every push to `dev`, `main` and `release/**`, and `.github/workflows/branch-flow.yml` (the gate `check-branch-flow`) on every pull request, also when its base branch is changed.
+- For a pull request from a fork, the workflows run only after a maintainer approves them (Actions setting "Require approval for all external contributors").
 
 ### Consulted
 
@@ -53,7 +55,7 @@ The repository owner (`dfch`) is accountable for each release and for the decisi
 
 ## Safety and Precautions
 
-Do not push directly to `dev`, `main` or a `release/*` branch; every change goes through a pull request. Do not squash or rebase; the merge method is a merge commit. Never merge `main` back into `dev`: the merge commit on `main` adds no content that `release/x.y` does not have, and the back-merge comes from `release/x.y`. Never open a pull request into `main` from a branch other than `release/*`; the required check `check-branch-flow` fails it. Never move, re-create or delete a release tag: a `vX.Y.Z` tag is immutable (tag ruleset `release-tags`), and a mistake is fixed by the next patch version. Do not create a tag on a commit other than the merge commit on `main`.
+Do not push directly to `dev`, `main` or a `release/*` branch; every change goes through a pull request. Do not squash or rebase; the merge method is a merge commit. Never merge `main` back into `dev`: the merge commit on `main` adds no content that `release/x.y` does not have, and the back-merge comes from `release/x.y`. Never open a pull request into `main` from a branch other than a `release/*` branch of this repository; the required check `check-branch-flow` fails it, also after the base of a pull request is changed to `main`, and also for a fork branch named `release/*`. Never move, re-create or delete a release tag: a `vX.Y.Z` tag is immutable for everybody, the admin included (tag ruleset `release-tags`), and a mistake is fixed by the next patch version. Only the admin creates a release tag (tag ruleset `release-tags-create`). Do not create a tag on a commit other than the merge commit on `main`.
 
 ## Procedure
 
@@ -75,11 +77,11 @@ Fix the problems that the release needs on short-lived branches from `release/x.
 
 ### Step 5: Merge the release into main
 
-Open the pull request `release/x.y` into `main` and merge it with a merge commit once every required check is green. `check-branch-flow` passes only for a `release/*` head. `main` does not require the branch to be up to date (`strict` is off on `main`), because the head has passed all checks already.
+Open the pull request `release/x.y` into `main` and merge it with a merge commit once every required check is green and the review is done (1 approving review by a code owner, or the admin's bypass of the review ruleset for the admin's own pull request). `check-branch-flow` passes only for a `release/*` head of this repository. `main` does not require the branch to be up to date (`strict` is off on `main`), because the head has passed all checks already.
 
 ### Step 6: Tag the merge commit
 
-Create an annotated tag on the merge commit of step 5 and push it: `git fetch origin`, `git tag -a vx.y.0 -m "GraphMgr x.y.0" origin/main` (check first that `origin/main` is the merge commit of the release pull request), then `git push origin vx.y.0`. Do not create the tag on `release/x.y`.
+The admin creates an annotated tag on the merge commit of step 5 and pushes it (only the admin role can create a `v*` tag): `git fetch origin`, `git tag -a vx.y.0 -m "GraphMgr x.y.0" origin/main` (check first that `origin/main` is the merge commit of the release pull request), then `git push origin vx.y.0`. Do not create the tag on `release/x.y`.
 
 ### Step 7: Create the GitHub release
 
@@ -91,7 +93,7 @@ Open the pull request `release/x.y` into `dev` and merge it with a merge commit.
 
 ### Step 9: Keep the release branch
 
-Keep `release/x.y` after the release; do not delete it (the ruleset blocks the deletion). It is the base of the hotfixes of the line `x.y`.
+Keep `release/x.y` after the release; do not delete it. The checks ruleset of `release/*` blocks the deletion, also the automatic deletion of the head branch after the merge of step 5 or step 8 (the repository deletes the head branches of merged pull requests, so feature branches go away). It is the base of the hotfixes of the line `x.y`.
 
 ### Step 10: Make a hotfix
 
@@ -105,11 +107,15 @@ For a hotfix of the line `x.y` with the last release `vx.y.z`: fix the problem o
 
 ## More Information
 
-The first release is `release/0.1`. `main` is still at "Initial commit" and receives the whole history of `dev` with the release pull request `release/0.1` into `main`. `commit-check` checks only the commits that are not yet on a protected branch (`origin/dev`, `origin/main`, `origin/release/*`), so it does not check again the commits already on `dev`, including the two commits that predate the Conventional Commits rule ("Initial commit", "Import GraphMgr design and specs from RelMgr"). The release needs no bypass. The `main` ruleset is created after this first release pull request is merged (`branch-protection.md`, "The order").
+The first release is `release/0.1`. `main` is still at "Initial commit" and receives the whole history of `dev` with the release pull request `release/0.1` into `main`. `commit-check` checks only the commits that are not yet on a protected branch (`origin/dev`, `origin/main`, `origin/release/*`), so it does not check again the commits already on `dev`, including the two commits that predate the Conventional Commits rule ("Initial commit", "Import GraphMgr design and specs from RelMgr"). The release needs no bypass. The `main` rulesets are created after this first release pull request is merged (`branch-protection.md`, "The order").
 
-References: the feature plan `feat-25-ci-foundation` (`.specmgr/feat/feat-25-ci-foundation/README.md`, Phase 157, REQ-014, and the owner decisions of 2026-12-24 in Decisions Made) and `.specmgr/feat/feat-25-ci-foundation/branch-protection.md` (the rulesets of `dev`, `main`, `release/*` and the release tags).
+References: the feature plan `feat-25-ci-foundation` (`.specmgr/feat/feat-25-ci-foundation/README.md`, Phase 157, REQ-014, and the owner decisions of 2026-12-24 in Decisions Made) and `.specmgr/feat/feat-25-ci-foundation/branch-protection.md` (the checks and review rulesets of `dev`, `main` and `release/*`, the tag rulesets of the release tags, and the repository settings).
 
 ## Updates
+
+### 2026-12-24 21:30:07.949+01:00 - Multi-contributor hardening; status active
+
+Updated for feat-25-ci-foundation, Task 158.120, from the owner decisions of 2026-12-24 for Phase 158: every control holds regardless of who opens a pull request. The gate `check-branch-flow` runs in its own workflow `branch-flow.yml`, also when the base of a pull request changes, and fails a pull request into `main` from a fork. Each protected branch has a checks ruleset without bypass and a review ruleset (1 approving review, code owner review) that only the admin can bypass in a pull request. Only the admin creates a release tag; nobody moves or deletes one. Head branches are deleted after the merge, except `release/*`. The status is set to `active` by owner decision 3 of Phase 158.
 
 ### 2026-12-24 19:47:04.386+01:00 - Created
 

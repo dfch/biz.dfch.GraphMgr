@@ -39,10 +39,12 @@ commit-check *range:
     uv run --frozen python scripts/gates/commit_check.py "$@"
 
 # The branch model of the release SOP: a pull request into main must come from
-# release/*. Reads the pull_request event of GitHub Actions; other events and a
-# local run without an event pass. Simulate: --base REF --head REF.
+# release/* of this repository, not from a fork. Reads the pull_request event of
+# GitHub Actions (workflow branch-flow.yml, also on a changed base); other events
+# and a local run without an event pass. Simulate: --base REF --head REF, and
+# optionally --base-repo OWNER/NAME --head-repo OWNER/NAME.
 
-# Gate: a pull request into main comes from a release/* branch.
+# Gate: a pull request into main comes from a release/* branch of this repository.
 [positional-arguments]
 check-branch-flow *args:
     uv run --frozen python scripts/gates/check_branch_flow.py "$@"

@@ -19,6 +19,10 @@
 # Every job has a timeout (15 minutes; more for test-gates, which builds and
 # tests the .NET fixtures, and secret-scan, which scans the whole history), so
 # that a hanging tool cannot hold a runner for the default 6 hours.
+#
+# The gate check-branch-flow is not here: it runs in branch-flow.yml, which
+# also runs when the base branch of a pull request changes (activity type
+# `edited`).
 name: CI
 
 on:
@@ -58,18 +62,6 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup
       - run: just commit-check
-
-  check-branch-flow:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      # The gate reads only the event payload; the checkout and the setup action
-      # provide the justfile, just and the gate script.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # actions/checkout v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/setup
-      - run: just check-branch-flow
 
   check-pins:
     runs-on: ubuntu-latest
