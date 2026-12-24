@@ -1,13 +1,15 @@
 @startuml Edit Graph Data Outside the API
+skinparam maxMessageSize 300
 
 actor Developer
 actor Filesystem
 actor "Optional SQL query index" as p3
-participant "GraphMgr's change-detection path: the two non-recursive directory watches on `nodes/` and `edges/`, the throttled stat sweep, the stat-then-hash check against the in-memory manifest, the reload of a changed shard into the in-memory graph and the optional SQL query index, and the per-line failure isolation." as p4
+participant "GraphMgr change detection" as p4
 
 note left of Developer
   GraphMgr is running and has reported ready; its watches and its throttled sweep are active.
-  The edits are made to shard files under `nodes/` or `edges/` in the data directory (one line of UTF-8 JSON per entity).
+  The edits are made to shard files under `nodes/` or `edges/` in the data directory (one line of
+  UTF-8 JSON per entity).
 end note
 
 Developer -> Filesystem: A shard file is created, modified, or deleted on disk, whether or not the change is committed to any version control.
@@ -36,18 +38,24 @@ p4 -> p3: For each changed shard, GraphMgr parses and validates every line and r
 alt A line is invalid
 p4 -> p4: A line that fails to parse, fails validation against its type, lies in the wrong shard, duplicates an existing id, or (for an edge) references a missing node or violates its endpoint constraints is an invalid line; merge-conflict markers left by git are invalid lines too.
 p4 -> Developer: GraphMgr excludes the entity from the in-memory graph, reports the line, and loads all other lines of the shard.
-p4 -> p4: The shard is read-only for API writes until a later detected change leaves it without invalid lines.
+p4 -> p4: The shard is read-only for API writes until a later detected change, or a re-validation of its edge lines after a node change (Extension 5a), leaves it without invalid lines.
 end
 p4 -> Developer: API queries reflect the change.
 alt The developer deletes a node line that still has edges
 p4 -> p4: The node is removed from the in-memory graph.
-p4 -> Developer: An edge whose `src` or `dst` no longer resolves is an invalid line (Extension 4a) when its shard is loaded or reloaded: it is excluded and reported, and its shard is read-only for API writes until a later detected change of that edge shard leaves it without invalid lines, for example when the developer deletes those edges. (A node deletion through the API cascades to its edges instead.)
+p4 -> Developer: GraphMgr re-validates every edge line whose `src` or `dst` is that node, in whatever shard it is: each such edge is now an invalid line (Extension 4a), excluded and reported, and its shard is read-only for API writes, although the edge shard file did not change.
+p4 -> p4: When the developer restores the node, or creates it again through the API, GraphMgr re-validates those edges again: they become valid and their shards writable, without a change of the edge shard files. Deleting the edges also releases their shards. (A node deletion through the API cascades to its edges instead.)
 end
 
 note left of Developer
-  The change (an entity line created, modified, or deleted) is reflected in the in-memory graph, in the optional SQL query index and in API query results, without a process restart, at the latest within the configured throttle interval plus the time to reload the shard.
+  The change (an entity line created, modified, or deleted) is reflected in the in-memory graph, in
+  the optional SQL query index and in API query results, without a process restart, at the latest
+  within the configured throttle interval plus the time to reload the shard.
 end note
 note left of Developer
-  An invalid line is excluded from the in-memory graph and reported; all other lines and shards load normally, the system stays up, and the shard holding the invalid line is read-only for API writes until a later detected change leaves it without invalid lines.
+  An invalid line is excluded from the in-memory graph and reported; all other lines and shards load
+  normally, the system stays up, and the shard holding the invalid line is read-only for API writes
+  until a later detected change, or a re-validation of its edge lines after a node change, leaves it
+  without invalid lines.
 end note
 @enduml

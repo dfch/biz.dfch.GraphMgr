@@ -42,9 +42,10 @@
 
 - `uc/`: per UC a `<id>.usecase.puml` and a `<id>.sequence.puml`, plus `package.puml` over all UCs, each with committed `.svg` and `.png` renders. When a UC changes, regenerate its diagrams and renders in the same commit.
   - Usecase and package diagrams are deterministic: `uvx --from 'biz-dfch-specmgr[mcp]' specmgr diagram uc all` (run in the repo root; never touches `*.sequence.puml`).
-  - Sequence diagrams are agent-owned: start from the specmgr `get_uc_sequence_skeleton` tool and replace every `' UNATTRIBUTED` marker line with a message `<sender> -> <receiver>: <text>`.
+  - Sequence diagrams are agent-owned: start from the specmgr `get_uc_sequence_skeleton` tool and replace every `' UNATTRIBUTED` marker line with a message `<sender> -> <receiver>: <text>`. Add `skinparam maxMessageSize 300` after the `@startuml` line and wrap note lines at about 100 characters, so the diagrams stay about 1 600 to 1 900 px wide.
+  - Participant labels come from the UC text up to the first "(": write the Scope as a short name followed by the details in parentheses (for example "GraphMgr change detection (...)"), and actors as `Name (details)`.
 - `refs/797b22c3-*`: reference graph of QA 797b22c3 as of 2026-11-22, labelled historical; do not maintain it.
-- Render through stdin/stdout, so each file keeps its own name (PlantUML otherwise names the output after the diagram title, and the usecase and sequence diagrams of a UC share it): `docker run --rm -i -e PLANTUML_LIMIT_SIZE=16384 plantuml/plantuml:1.2026.10 -tsvg -pipe < x.puml > x.svg` (same with `-tpng`). The size limit avoids PNGs clipped at 4096 px.
+- Render through stdin/stdout, so each file keeps its own name (PlantUML otherwise names the output after the diagram title, and the usecase and sequence diagrams of a UC share it): `docker run --rm -i --network none -e PLANTUML_LIMIT_SIZE=16384 plantuml/plantuml:1.2026.10@sha256:2cf2f097652701319e29b9e6a809e68d4ddb06fbeeb696705c097da8fa6d0507 -tsvg -pipe < x.puml > x.svg` (same with `-tpng`). The size limit avoids PNGs clipped at 4096 px.
 
 ## Spike (finished)
 

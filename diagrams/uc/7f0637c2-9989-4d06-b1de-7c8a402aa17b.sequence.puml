@@ -1,8 +1,9 @@
 @startuml Query the Graph with a Multi-Hop Traversal
+skinparam maxMessageSize 300
 
 actor User
 actor "Optional SQL query index" as p2
-participant "GraphMgr's query path in the core library: the traversal over the in-memory graph, the optional read-only SQL query index for ad-hoc queries, and the query surface" as p3
+participant "GraphMgr query path" as p3
 
 note left of User
   GraphMgr has reported ready: the in-memory graph has been rebuilt from the shard files.
@@ -32,9 +33,11 @@ p3 -> User: Return the algorithm result to the user.
 end
 
 note left of User
-  The query returns the correct reachable set with hop counts and paths, computed from the in-memory graph; each node appears at most once, even when the graph contains cycles.
+  The query returns the correct reachable set with hop counts and paths, computed from the in-memory
+  graph; each node appears at most once, even when the graph contains cycles.
 end note
 note left of User
-  If GraphMgr has not reported ready (the in-memory graph is still being rebuilt at start), the query surface reports the system as not ready rather than returning partial results silently.
+  If GraphMgr has not reported ready (the in-memory graph is still being rebuilt at start), the query
+  surface reports the system as not ready rather than returning partial results silently.
 end note
 @enduml

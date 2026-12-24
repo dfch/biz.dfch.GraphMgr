@@ -4,7 +4,7 @@ created: '2026-10-13T04:25:07.686+02:00'
 id: 0b1ae5ce-bc8e-4e11-beb8-3b75455dfec8
 status: draft
 type: uc
-updated: '2026-12-23T20:48:39.102+01:00'
+updated: '2026-12-24T23:05:43.409+01:00'
 version: 1.0.0
 ---
 
@@ -18,7 +18,7 @@ As a developer, I want to edit shard files directly in my editor or bring change
 
 ### Scope
 
-GraphMgr's change-detection path: the two non-recursive directory watches on `nodes/` and `edges/`, the throttled stat sweep, the stat-then-hash check against the in-memory manifest, the reload of a changed shard into the in-memory graph and the optional SQL query index, and the per-line failure isolation.
+GraphMgr change detection (the two non-recursive directory watches on `nodes/` and `edges/`, the throttled stat sweep, the stat-then-hash check against the in-memory manifest, the reload of a changed shard into the in-memory graph and the optional SQL query index, and the per-line failure isolation).
 
 ### Level
 
@@ -35,7 +35,7 @@ User Goal
 
 ### Failed End Condition
 
-- An invalid line is excluded from the in-memory graph and reported; all other lines and shards load normally, the system stays up, and the shard holding the invalid line is read-only for API writes until a later detected change leaves it without invalid lines.
+- An invalid line is excluded from the in-memory graph and reported; all other lines and shards load normally, the system stays up, and the shard holding the invalid line is read-only for API writes until a later detected change, or a re-validation of its edge lines after a node change, leaves it without invalid lines.
 
 ### Primary Actor
 
@@ -85,17 +85,17 @@ Supported path, used for manual fixes and bulk operations; most day-to-day write
 
 1. A line that fails to parse, fails validation against its type, lies in the wrong shard, duplicates an existing id, or (for an edge) references a missing node or violates its endpoint constraints is an invalid line; merge-conflict markers left by git are invalid lines too.
 2. GraphMgr excludes the entity from the in-memory graph, reports the line, and loads all other lines of the shard.
-3. The shard is read-only for API writes until a later detected change leaves it without invalid lines.
+3. The shard is read-only for API writes until a later detected change, or a re-validation of its edge lines after a node change (Extension 5a), leaves it without invalid lines.
 
 ### Extension 5a. The developer deletes a node line that still has edges
 
 1. The node is removed from the in-memory graph.
-2. An edge whose `src` or `dst` no longer resolves is an invalid line (Extension 4a) when its shard is loaded or reloaded: it is excluded and reported, and its shard is read-only for API writes until a later detected change of that edge shard leaves it without invalid lines, for example when the developer deletes those edges. (A node deletion through the API cascades to its edges instead.)
+2. GraphMgr re-validates every edge line whose `src` or `dst` is that node, in whatever shard it is: each such edge is now an invalid line (Extension 4a), excluded and reported, and its shard is read-only for API writes, although the edge shard file did not change.
+3. When the developer restores the node, or creates it again through the API, GraphMgr re-validates those edges again: they become valid and their shards writable, without a change of the edge shard files. Deleting the edges also releases their shards. (A node deletion through the API cascades to its edges instead.)
 
 ## Open Issues
 
 - The watcher library is an implementation choice, not yet fixed.
-- Whether the reload of a node shard re-validates the edges in other shards that reference the changed nodes is not specified (REQ d20e1a61-7dad-4978-812b-53f35287acf4, DEC 1aa08a7f-1dce-4b15-a1ba-ca2367ad2da5). Without it, an edge to a node deleted out of band is found only when its own shard is next loaded or reloaded, and restoring the node does not release the edge shard until that shard changes.
 
 ## Related Information
 
@@ -114,6 +114,7 @@ Supported path, used for manual fixes and bulk operations; most day-to-day write
 - DEC 0256d6fe-e130-4d77-a48c-2201ef13b856: Storage Layout: Sharded JSONL with 3-Character Id-Prefix Shards
 - Rewritten on 2026-12-23 (FEAT feat-22-spec-followup, TSK 066a53fa-5f53-4b60-9476-a990cf646b0d items U6 to U9): two non-recursive directory watches and a throttled stat sweep instead of shard-level watches and a periodic poll; shard reload into the in-memory graph and the optional SQL index instead of index and embedding upserts; per-line isolation with a read-only shard instead of per-file; merge-conflict markers as invalid lines; the index-file precondition dropped (attachments are URIs, REQ 48bb3b36-18a3-44b9-808d-057d9da561e6); the dangling-edge policy (invalid line, owner decision of 2026-12-22 in RSK 6342b261) and the network-filesystem fallback (the throttled sweep) stated as decided; the link to the superseded DEC 3cccd4cb replaced by DEC 1aa08a7f; "data directory" instead of "repository working tree".
 - Revised on 2026-12-23 after the feature review (FEAT feat-22-spec-followup, Phase 165): primary actor named "Developer"; Extension 5a worded to REQ d20e1a61 (the edge shard is released by a later change of that shard); the cross-shard re-validation of edges added as an open issue.
+- Revised on 2026-12-24 (FEAT feat-22-spec-followup, Task 167.100): the cross-shard re-validation decided by the owner (REQ d20e1a61 extended); Extension 5a describes it, and the open issue is closed.
 
 ### Assumptions
 

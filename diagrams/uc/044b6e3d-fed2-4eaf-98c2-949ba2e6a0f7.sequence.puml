@@ -1,8 +1,9 @@
 @startuml Find Similar Nodes and Edges by Name and Description
+skinparam maxMessageSize 300
 
 actor User
 actor "Local embedding model" as p2
-participant "GraphMgr's similarity path in the core library: the in-process computation of embeddings by a local model, the stored embeddings of the entities, the nearest-neighbour search, and the query surface" as p3
+participant "GraphMgr similarity search" as p3
 
 note left of User
   GraphMgr has reported ready.
@@ -31,9 +32,12 @@ end
 p3 -> User: GraphMgr applies the optional type filter and returns the top-K entities with their similarity scores.
 
 note left of User
-  The query returns the top-K most similar entities with similarity scores, optionally filtered by entity type.
+  The query returns the top-K most similar entities with similarity scores, optionally filtered by
+  entity type.
 end note
 note left of User
-  If the embeddings are not yet available (for example while they are being built after start), the query surface reports similarity search as not ready rather than returning an empty or partial result silently.
+  If the embeddings are not yet available (for example while they are being built after start), the
+  query surface reports similarity search as not ready rather than returning an empty or partial
+  result silently.
 end note
 @enduml

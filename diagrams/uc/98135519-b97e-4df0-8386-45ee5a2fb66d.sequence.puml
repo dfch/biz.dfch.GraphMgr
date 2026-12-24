@@ -1,11 +1,13 @@
 @startuml Create a Node and Wire Up Edges
+skinparam maxMessageSize 300
 
 actor User
 actor "Optional SQL query index" as p2
-participant "GraphMgr, covering the write path of the core library" as p3
+participant "GraphMgr write path" as p3
 
 note left of User
-  A type definition for the requested node type and for each requested edge type exists, as a JSON Schema or as a C# class.
+  A type definition for the requested node type and for each requested edge type exists, as a JSON
+  Schema or as a C# class.
   GraphMgr has reported ready.
   The user can reach the core library directly or through the REST API or the MCP server.
 end note
@@ -53,10 +55,15 @@ end note
 end
 
 note left of User
-  The node is one line in its shard file `nodes/<prefix>.jsonl`, and each requested edge is one line in its shard file `edges/<prefix>.jsonl`, where `<prefix>` is the first three characters of the entity's own id.
-  The node and all edges are in the in-memory graph and are queryable at once; if the optional SQL query index is enabled, its rows are updated too.
+  The node is one line in its shard file `nodes/<prefix>.jsonl`, and each requested edge is one line
+  in its shard file `edges/<prefix>.jsonl`, where `<prefix>` is the first three characters of the
+  entity's own id.
+  The node and all edges are in the in-memory graph and are queryable at once; if the optional SQL
+  query index is enabled, its rows are updated too.
 end note
 note left of User
-  A rejected write (validation failure, missing endpoint node, endpoint type not allowed, read-only shard) produces a structured rejection; no shard file is changed and the in-memory graph is unchanged.
+  A rejected write (validation failure, missing endpoint node, endpoint type not allowed, read-only
+  shard) produces a structured rejection; no shard file is changed and the in-memory graph is
+  unchanged.
 end note
 @enduml

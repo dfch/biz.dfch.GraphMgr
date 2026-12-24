@@ -4,7 +4,7 @@ created: '2026-10-13T04:28:22.762+02:00'
 id: 98135519-b97e-4df0-8386-45ee5a2fb66d
 status: draft
 type: uc
-updated: '2026-12-23T20:48:17.139+01:00'
+updated: '2026-12-24T23:04:19.561+01:00'
 version: 1.0.0
 ---
 
@@ -18,7 +18,7 @@ As a user modeling a graph, I want to create a node of a given type and connect 
 
 ### Scope
 
-GraphMgr, covering the write path of the core library (.NET API; REST and MCP as thin wrappers), validation against the type definition, the single writer lock, and the sharded JSONL storage.
+GraphMgr write path (in the core library, which is the .NET API, with REST and MCP as thin wrappers: validation against the type definition, the single writer lock, and the sharded JSONL storage).
 
 ### Level
 

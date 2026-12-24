@@ -4,7 +4,7 @@ created: '2026-10-13T03:48:10.551+02:00'
 id: e1dd6083-cbd6-42da-a285-bf9e80c21d5a
 status: draft
 type: prb
-updated: '2026-12-23T13:20:14.218+01:00'
+updated: '2026-12-24T23:03:53.841+01:00'
 version: 1.0.0
 ---
 
@@ -71,4 +71,4 @@ A bespoke `biz.dfch.GraphMgr` system, implemented in C# / .NET 10 (DEC 1b5181b9-
 
 ## More Information
 
-- 2026-12-23 (FEAT feat-22-spec-followup, TSK 066a53fa-5f53-4b60-9476-a990cf646b0d items P1 and P2): Future State aligned with the accepted DECs (sharded JSONL instead of one text file per entity in a git repository; core library instead of ABI; in-memory graph with an optional SQL index instead of a rebuildable SQLite query index; search design open); title changed from "Generic Typed Node/Link Graph with Git-Trackable Text Storage" ("edge" as the single term, owner decision of 2026-12-23; "Version Control" as in GOL 1585066f-9fc7-44bb-a3be-3c5e6cf91cde); references corrected. The problem statement, current state and gap (prior-art survey of 2026-10) are unchanged.
+- 2026-12-23 (FEAT feat-22-spec-followup, TSK 066a53fa-5f53-4b60-9476-a990cf646b0d items P1 and P2): Future State aligned with the accepted DECs (sharded JSONL instead of one text file per entity in a git repository; core library instead of ABI; in-memory graph with an optional SQL index instead of a rebuildable SQLite query index; search design open); title changed from "Generic Typed Node/Link Graph with Git-Trackable Text Storage" ("edge" as the single term, owner decision of 2026-12-23; "Version Control" as in GOL 1585066f-9fc7-44bb-a3be-3c5e6cf91cde); references corrected. The problem statement, current state and gap (prior-art survey of 2026-10) are unchanged and keep the wording of 2026-10: "ABI" there means today's core library (.NET API), and "git-native text storage" means plain-text storage that works with git, which GraphMgr itself does not run (DEC 9bfe464d-7e78-42f9-8a59-c8467cfcb92f).

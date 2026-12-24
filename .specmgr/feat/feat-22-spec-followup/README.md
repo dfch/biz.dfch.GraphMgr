@@ -4,7 +4,7 @@ created: '2026-12-23T11:02:23.174+01:00'
 id: feat-22-spec-followup
 status: review
 type: feat
-updated: '2026-12-23T20:51:17.591+01:00'
+updated: '2026-12-24T23:07:07.836+01:00'
 version: 1.0.0
 ---
 
@@ -146,6 +146,15 @@ Conventions, carried over from FEAT feat-4-spike-cmp: accepted DECs keep their b
 - [x] Task 165.180: UC 247fe425: extensions split into 4a (ad-hoc SQL index not available) and 5a (embeddings not available) (D9); open issue for issue #31 (G3). Done on 2026-12-23.
 - [x] Task 165.190: Regenerate and re-render all UC diagrams; lint all changed documents. Done on 2026-12-23: all UC diagrams regenerated and rendered (PlantUML 1.2026.10, 0 failures); lint passes.
 
+#### Phase 167: Review Follow-Up
+
+- [x] Task 167.100: D4, option 1: REQ d20e1a61 extended (a node change, through the API or by a shard reload, re-validates the edges that reference that node, in any shard, and updates their invalid-line and read-only status); VCR 414c04ff gets a criterion for it; UC 0b1ae5ce Extension 5a follows, its open issue is closed. Done on 2026-12-24: REQ statement, Description and `## Notes`; VCR AC-008 and `## Updates`; UC 0b1ae5ce Extension 5a (new step 3), Extension 4a and Failed End Condition.
+- [x] Task 167.110: D8: the 11:03 `## Updates` entry of DEC 2c4a32c5 restored to the GOL title only; the PRB title as its own 13:20 entry. Done on 2026-12-24; the new entry notes that it was split out.
+- [x] Task 167.120: S1, option A: the opening of the Scope of each UC shortened, so that the generated system participant label is short. Done on 2026-12-24: labels "GraphMgr write path", "GraphMgr change detection", "GraphMgr similarity search", "GraphMgr query path", "GraphMgr as a whole".
+- [x] Task 167.130: S1, option B: long messages and notes in the sequence diagrams wrapped (`skinparam maxMessageSize`, wrapped notes), if the specmgr PlantUML check accepts it; AGENTS.md "diagrams/" follows. Done on 2026-12-24: `skinparam maxMessageSize 300`, notes wrapped at 100 characters; `specmgr plantuml-check` passes; PNG widths 1 556 to 1 841 px (were 3 145 to 5 998); AGENTS.md documents the wrapping, the label rule and the pinned image digest.
+- [x] Task 167.140: I2: REQ 64d52fab `## Notes` pointer to issue #26 and the owner decisions; I3: PRB `## More Information` sentence on the 2026-10 wording ("ABI" = today's core library); I4: UC 7f0637c2 Performance Target points to REQ 82eed120 and VCR a6559738; I5: QA 797b22c3 status list accounts for the answered part of 5.0060. Done on 2026-12-24.
+- [x] Task 167.150: Regenerate and re-render the UC diagrams; lint all changed documents. Done on 2026-12-24: rendered with `plantuml/plantuml:1.2026.10@sha256:2cf2f097…` with `--network none` (the image pinned by the CI gate of PR #32); every committed `.svg` under `diagrams/` is byte-identical to a fresh render; `specmgr diagram uc all --check` passes; lint passes.
+
 #### Phase 170: Close-Out
 
 - [x] Task 170.100: Lint and validate all changed documents; check ACC-004 and ACC-007 by search. Done on 2026-12-23: `specmgr lint` passes on all 54 changed documents; no superseded document and nothing in `docs/history/` changed; the bodies of the accepted DECs outside `## Updates` are byte-identical to `dev`; the searches of ACC-004 and ACC-007 find only the expected places.
@@ -156,7 +165,7 @@ Conventions, carried over from FEAT feat-4-spike-cmp: accepted DECs keep their b
 
 ### Current Status
 
-**As of 2026-12-23**: All 44 TSK items done, TSK 066a53fa `done`, all acceptance criteria met; review findings fixed in Phase 165. Open: the pull request into `dev` (Task 170.110), then closing issue #22 after the merge (Task 170.120). Follow-up issues: #26 (search design), #27 (query operations), #28 (authentication and network interfaces), #29 (type evolution), #31 (single-writer enforcement); QA questions 0.0060 and 0.0070 answered by the owner (Decisions Made of 2026-12-23 20:28).
+**As of 2026-12-23**: All 44 TSK items done, TSK 066a53fa `done`, all acceptance criteria met; review findings fixed in Phase 165; review follow-up (D4, D8, S1, I2 to I5) done in Phase 167. Open: the pull request into `dev` (Task 170.110), then closing issue #22 after the merge (Task 170.120). Follow-up issues: #26 (search design), #27 (query operations), #28 (authentication and network interfaces), #29 (type evolution), #31 (single-writer enforcement); QA questions 0.0060 and 0.0070 answered by the owner (Decisions Made of 2026-12-23 20:28).
 
 ### Blockers
 
@@ -165,6 +174,14 @@ Conventions, carried over from FEAT feat-4-spike-cmp: accepted DECs keep their b
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-24 23:06:00.000+01:00 - Phase 167: review follow-up done
+
+- D4 decided by the owner and applied: REQ d20e1a61 (statement extended), VCR 414c04ff (AC-008), UC 0b1ae5ce. This widens the scope of this feature to one REQ and its VCR (Decisions Made of 2026-12-24 23:02).
+- D8 fixed in DEC 2c4a32c5 (`## Updates` only; the body is still as of acceptance).
+- S1: Scope openings of the five UCs shortened; sequence diagrams wrapped; widths now 1 556 to 1 841 px.
+- I2 to I5 applied; I6 not done.
+- Coordination with FEAT feat-25-ci-foundation (PR #32, CI gate `diagrams`): renders use the image pinned there (`plantuml/plantuml:1.2026.10@sha256:2cf2f097…`), through stdin/stdout because file-based rendering names the output after the `@startuml` title.
 
 #### 2026-12-23 20:52:00.000+01:00 - Phase 165: review findings fixed
 
@@ -197,6 +214,13 @@ Created from TSK 066a53fa-5f53-4b60-9476-a990cf646b0d (44 items) for [issue #22]
 ### Decisions Made
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-24 23:02:21.106+01:00 - Review follow-up: D4, D8, S1, I2 to I5 (owner decisions; Phase 167)
+
+- D4: option 1, decided now and in this feature (scope widened to REQ d20e1a61 and VCR 414c04ff): when a node is created, changed or removed, through the API or by the reload of its shard, GraphMgr re-validates the edges whose `src` or `dst` is that node, in whatever shard they are, and updates their invalid-line status and the read-only status of their shards. Deleting a node out of band makes its edges invalid at once; restoring it makes them valid again and releases their shards without a change of the edge shard files.
+- D8: fix (separate `## Updates` entry for the PRB title in DEC 2c4a32c5).
+- S1: options A and B (short Scope openings, wrapped messages and notes); S2 is already resolved by Task 165.130.
+- I2, I3, I4 (as a pointer, no copied figures), I5: do. I6: not done (a link-title and path refresh needs no `## Notes` entry, Design Notes).
 
 #### 2026-12-23 20:28:32.305+01:00 - Remaining QA questions, dataset generator, PRB title (owner decisions)
 
@@ -245,6 +269,7 @@ L2 leaves the choice open for DEC bodies (an `## Updates` note, or accept as "as
 - 0b0720465 docs: O1, O2, W2-W5; TSK 066a53fa done; feat-22 close-out (Phases 160-170)
 - ba5dfaf2e docs(feat): PR #30 opened (Task 170.110)
 - 8c2c7c3d1 docs: owner answers to QA 0.0060 and 0.0070, issue #31 for 5.0060, dataset generator in the library repo
+- 1a7f86e33 docs: fix review findings (Phase 165)
 - [PR #30](https://github.com/dfch/biz.dfch.GraphMgr/pull/30): feat-22-spec-followup into `dev`
 
 ### More Information

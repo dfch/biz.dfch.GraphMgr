@@ -1,13 +1,15 @@
 @startuml Manage the GraphMgr Graph
+skinparam maxMessageSize 300
 
 actor User
 actor Filesystem
 actor "Optional SQL query index" as p3
 actor "Local embedding model" as p4
-participant "GraphMgr as a whole: the write path of the core library, the out-of-band change detection, the in-memory graph with the optional read-only SQL query index, and the similarity search." as p5
+participant "GraphMgr as a whole" as p5
 
 note left of User
-  GraphMgr is running and has reported ready: the in-memory graph has been rebuilt from the shard files, and change detection is active.
+  GraphMgr is running and has reported ready: the in-memory graph has been rebuilt from the shard
+  files, and change detection is active.
   A type definition (JSON Schema or C# class) exists for each node and edge type in use.
 end note
 
@@ -37,12 +39,18 @@ User -> Filesystem: The user commits the data directory at a stable state, if it
 User -> p5: The user repeats any of steps 1, 2, 4, 5 or 6 as the graph and its usage evolve.
 
 note left of User
-  The graph's nodes and edges exist as lines in the shard files of the data directory and are reflected in the in-memory graph (and in the optional SQL query index); the user commits the data directory at stable states, if it is under version control.
-  The graph can be queried by multi-hop traversal and by name and description similarity, and returns current, consistent results.
+  The graph's nodes and edges exist as lines in the shard files of the data directory and are
+  reflected in the in-memory graph (and in the optional SQL query index); the user commits the data
+  directory at stable states, if it is under version control.
+  The graph can be queried by multi-hop traversal and by name and description similarity, and returns
+  current, consistent results.
 end note
 note left of User
-  A write is rejected (validation failure, missing endpoint node, endpoint type not allowed, read-only shard) without changing any shard file or the in-memory graph.
-  An invalid line from an out-of-band edit is excluded and reported, and only its shard becomes read-only for API writes; the rest of the graph stays available.
-  A query reports the system, the SQL index or similarity search as not ready, rather than returning partial results silently, while it is being built.
+  A write is rejected (validation failure, missing endpoint node, endpoint type not allowed, read-only
+  shard) without changing any shard file or the in-memory graph.
+  An invalid line from an out-of-band edit is excluded and reported, and only its shard becomes read-
+  only for API writes; the rest of the graph stays available.
+  A query reports the system, the SQL index or similarity search as not ready, rather than returning
+  partial results silently, while it is being built.
 end note
 @enduml

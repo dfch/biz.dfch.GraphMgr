@@ -4,7 +4,7 @@ created: '2026-10-13T04:24:19.548+02:00'
 id: 044b6e3d-fed2-4eaf-98c2-949ba2e6a0f7
 status: draft
 type: uc
-updated: '2026-12-23T20:48:54.533+01:00'
+updated: '2026-12-24T23:04:18.770+01:00'
 version: 1.0.0
 ---
 
@@ -18,7 +18,7 @@ As a user, I want to find nodes or edges that are semantically similar to a quer
 
 ### Scope
 
-GraphMgr's similarity path in the core library: the in-process computation of embeddings by a local model, the stored embeddings of the entities, the nearest-neighbour search, and the query surface (core library, REST API, MCP server). The search design (model, which entities are embedded, where the embeddings are kept, rebuild or cache) is open in issue #26.
+GraphMgr similarity search (in the core library: the in-process computation of embeddings by a local model, the stored embeddings of the entities, the nearest-neighbour search, and the query surface through the core library, the REST API or the MCP server). The search design (model, which entities are embedded, where the embeddings are kept, rebuild or cache) is open in issue #26.
 
 ### Level
 

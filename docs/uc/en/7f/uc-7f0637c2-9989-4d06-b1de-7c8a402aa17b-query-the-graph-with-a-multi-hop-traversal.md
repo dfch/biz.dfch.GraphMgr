@@ -4,7 +4,7 @@ created: '2026-10-13T04:23:48.253+02:00'
 id: 7f0637c2-9989-4d06-b1de-7c8a402aa17b
 status: draft
 type: uc
-updated: '2026-12-23T20:48:30.206+01:00'
+updated: '2026-12-24T23:04:19.281+01:00'
 version: 1.0.0
 ---
 
@@ -18,7 +18,7 @@ As a user or downstream system, I want to traverse the graph beyond direct neigh
 
 ### Scope
 
-GraphMgr's query path in the core library: the traversal over the in-memory graph, the optional read-only SQL query index for ad-hoc queries, and the query surface (core library, REST API, MCP server).
+GraphMgr query path (in the core library: the traversal over the in-memory graph, the optional read-only SQL query index for ad-hoc queries, and the query surface through the core library, the REST API or the MCP server).
 
 ### Level
 
@@ -54,7 +54,7 @@ Regular; the primary read workload alongside simple lookups.
 
 ### Performance Target
 
-Traversal results come from the in-memory graph, not from a re-scan of the shard files or from the SQL index.
+Traversal results come from the in-memory graph, not from a re-scan of the shard files or from the SQL index. The latency thresholds of the neighbour and 2-hop queries are verified by VCR a6559738-29ce-428e-b667-68cafcfb70c2 for REQ 82eed120-84d0-4ae9-b9c3-f0bf4f6d05fa.
 
 ## Main Success Scenario
 

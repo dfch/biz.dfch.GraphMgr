@@ -4,7 +4,7 @@ created: '2026-10-13T05:01:12.748+02:00'
 id: 247fe425-e8d7-4eea-b8aa-1740da4ed943
 status: draft
 type: uc
-updated: '2026-12-23T20:49:06.989+01:00'
+updated: '2026-12-24T23:04:19.162+01:00'
 version: 1.0.0
 ---
 
@@ -18,7 +18,7 @@ As a user or developer, I want to build, keep in sync, and explore a graph of ty
 
 ### Scope
 
-GraphMgr as a whole: the write path of the core library, the out-of-band change detection, the in-memory graph with the optional read-only SQL query index, and the similarity search.
+GraphMgr as a whole (the write path of the core library, the out-of-band change detection, the in-memory graph with the optional read-only SQL query index, and the similarity search).
 
 ### Level
 

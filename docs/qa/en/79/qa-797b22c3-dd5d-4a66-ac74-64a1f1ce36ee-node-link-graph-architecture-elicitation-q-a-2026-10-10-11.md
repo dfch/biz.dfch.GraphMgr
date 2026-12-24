@@ -4,7 +4,7 @@ created: '2026-10-13T04:34:08.715+02:00'
 id: 797b22c3-dd5d-4a66-ac74-64a1f1ce36ee
 status: draft
 type: qa
-updated: '2026-12-23T20:28:56.956+01:00'
+updated: '2026-12-24T23:03:55.349+01:00'
 version: 1.0.0
 ---
 
@@ -449,4 +449,5 @@ The Safety category is intentionally empty: neither the original discussion nor 
 - Covered by the spike reference sizes and thresholds rather than a single target: 2.0080 and the write-time part of 2.0120 (TXT 477c41a8, the VCRs).
 - Carried forward as GitHub issues: 1.0130 and 2.0100 (search design, issue #26), 4.0040 (issue #27), 6.0010 (issue #28), 7.0020 (issue #29).
 - Answered by the owner on 2026-12-23 (FEAT feat-22-spec-followup, Decisions Made): 0.0060: GraphMgr is a library; an HTTP wrapper and an MCP server are built on it, and other tools and programs use these components, so besides agents (through MCP) users work with GraphMgr through such tools in different environments, for example SysML modelling, mind maps, and a reference TUI application that visualizes the graph. 0.0070 (preliminary): the first release has the basic CRUD functions of the library for nodes and edges and the extensibility for loading additional types; the rest is not decided yet.
+- Answered in part by the DECs: 5.0060, how many processes may write (one writer, DEC ad34e8d1, REQ 6d237d5a).
 - Carried forward as a GitHub issue: the enforcement part of 5.0060 (issue #31; owner direction of 2026-12-23, not decided: a mutex on the same system, a lock file friendly to file-sync tools across systems).
