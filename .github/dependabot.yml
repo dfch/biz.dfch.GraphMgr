@@ -1,0 +1,60 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# SPDX-FileCopyrightText: 2026 Ronald Rink, d-fens GmbH, https://d-fens.ch
+
+# Version updates by Dependabot (feat-25-ci-foundation, REQ-011, owner
+# decision Q6): GitHub Actions, NuGet and uv, once a week, one pull request
+# per ecosystem and week. A release is taken only when it is at least 7
+# days old (cooldown; the audit dependabot-cooldown of zizmor, the gate
+# workflow-scan, requires it).
+#
+# The tool versions of tools/versions.env (uv, just, pre-commit, the .NET
+# SDK, the container images, ...) are not updated by Dependabot: they are
+# repeated in the setup action, global.json and .python-version, and
+# `just check-pins` fails when only one of the copies changes.
+version: 2
+updates:
+  # The SHA pins of the workflows and of the local setup action. Dependabot
+  # changes the SHA and the tag in the comment `# <owner>/<name> <tag>`.
+  - package-ecosystem: github-actions
+    directories:
+      - "/"
+      - "/.github/actions/*"
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      github-actions:
+        patterns:
+          - "*"
+
+  # The packages of Directory.Packages.props (central package management)
+  # and the NuGet lock files. The .NET projects of the gate tests
+  # (scripts/gates/fixtures/) are not scanned: they take their versions
+  # from the root Directory.Packages.props and have no lock file
+  # (scripts/gates/fixtures/Directory.Build.props), so an update here
+  # applies to them too.
+  - package-ecosystem: nuget
+    directory: "/"
+    exclude-paths:
+      - "scripts/gates/fixtures/**"
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      nuget:
+        patterns:
+          - "*"
+
+  # The dev group of pyproject.toml (ruff, pytest, PyYAML) and uv.lock.
+  - package-ecosystem: uv
+    directory: "/"
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      uv:
+        patterns:
+          - "*"

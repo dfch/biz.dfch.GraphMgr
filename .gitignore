@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# SPDX-FileCopyrightText: 2026 Ronald Rink, d-fens GmbH, https://d-fens.ch
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[codz]
@@ -224,3 +227,14 @@ __marimo__/
 
 # Raw design-session transcript (local only, not published)
 /session-first-conversation-ses_ed8c.md
+
+# .NET build output and local files (feat-25-ci-foundation, Phase 130)
+bin/
+obj/
+TestResults/
+*.user
+
+# The .NET fixtures of the gate tests have no NuGet lock file
+# (scripts/gates/fixtures/Directory.Build.props turns it off); this line
+# keeps one out of git if a restore writes it anyway.
+/scripts/gates/fixtures/**/packages.lock.json

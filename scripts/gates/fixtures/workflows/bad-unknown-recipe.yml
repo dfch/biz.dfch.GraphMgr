@@ -1,0 +1,26 @@
+# Example for test-gates: check-workflows must fail (unknown-recipe).
+name: CI
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  no-such-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # actions/checkout v7.0.1
+        with:
+          persist-credentials: false
+      - run: just no-such-gate
+  commit-check:
+    name: commit-check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # actions/checkout v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: just commit-check
+        env:
+          PYTHONUTF8: "1"
+        run: just commit-check

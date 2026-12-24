@@ -1,17 +1,50 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# SPDX-FileCopyrightText: 2026 Ronald Rink, d-fens GmbH, https://d-fens.ch
+
+# GraphMgr is a C# / .NET 10 application. Python is used only for the CI
+# tooling and specmgr (feat-25-ci-foundation, REQ-003). This is not a
+# package: there is no build system and no console script.
 [project]
-name = "biz-dfch-graphmgr"
+name = "biz-dfch-graphmgr-tools"
 version = "0.1.0"
-description = "A typed node-edge graph manager with git-trackable text storage, exposed via library, REST and MCP"
+description = "CI tooling of GraphMgr (not a package)"
 readme = "README.md"
 authors = [
     { name = "Ronald Rink", email = "8310360+dfch@users.noreply.github.com" }
 ]
-requires-python = ">=3.13"
+requires-python = ">=3.14,<3.15"
 dependencies = []
 
-[project.scripts]
-biz-dfch-graphmgr = "biz_dfch_graphmgr:main"
+[dependency-groups]
+dev = [
+    # The gate scripts in scripts/gates/ and their tests (feat-25-ci-foundation, Phase 140).
+    "pytest>=9.2.0,<10",
+    "pyyaml>=6.0.5,<7",
+    "ruff>=0.17.8,<0.18",
+]
 
-[build-system]
-requires = ["uv_build>=0.12.1,<0.13.0"]
-build-backend = "uv_build"
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 120
+target-version = "py314"
+# Python files and pyproject.toml only. The default include also has
+# Markdown (code blocks) and notebooks; the Markdown files are specs and docs.
+include = ["*.py", "*.pyi", "pyproject.toml"]
+# The specmgr documents and feature plans (including the frozen spike
+# scripts in .specmgr/feat/) and the diagrams are records, not CI tooling.
+# "*.md" also keeps Markdown files out when they are given on the command line.
+# The examples of the gate tests in scripts/gates/fixtures/ are wrong on purpose.
+extend-exclude = ["docs", ".specmgr", "diagrams", "*.md", "scripts/gates/fixtures"]
+# Apply the excludes also to paths given on the command line (pre-commit, gates).
+force-exclude = true
+
+[tool.ruff.lint]
+select = ["E", "F", "W"]
+
+# The tests of the gate scripts (`just test-gates`). The gate scripts are not
+# a package; conftest.py puts scripts/gates/ on sys.path.
+[tool.pytest.ini_options]
+testpaths = ["scripts/gates/tests"]
+addopts = ["-ra", "--strict-markers", "-p", "no:cacheprovider"]
