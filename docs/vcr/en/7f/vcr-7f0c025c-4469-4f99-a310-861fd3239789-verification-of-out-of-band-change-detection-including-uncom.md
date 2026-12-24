@@ -4,7 +4,7 @@ created: '2026-10-13T04:18:28.437+02:00'
 id: 7f0c025c-4469-4f99-a310-861fd3239789
 status: draft
 type: vcr
-updated: '2026-12-25T00:28:48.651+01:00'
+updated: '2026-12-25T00:46:22.645+01:00'
 version: 1.0.0
 ---
 
@@ -99,7 +99,7 @@ An out-of-band change is served at the latest after the throttle interval plus t
 1. Configure a throttle interval T, start GraphMgr, and start 8 threads that write through the core library to entities in other shards in a loop, including cascade deletes of nodes with many edges.
 2. Change one line of shard S outside the API; record the time of the write.
 3. Read from the diagnostic interface the time W the reload of S waited for the lock and its duration R; read the entity through the core library every 10 ms until it returns the new value.
-4. Assert that the new value was served at most T plus W plus R (plus the 10 ms polling step) after the write, and that W is at most the duration of the longest write or reload that held the lock while the reload of S was waiting (trace, VCR c1f00430-8325-4ba5-8f6e-2897ab28f6d1).
+4. Assert that the new value was served at most T plus W plus R (plus the 10 ms polling step) after the write.
 
 ## More Information
 
@@ -110,6 +110,10 @@ Reference figures, information only (TXT 477c41a8-79fb-4fb5-8334-fbe3e7ea702d, c
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-25 00:47:10.000+01:00 - AC-008 assertion on W removed (FEAT feat-22-spec-followup, Task 162.100)
+
+The assertion that the lock wait W is at most the longest single holder was removed: no REQ supports it, and with several queued holders a correct lock would fail it (fifth review E3). Whether the wait is bounded (lock fairness) is open in the follow-up issue.
 
 ### 2026-12-25 00:26:30.000+01:00 - Bound includes the lock wait (FEAT feat-22-spec-followup, Task 161.130)
 

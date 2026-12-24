@@ -4,13 +4,13 @@ created: '2026-12-25T00:23:06.964+01:00'
 id: 0bdb2cfa-6c79-41e7-988e-c973a2124cc8
 status: draft
 type: req
-updated: '2026-12-25T00:23:06.964+01:00'
+updated: '2026-12-25T00:46:29.302+01:00'
 version: 1.0.0
 ---
 
 # Id Allocation
 
-WHEN an entity is created, GraphMgr shall allocate its id itself, ignoring any caller-supplied id, and shall choose an id whose shard is writable after the reload-before-write check of that shard, drawing a new id while the candidate shard is read-only; GraphMgr shall reject the create only if no writable shard of the entity's kind is left.
+WHEN an entity is created through the API, GraphMgr shall allocate its id itself, ignoring any caller-supplied id, and shall choose an id whose shard is writable after the reload-before-write check of that shard, drawing a new id while the candidate shard is read-only; GraphMgr shall reject the create only if no writable shard of the entity's kind is left.
 
 ## Description
 
@@ -60,3 +60,4 @@ Owner decisions of 2026-12-24 (FEAT feat-22-spec-followup: E2 of the second revi
 ## Notes
 
 - 2026-12-25, owner decision (FEAT feat-22-spec-followup, Task 161.100): created. Reason: the id rule was added to REQ 2026f706 on 2026-12-24 (Tasks 169.120 and 169.130); the fourth review found that statement no longer singular (S1), that the rejection when no shard is left was only in the Description, and that a freshly drawn id could still be rejected by the reload-before-write check (D2). This REQ takes the rule over; REQ 2026f706 keeps the typed entity.
+- 2026-12-25 (FEAT feat-22-spec-followup, Task 162.100; fifth review D2): statement limited to creates through the API; entity lines created outside the API carry their own ids and are loaded as written.

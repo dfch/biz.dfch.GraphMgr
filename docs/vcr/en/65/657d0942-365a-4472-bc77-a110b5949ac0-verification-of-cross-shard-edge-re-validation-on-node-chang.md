@@ -4,7 +4,7 @@ created: '2026-12-24T23:27:57.402+01:00'
 id: 657d0942-365a-4472-bc77-a110b5949ac0
 status: draft
 type: vcr
-updated: '2026-12-25T00:25:22.549+01:00'
+updated: '2026-12-25T00:46:07.234+01:00'
 version: 1.0.0
 ---
 
@@ -14,7 +14,7 @@ version: 1.0.0
 
 REQ e3883e45-2df2-46c0-8a18-1178f86c3ae6: Dangling Edges
 
-This record defines how dangling edges are verified: an otherwise valid edge whose `src` or `dst` does not resolve to a valid node, or whose endpoint node type is not allowed, stays in the in-memory graph and unchanged in its shard file, is marked and reported as dangling, is not followed by traversals, and does not make its shard read-only; it is active again as soon as the condition no longer holds; the status is evaluated at start after all node shards are loaded, and re-evaluated as part of the reload of a node shard and of an exclusion by background validation; and an edge line with a local failure stays an invalid line. Data that must lie in particular shards is prepared outside the API before start, because ids cannot be chosen through the API (REQ 0bdb2cfa-6c79-41e7-988e-c973a2124cc8).
+This record defines how dangling edges are verified: an otherwise valid edge whose `src` or `dst` does not resolve to a valid node, or whose endpoint node type is not allowed, stays in the in-memory graph with its line kept in its shard file (not changed or dropped because it is dangling), is marked and reported as dangling, is not followed by traversals, and does not make its shard read-only; it is active again as soon as the condition no longer holds; the status is evaluated at start after all node shards are loaded, and re-evaluated as part of the reload of a node shard and of an exclusion by background validation; and an edge line with a local failure stays an invalid line. Data that must lie in particular shards is prepared outside the API before start, because ids cannot be chosen through the API (REQ 0bdb2cfa-6c79-41e7-988e-c973a2124cc8).
 
 ## Coverage
 

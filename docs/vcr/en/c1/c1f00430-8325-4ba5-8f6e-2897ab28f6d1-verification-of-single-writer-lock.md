@@ -4,7 +4,7 @@ created: '2026-12-22T19:08:56.634+01:00'
 id: c1f00430-8325-4ba5-8f6e-2897ab28f6d1
 status: draft
 type: vcr
-updated: '2026-12-25T00:25:56.535+01:00'
+updated: '2026-12-25T00:46:22.472+01:00'
 version: 1.0.0
 ---
 
@@ -28,8 +28,8 @@ Writes from many threads, of different types, to entities in the same shards, al
 
 #### Test Steps
 
-1. Start GraphMgr on an empty data directory with two node types and one edge type, and enable the write-path trace of the diagnostic interface (start and end of each write).
-2. Before start, prepare 1 000 nodes of both types in a few node shards and 1 000 edges between them in a few edge shards outside the API. From 16 threads at once, make 1 000 writes each: updates of those nodes and edges, deletes of some edges, and creates of new nodes and edges (whose ids GraphMgr allocates).
+1. Outside the API, prepare a data directory with two node types and one edge type, 1 000 nodes of both types in a few node shards and 1 000 edges between them in a few edge shards; start GraphMgr on it and enable the write-path trace of the diagnostic interface (start and end of each write).
+2. From 16 threads at once, make 1 000 writes each: updates of those nodes and edges, deletes of some edges, and creates of new nodes and edges (whose ids GraphMgr allocates).
 3. Assert that the trace shows no two writes overlapping, that every accepted write is in the in-memory graph and in the shard files after the run, and that a restart loads the same state.
 
 ### AC-002 (Test): Every step of a cascade delete runs under the lock, without interleaving
@@ -88,6 +88,10 @@ AC-004 treats a cascade delete as one write for readers, as the Description of R
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-25 00:47:00.000+01:00 - AC-001 step order (FEAT feat-22-spec-followup, Task 162.100)
+
+AC-001 step 1 now prepares the data directory outside the API and then starts GraphMgr on it; step 1 and step 2 no longer contradict each other (fifth review E2).
 
 ### 2026-12-25 00:25:30.000+01:00 - Fourth review (FEAT feat-22-spec-followup, Task 161.120)
 

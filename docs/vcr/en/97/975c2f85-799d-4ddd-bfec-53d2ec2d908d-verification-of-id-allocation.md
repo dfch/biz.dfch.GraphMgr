@@ -4,7 +4,7 @@ created: '2026-12-25T00:23:24.806+01:00'
 id: 975c2f85-799d-4ddd-bfec-53d2ec2d908d
 status: draft
 type: vcr
-updated: '2026-12-25T00:23:41.640+01:00'
+updated: '2026-12-25T00:46:29.357+01:00'
 version: 1.0.0
 ---
 
@@ -14,7 +14,7 @@ version: 1.0.0
 
 REQ 0bdb2cfa-6c79-41e7-988e-c973a2124cc8: Id Allocation
 
-This record defines how id allocation is verified: GraphMgr allocates the id of every created node and edge, ignores a caller-supplied id, never places a new entity in a read-only shard (also not one that turns read-only in the reload-before-write check), and rejects a create only when no writable shard of the entity's kind is left. Data that must lie in particular shards is prepared outside the API before start, because ids cannot be chosen through the API.
+This record defines how id allocation is verified: GraphMgr allocates the id of every node and edge created through the API, ignores a caller-supplied id, never places a new entity in a read-only shard (also not one that turns read-only in the reload-before-write check), and rejects a create only when no writable shard of the entity's kind is left. Data that must lie in particular shards is prepared outside the API before start, because ids cannot be chosen through the API.
 
 ## Coverage
 

@@ -4,7 +4,7 @@ created: '2026-10-13T04:03:49.232+02:00'
 id: 6342b261-1cd0-4cdb-8ceb-70c284b8e2dd
 status: open
 type: rsk
-updated: '2026-12-25T00:13:16.691+01:00'
+updated: '2026-12-25T00:46:07.322+01:00'
 version: 1.0.0
 ---
 
@@ -43,7 +43,7 @@ reduce
 Designed, not yet implemented:
 
 - Per-line isolation (REQ d20e1a61-7dad-4978-812b-53f35287acf4, DEC 1aa08a7f-1dce-4b15-a1ba-ca2367ad2da5): a line that fails to parse, fails validation, lies in the wrong shard, or duplicates an id is excluded from the in-memory graph and reported; all other lines and shards load; the shard is read-only for API writes until a later detected change of the shard leaves it without invalid lines, so an API rewrite cannot silently drop the invalid lines. Merge-conflict markers are invalid lines.
-- Dangling edges (REQ e3883e45-2df2-46c0-8a18-1178f86c3ae6): an otherwise valid edge whose node is missing, invalid or of a type that is not allowed stays loaded and unchanged in its shard, is marked and reported, is not followed by traversals, and does not make its shard read-only; its status is re-evaluated as part of every node-shard reload, and it is active again when the node line is restored or fixed.
+- Dangling edges (REQ e3883e45-2df2-46c0-8a18-1178f86c3ae6): an otherwise valid edge whose node is missing, invalid or of a type that is not allowed stays loaded with its line kept in its shard, is marked and reported, is not followed by traversals, and does not make its shard read-only; its status is re-evaluated as part of every node-shard reload, and it is active again when the node line is restored or fixed.
 - Reloads under the single write lock (REQ 6d237d5a-0bab-4bce-b331-51d4a2c008c2): reloads and API writes do not interleave, so neither an API write nor an external change is lost, and the dangling status is never evaluated against a half-changed node set.
 - No lost updates (REQ 3595f46a-0f4e-4a7e-b64b-4c21f0fb460a): an API write to a shard that changed outside the API first reloads it, so the out-of-band change is kept.
 - Endpoint constraints (REQ dbf313a2-9d40-4d7b-9938-2ebb4b43d816): the API rejects an edge whose endpoint types are not allowed; out of band, such an edge is a dangling edge.

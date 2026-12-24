@@ -4,7 +4,7 @@ created: '2026-12-23T11:02:23.174+01:00'
 id: feat-22-spec-followup
 status: review
 type: feat
-updated: '2026-12-25T00:29:51.013+01:00'
+updated: '2026-12-25T00:47:12.339+01:00'
 version: 1.0.0
 ---
 
@@ -146,6 +146,11 @@ Conventions, carried over from FEAT feat-4-spike-cmp: accepted DECs keep their b
 - [x] Task 161.160: This plan: ACC-009 re-checked (E4), out-of-scope list (D7), Phase 169 suffixes, status and commits (D8). Done on 2026-12-25.
 - [x] Task 161.170: Regenerate and re-render the UC diagrams; lint; check by search over all current documents, not only the edited ones. Done on 2026-12-25.
 
+#### Phase 162: Minimal Fix and Follow-Up
+
+- [x] Task 162.100: Fix only what makes documents contradict each other (fifth review): E1 (REQ e3883e45, VCR 657d0942, RSK 6342b261, AGENTS.md: the line is kept, not changed or dropped because the edge is dangling), E2 (VCR c1f00430 AC-001 step order), E3 (VCR 7f0c025c AC-008 assertion on the lock wait removed), D2 (REQ 0bdb2cfa and VCR 975c2f85: creates through the API). Done on 2026-12-25.
+- [x] Task 162.110: Move the open design topics (lock fairness and detection bound, outside-edit race, dangling-edge evaluation and reader view, less restatement) and the remaining minor findings of the fifth review into [issue #35](https://github.com/dfch/biz.dfch.GraphMgr/issues/35). Done on 2026-12-25.
+
 #### Phase 165: Review Findings
 
 - [x] Task 165.100: AGENTS.md: "Project state" restated as done (E1); the single-writer enforcement across processes open in issue #31 (G3); the embeddings line points to issue #26 and the owner decisions (I1). Done on 2026-12-23.
@@ -205,7 +210,7 @@ Conventions, carried over from FEAT feat-4-spike-cmp: accepted DECs keep their b
 
 ### Current Status
 
-**As of 2026-12-25**: All 44 TSK items done, TSK 066a53fa `done`, all acceptance criteria met; review findings fixed in Phase 165; review follow-up (D4, D8, S1, I2 to I5) done in Phase 167; second review follow-up done in Phase 168; dangling edges (option B), id allocation and reloads under the lock done in Phase 169. RSK 6342b261 assessment values confirmed by the owner on 2026-12-25 (residual unchanged); fourth review follow-up done in Phase 161. [PR #30](https://github.com/dfch/biz.dfch.GraphMgr/pull/30) is open; open: the merge, then closing issue #22 and this plan `done` (Task 170.120). Follow-up issues: #26 (search design), #27 (query operations), #28 (authentication and network interfaces), #29 (type evolution), #31 (single-writer enforcement); QA questions 0.0060 and 0.0070 answered by the owner (Decisions Made of 2026-12-23 20:28).
+**As of 2026-12-25**: All 44 TSK items done, TSK 066a53fa `done`, all acceptance criteria met; review findings fixed in Phase 165; review follow-up (D4, D8, S1, I2 to I5) done in Phase 167; second review follow-up done in Phase 168; dangling edges (option B), id allocation and reloads under the lock done in Phase 169. RSK 6342b261 assessment values confirmed by the owner on 2026-12-25 (residual unchanged); fourth review follow-up done in Phase 161; minimal fix of the fifth review done in Phase 162, open design topics and minor findings moved to issue #35. [PR #30](https://github.com/dfch/biz.dfch.GraphMgr/pull/30) is open; open: the merge, then closing issue #22 and this plan `done` (Task 170.120). Follow-up issues: #26 (search design), #27 (query operations), #28 (authentication and network interfaces), #29 (type evolution), #31 (single-writer enforcement); QA questions 0.0060 and 0.0070 answered by the owner (Decisions Made of 2026-12-23 20:28).
 
 ### Blockers
 
@@ -214,6 +219,10 @@ Conventions, carried over from FEAT feat-4-spike-cmp: accepted DECs keep their b
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-25 00:50:30.000+01:00 - Phase 162: minimal fix; follow-up issue #35
+
+The fifth `/review-feature` run (b129b082e..af1fc1262) found nothing blocking; four items should be fixed (E1, E2, E3, D1) and two were design issues (G1 lock fairness, D1 outside-edit race). Fixed here: E1, E2, E3 and D2. Moved to [issue #35](https://github.com/dfch/biz.dfch.GraphMgr/issues/35): G1, D1 and the minor findings G2 to G4, D3 to D8, S1, S2, I1 to I4, together with the design topics "dangling-edge evaluation and reader view" and "less restatement". I5 (af1fc1262 in the commit list) is done.
 
 #### 2026-12-25 00:30:00.000+01:00 - Phase 161: fourth review follow-up done
 
@@ -266,6 +275,10 @@ Created from TSK 066a53fa-5f53-4b60-9476-a990cf646b0d (44 items) for [issue #22]
 ### Decisions Made
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-25 00:50:00.000+01:00 - Stop the review loop; minimal fix and follow-up issue #35 (owner decision)
+
+The five reviews did not converge: each round reviewed the text of the previous round and found about as many new gaps as it closed, because the later phases of this feature specified new concurrency and consistency rules inside a documentation-alignment feature, and each rule is restated in many documents. The owner decided to close this feature with a minimal fix of the contradictions (Phase 162) and to move the open design topics and the remaining minor findings into [issue #35](https://github.com/dfch/biz.dfch.GraphMgr/issues/35), to be planned and refined before spec text is written. No further review of this feature.
 
 #### 2026-12-25 00:22:32.377+01:00 - Fourth review: Phase 161; dangling edges can be updated (owner decisions)
 
@@ -349,6 +362,7 @@ L2 leaves the choice open for DEC bodies (an `## Updates` note, or accept as "as
 - 3bf15a17b docs: second review follow-up, cross-shard re-validation as its own REQ (Phase 168)
 - bcea560fd docs: dangling edges (option B), id allocation, reloads under the lock (Phase 169)
 - b129b082e docs: RSK 6342b261 residual unchanged (owner decision)
+- af1fc1262 docs: fourth review follow-up (Phase 161)
 - [PR #30](https://github.com/dfch/biz.dfch.GraphMgr/pull/30): feat-22-spec-followup into `dev`
 
 ### More Information
