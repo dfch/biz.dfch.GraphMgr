@@ -11,7 +11,13 @@ Two checks, both must pass:
      (one line, no other word, no expression), and <job id> is a recipe of the justfile
      (`just --summary`), so that the job name is the gate name (REQ-005);
    * the `name:` of a job, if it has one, is its id;
-   * a `run:` step has only the keys `name`, `run` and `env`, and no step has `shell:`.
+   * a `run:` step has only the keys `name`, `run` and `env`, and no step has `shell:`;
+   * a workflow with the trigger `pull_request_target` (Phase 159) runs with the token and
+     the cache of the base repository, so it must never check out the code of the pull
+     request: no `actions/checkout` step of it may have a `ref:` or `repository:` derived
+     from the head of the pull request (`head.sha`, `head.ref`, `head.repo`,
+     `github.head_ref`, `refs/pull/...`) or `allow-unsafe-pr-checkout`, and each must set
+     `persist-credentials: false`.
    The commit range of `commit-check` comes from the event payload of GitHub
    (commit_check.py), so its step needs no expression and no shell either.
 2. actionlint with shellcheck in the pinned container ACTIONLINT_IMAGE of
@@ -50,6 +56,10 @@ from _lib import (
 RUN_PATTERN = re.compile(r"just ([a-z][a-z0-9-]*)")
 RUN_STEP_KEYS = {"name", "run", "env"}
 PERMISSIONS = {"contents": "read"}
+PULL_REQUEST_TARGET = "pull_request_target"
+CHECKOUT = "actions/checkout@"
+# A `ref:` or `repository:` of a checkout that points to the code of the pull request.
+HEAD_PATTERN = re.compile(r"head\.(sha|ref|repo)|head_ref|refs/pull/|merge_commit_sha", re.IGNORECASE)
 
 
 def recipes_of(justfile: Path) -> set[str]:
@@ -66,7 +76,35 @@ def recipes_of(justfile: Path) -> set[str]:
     return recipes
 
 
-def job_problems(where: str, job_id: str, job: Any, recipes: set[str]) -> list[str]:
+def triggers_of(data: dict[Any, Any]) -> set[str]:
+    """Return the event names of the `on:` of a workflow (YAML 1.1 reads the key `on` as True)."""
+    on = data.get("on", data.get(True))
+    if isinstance(on, str):
+        return {on}
+    if isinstance(on, (list, dict)):
+        return {str(name) for name in on}
+    return set()
+
+
+def checkout_problems(place: str, step: dict[Any, Any]) -> list[str]:
+    """Check one `actions/checkout` step of a pull_request_target workflow."""
+    options = step.get("with") if isinstance(step.get("with"), dict) else {}
+    problems: list[str] = []
+    for key in ("ref", "repository"):
+        value = options.get(key)
+        if value is not None and HEAD_PATTERN.search(str(value)):
+            problems.append(
+                f"{place}: a {PULL_REQUEST_TARGET} workflow must not check out the pull request "
+                f"(`{key}: {value}`); check out the default branch, without `ref:`"
+            )
+    if str(options.get("allow-unsafe-pr-checkout", "false")).lower() != "false":
+        problems.append(f"{place}: a {PULL_REQUEST_TARGET} workflow must not set `allow-unsafe-pr-checkout`")
+    if str(options.get("persist-credentials", "true")).lower() != "false":
+        problems.append(f"{place}: a {PULL_REQUEST_TARGET} workflow must set `persist-credentials: false`")
+    return problems
+
+
+def job_problems(where: str, job_id: str, job: Any, recipes: set[str], pull_request_target: bool = False) -> list[str]:
     """Check one job of a workflow."""
     if not isinstance(job, dict):
         return [f"{where}: the job is not a mapping"]
@@ -84,6 +122,8 @@ def job_problems(where: str, job_id: str, job: Any, recipes: set[str]) -> list[s
             continue
         if "shell" in step:
             problems.append(f"{place}: the step has a `shell:` key")
+        if pull_request_target and str(step.get("uses", "")).startswith(CHECKOUT):
+            problems += checkout_problems(place, step)
         if "run" not in step:
             continue
         extra = sorted(set(map(str, step)) - RUN_STEP_KEYS)
@@ -119,8 +159,9 @@ def workflow_problems(path: Path, recipes: set[str]) -> tuple[int, list[str]]:
     jobs = data.get("jobs")
     if not isinstance(jobs, dict) or not jobs:
         return 0, [*problems, f"{path}: the workflow has no jobs"]
+    pull_request_target = PULL_REQUEST_TARGET in triggers_of(data)
     for job_id, job in jobs.items():
-        problems += job_problems(f"{path}: job {job_id!r}", str(job_id), job, recipes)
+        problems += job_problems(f"{path}: job {job_id!r}", str(job_id), job, recipes, pull_request_target)
     return len(jobs), problems
 
 

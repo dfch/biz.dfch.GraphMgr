@@ -30,8 +30,9 @@ validate:
     uv run --frozen python scripts/gates/validate.py
 
 # The rule of the commit-msg hook in .pre-commit-config.yaml, for each
-# non-merge commit of the range. Without a range: the event of GitHub Actions,
-# else origin/dev..HEAD.
+# non-merge commit of the range that is not on a protected branch (for a push:
+# not on another protected branch). Without a range: the event of GitHub
+# Actions, else origin/dev..HEAD.
 
 # Gate: the commit messages of the range follow Conventional Commits.
 [positional-arguments]
@@ -39,10 +40,12 @@ commit-check *range:
     uv run --frozen python scripts/gates/commit_check.py "$@"
 
 # The branch model of the release SOP: a pull request into main must come from
-# release/* of this repository, not from a fork. Reads the pull_request event of
-# GitHub Actions (workflow branch-flow.yml, also on a changed base); other events
-# and a local run without an event pass. Simulate: --base REF --head REF, and
-# optionally --base-repo OWNER/NAME --head-repo OWNER/NAME.
+# release/* of this repository, not from a fork. In GitHub Actions (workflow
+# branch-flow.yml, pull_request_target, also on a changed base) it takes the pull
+# request number from the event and reads the current pull request from the REST
+# API with GITHUB_TOKEN; it fails closed (exit 2) without them. Other events and
+# a local run without an event pass. Simulate without a token: --base REF --head
+# REF, and optionally --base-repo OWNER/NAME --head-repo OWNER/NAME.
 
 # Gate: a pull request into main comes from a release/* branch of this repository.
 [positional-arguments]

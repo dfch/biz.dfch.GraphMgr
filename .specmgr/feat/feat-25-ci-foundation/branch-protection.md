@@ -5,6 +5,10 @@ REQ-012, REQ-014, ACC-006 to ACC-008, ACC-010). It is plain Markdown, not a spec
 (`.specmgr/**`). The branch model and the release procedure that these settings protect are in the SOP "Release: Branch
 Model and Release Procedure" (owner decisions of 2026-12-24, Phase 157). Phase 158 hardened the target for more than one
 contributor (owner decisions of 2026-12-24, Phase 158): every control holds regardless of who opens a pull request.
+Phase 159 (the second review, owner decisions of 2026-12-25) added the ruleset `release-branches-create`, moved
+`check-branch-flow` to `pull_request_target` with the current pull request read from the REST API, replaced the
+inferred bypass scope by the evidence of a probe repository, and states the limits of the controls ("The limits of
+the controls").
 
 ## Who does what
 
@@ -15,8 +19,8 @@ contributor (owner decisions of 2026-12-24, Phase 158): every control holds rega
 - For each change, the GET output before and after the change goes to the plan's Updates (REQ-012).
 - The agents that wrote this document ran GET calls only.
 
-The tasks: 160.110 (settings, and the `dev`, `release/*` and tag rulesets), 160.120 (the throwaway pull request),
-160.130 (the `main` rulesets, at the first release).
+The tasks: 160.110 (settings, and the `dev`, `release/*`, `release-branches-create` and tag rulesets), 160.120 (the
+throwaway pull requests), 160.130 (the `main` rulesets, at the first release).
 
 ## The before state (read on 2026-12-23 21:00 +01:00, GET only)
 
@@ -47,14 +51,16 @@ collaborators.
 
 ### Rulesets
 
-Eight rulesets. Each protected branch target (`dev`, `main`, `release/*`) has two rulesets (owner decision 4 of
+Nine rulesets. Each protected branch target (`dev`, `main`, `release/*`) has two rulesets (owner decision 4 of
 Phase 158, which supersedes Q5):
 
 - **`<name>-checks`**, with **no bypass actors**: the rules that nobody may skip, the admin included.
 - **`<name>-review`**, with the admin role as the only bypass actor, in mode `pull_request`: the required review.
 
-The two tag rulesets: `release-tags` makes the release tags immutable for everyone, and `release-tags-create` allows
-only the admin to create them (owner decision 5 of Phase 158).
+The branch ruleset `release-branches-create` allows only the admin to create a `release/*` branch (owner decision G2
+of 2026-12-25, Phase 159; the same pattern as the tags). The two tag rulesets: `release-tags` makes the release tags
+immutable for everyone, and `release-tags-create` allows only the admin to create them (owner decision 5 of
+Phase 158).
 
 | Ruleset | `target` | `conditions.ref_name.include` | `bypass_actors` | Rules |
 |---|---|---|---|---|
@@ -64,6 +70,7 @@ only the admin to create them (owner decision 5 of Phase 158).
 | `main-review` | `branch` | `["refs/heads/main"]` | `RepositoryRole` 5 (admin), `pull_request` | as `dev-review` |
 | `release-checks` | `branch` | `["refs/heads/release/**"]` | none | as `dev-checks`, with `do_not_enforce_on_create` **true** |
 | `release-review` | `branch` | `["refs/heads/release/**"]` | `RepositoryRole` 5 (admin), `pull_request` | as `dev-review` |
+| `release-branches-create` | `branch` | `["refs/heads/release/**"]` | `RepositoryRole` 5 (admin), **`always`** | `creation` |
 | `release-tags` | `tag` | `["refs/tags/v*"]` | none | `deletion`, `update`, `non_fast_forward` |
 | `release-tags-create` | `tag` | `["refs/tags/v*"]` | `RepositoryRole` 5 (admin), **`always`** | `creation` |
 
@@ -83,7 +90,10 @@ of Phase 158):
   a pointless merge of `main` into `release/x.y` first, because the release merge commit on `main` is on no release
   branch. `do_not_enforce_on_create` is false on `dev` and `main`, and true on `release/*`: a release branch is created
   by a push of the `dev` tip (SOP step 2), whose checks ran on `dev`; the checks must not stop the creation of the
-  branch. Every later change of `release/x.y` comes through a pull request with all checks.
+  branch. Every later change of `release/x.y` comes through a pull request with all checks. The probe of 2026-12-25
+  (Phase 159, "Evidence: the probe repository") confirmed it: the `pull_request` rule of `release-checks` does not
+  stop the creation of a branch, the required checks are not enforced on the creation, and every later push needs a
+  pull request with the checks, also for the admin. Who may create the branch is set by `release-branches-create`.
 - `code_scanning`: tool `CodeQL`, `security_alerts_threshold` `high_or_higher`, `alerts_threshold` `none`. A pull
   request is blocked by a new CodeQL alert with security severity High or Critical. It is not a status check; GitHub
   evaluates it in the merge box.
@@ -113,12 +123,17 @@ How the two rulesets of a branch work together (GitHub docs, read on 2026-12-24)
   <https://github.blog/news-insights/product-news/github-repository-rules-are-now-generally-available/>) describes
   exactly this pattern: "you can write a couple of rulesets, one with a bypass list narrowly scoped", layered with
   another ruleset with an empty bypass list, so that "administrators can bypass pull requests while still requiring
-  the important CodeQL checks to run". The current docs do not state the per-ruleset scope in one sentence; it follows
-  from the aggregation above (the rules of the checks ruleset apply to everybody, because it has no bypass list).
+  the important CodeQL checks to run". The current docs do not state the per-ruleset scope in one sentence. The probe
+  of 2026-12-25 confirmed it empirically (Phase 159, "Evidence: the probe repository", G4a to G4c): the admin's own
+  pull request is blocked by a normal merge (review required), is merged with `gh pr merge --merge --admin` (the
+  bypass of the review ruleset), and is rejected also with `--admin` when a required check of a checks ruleset
+  without bypass is missing ("Required status check "never-runs" is expected.").
 - **Consequences:** nobody, the admin included, can skip the required checks, the `code_scanning` rule, the merge-only
   rule, the deletion block or the force-push block, and nobody can push directly to a protected branch. The admin can
   merge their own pull request without a second person: GitHub does not let the author approve their own pull request,
-  and the admin bypasses the review ruleset in the merge box ("For pull requests only": "The selected actor is now
+  and the admin bypasses the review ruleset with `gh pr merge <n> --merge --admin` or the bypass checkbox in the merge
+  box; a merge without it is blocked (probe G4a, G4b). This is the admin's normal merge path ("For pull requests
+  only": "The selected actor is now
   required to open a pull request [...] can then choose to bypass any branch protections and merge that pull
   request", "Creating rulesets for a repository",
   <https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/creating-rulesets-for-a-repository>).
@@ -129,6 +144,22 @@ How the two rulesets of a branch work together (GitHub docs, read on 2026-12-24)
   Today `dfch` is the code owner and the only person with write access, so every approval comes from `dfch`.
 - A required check that is broken for everybody (for example a GitHub outage) can no longer be bypassed in the merge
   box. The admin can still disable or change a ruleset (REQ-012: with the GET output before and after in Updates).
+- "Nobody can skip the checks" has limits; see "The limits of the controls".
+
+The rule of `release-branches-create` (owner decision G2 of 2026-12-25, Phase 159):
+
+- `creation` on `refs/heads/release/**`, bypass the admin role in mode **`always`**: only the admin can create a
+  `release/*` branch (SOP step 2). The mode is `always`, not `pull_request`, because a branch is created by a push or
+  `POST git/refs`, not by a pull request; `exempt` is not used, so that each creation leaves a bypass entry in the
+  audit log. The bypass covers only the `creation` rule of this ruleset: the admin cannot push to, force-push or
+  delete a release branch (`release-checks` has no bypass actors). Probe T1, T2: the admin's creation is accepted
+  with "Bypassed rule violations ... Cannot create ref due to creations being restricted". A non-admin was not
+  available to the probe; the rule type is documented ("Only allow users with bypass permission to create matching
+  refs.").
+- The creation is not checked by a pull request (probe T5): the admin can create a release branch whose tip is a new
+  commit. Therefore the push run of `commit-check` does not trust the pushed branch itself (Phase 159): it skips only
+  the commits on the other protected branches, so such a commit is checked. The SOP creates the branch from the
+  `dev` tip only.
 
 The rules of the tag rulesets (rule types from the REST reference "Create a repository ruleset" and "Available rules
 for rulesets", read on 2026-12-24):
@@ -169,18 +200,71 @@ From `branch-flow.yml`: `check-branch-flow`.
 request into `main` must come from a `release/*` branch, and from this repository, not from a fork
 (`pull_request.head.repo.full_name` equal to `pull_request.base.repo.full_name`). On `dev` and `release/*` it passes
 every pull request, so it is required in all three checks rulesets (the same list everywhere). `branch-flow.yml` runs on
-the `pull_request` activity types `opened`, `reopened`, `synchronize` and `edited`; GitHub sends `edited` when "the
+the `pull_request_target` activity types `opened`, `reopened`, `synchronize` and `edited` (Phase 159; before:
+`pull_request`); GitHub sends `edited` when "the
 title or body of a pull request was edited, or the base branch of a pull request was changed" (webhook reference,
 `pull_request`, <https://docs.github.com/en/webhooks/webhook-events-and-payloads#pull_request>). So a pull request
 whose base is changed to `main` is checked again against the new base, and only this cheap job runs again on an edit.
 
-For a `pull_request` event the workflow file and the gate scripts come from the pull request itself, so a pull request
-could change a gate. Every path, `.github/` and `scripts/` included, has a code owner (`.github/CODEOWNERS`, with the
-catch-all `* @dfch` and explicit entries for the gate-defining paths), so the review rulesets require
-the code owner's approval for such a change by anybody but the admin, and the fork pull request approval (step 2e) stops
-the workflows of a fork from running before a maintainer has looked at them.
+`check-branch-flow` and `pull_request_target` (owner decision G1 of 2026-12-25, Phase 159, both parts):
 
-The follow-up after PR #30 renders the SVGs with `just render-diagrams`, adds the job `diagrams` to `ci.yml` again,
+- **The current state, not the payload.** The gate takes only the pull request number and the repository from the
+  event payload and reads the current pull request with `GET /repos/{owner}/{repo}/pulls/{number}` (stdlib `urllib`,
+  `GITHUB_TOKEN` passed by `env:`). It checks the current `base.ref`, `head.ref`, `base.repo.full_name` and
+  `head.repo.full_name`. A re-run of an old job, or a run that started before a base change, checks the pull request
+  as it is now. It fails closed (exit 2) without a token, on a network error, on an answer other than HTTP 200, and
+  on a pull request or push event whose payload is missing or unreadable. The local simulation `--base`/`--head`
+  needs no token.
+- **The workflow and the gate come from the default branch.** With `pull_request_target`, "the workflow, and any
+  subsequent `actions/checkout` call that does not specify a `ref`, is taken from the base repository's default
+  branch, not from the pull request" (GitHub Docs, "Securely using pull_request_target",
+  <https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target>; since 2025-12-08 always
+  the default branch, also for a pull request into `main` or `release/*`: GitHub Changelog 2025-11-07, "Actions
+  pull_request_target and environment branch protections changes"). The events reference gives `GITHUB_SHA` "Last
+  commit on default branch" and `GITHUB_REF` "Default branch"
+  (<https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#pull_request_target>).
+  So a pull request cannot weaken the gate that checks it, a base change is checked at once, and a fork run needs no
+  approval (the approval of step 2e applies to `pull_request` runs of forks).
+- **The checkout has no `ref`.** A checkout of `github.event.pull_request.base.sha` would be wrong: the workflow file
+  comes from `dev`, and before the first release `main` holds only "Initial commit", without a `justfile` or gate, so
+  the job would fail for every pull request into `main`. Without `ref` the checkout is the default branch, the same
+  commit as the workflow file.
+- **Security rules** (`branch-flow.yml`; `just check-workflows` enforces the first two for every
+  `pull_request_target` workflow, with good and bad fixtures in `scripts/gates/fixtures/workflows/`):
+  - no checkout of a ref or repository derived from the head of the pull request (`head.sha`, `head.ref`,
+    `head.repo`, `github.head_ref`, `refs/pull/...`, `merge_commit_sha`), and no `allow-unsafe-pr-checkout`;
+  - `persist-credentials: false`;
+  - `permissions: contents: read` for the workflow, `contents: read` and `pull-requests: read` for the job; no secret
+    other than `GITHUB_TOKEN`; no `${{ github.event.pull_request.* }}` in a `run:` line (`check-workflows` allows only
+    `run: just <job id>`); the gate reads the payload file and the API as data.
+  - The setup action `./.github/actions/setup` comes from the same default-branch checkout; it installs uv, just
+    (and on request pre-commit and the .NET SDK) at pinned versions, and `uv run --frozen` installs the locked
+    dependencies of the default branch. No code of the pull request is run. A `pull_request_target` run has only
+    read access to the cache of the default branch (same GitHub Docs page), so it cannot poison the cache.
+- **zizmor** reports the trigger as `dangerous-triggers` (high). `branch-flow.yml` has an inline
+  `# zizmor: ignore[dangerous-triggers]` on the trigger line, with the reason; `.github/zizmor.yml` has no global
+  entry, so a new `pull_request_target` workflow is reported again. `just workflow-scan`: "No findings to report.
+  Good job! (1 ignored, 16 suppressed)".
+- **The check run is on the head commit of the pull request.** A required status check is matched by name and
+  `integration_id` (15368, GitHub Actions). A `pull_request_target` run reports its check run on the head SHA of the
+  pull request, so the context `check-branch-flow` of `dev-checks`, `main-checks` and `release-checks` stays as it is.
+  The GitHub docs do not state this in one sentence ("Securely using pull_request_target" lists "posting
+  authenticated status checks" as a use of the event; GitHub Changelog 2023-10-26, "Requiring workflows with
+  rulesets now supports the pull_request_target trigger"). Checked on 2026-12-25 with GET on a public repository:
+  the `pull_request_target` run 25065836427 of `python/cpython` has the check suite 66569104174 with `head_sha`
+  `dc198395...` and `head_branch` `fix-minor-typos-in-bdb-rst` (the pull request head), and its check run
+  `documentation-links` (app 15368) has the same `head_sha`. Confirm it on the first pull request after the merge of
+  this change (Task 160.120).
+- **Precondition: an Actions event policy (open owner point, Phase 159).** Since 2026-12-02 GitHub blocks
+  `pull_request_target` by default in public repositories, "unless an applicable Actions event policy explicitly
+  allows them" (GitHub Changelog 2026-11-02, "pull_request_target blocked by default December 2"; "Securely using
+  pull_request_target": "GitHub provides a default event policy that blocks the `pull_request_target` event in
+  public repositories"). This repository is public and has no Actions policy (GET `.../actions/policies`:
+  `{"total_count":0,"policies":[]}`, 2026-12-25). Without a policy that allows the event for
+  `.github/workflows/branch-flow.yml`, the job never runs, so the required check `check-branch-flow` never reports
+  and blocks every pull request. See "Points for the owner".
+
+The follow-up after PR #30 renders the SVGsThe follow-up after PR #30 renders the SVGs with `just render-diagrams`, adds the job `diagrams` to `ci.yml` again,
 and then adds `diagrams` as the 16th required check with the read-modify-PUT pattern below to the three checks
 rulesets. Add the check only after the job is on the target branch (see the warning in "The order").
 
@@ -228,10 +312,12 @@ Notes:
   /repos/{owner}/{repo}/actions/permissions/fork-pr-contributor-approval` with `approval_policy` one of
   `first_time_contributors_new_to_github`, `first_time_contributors`, `all_external_contributors` (answer 204), and
   `GET` on the same path (REST reference "GitHub Actions permissions",
-  <https://docs.github.com/en/rest/actions/permissions?apiVersion=2022-11-28>). No workflow uses
-  `pull_request_target`, which this setting does not cover.
+  <https://docs.github.com/en/rest/actions/permissions?apiVersion=2022-11-28>). This setting does not cover
+  `pull_request_target`, which `branch-flow.yml` uses since Phase 159; that workflow runs only the default branch's
+  code.
 - `allow_update_branch` (decision 9): `strict` is on for `dev` and `release/*`, so the "Update branch" button of a pull
-  request merges the base into the head without a local checkout.
+  request merges the base into the head without a local checkout. Never use it on a pull request whose head is
+  `release/x.y` (see "Points for the owner", "`strict` and merge commits").
 - `delete_branch_on_merge` (decision 10): the head branch of a merged pull request is deleted, so feature branches go
   away after the merge. `release/x.y` stays: it is the head of the release pull request into `main` and of the
   back-merge into `dev`, and the `deletion` rule of `release-checks` blocks its deletion. GitHub docs "Managing the
@@ -251,12 +337,13 @@ Notes:
    CodeQL **before** the `code_scanning` rule: the rule needs CodeQL results for the commit and for the branch that
    the pull request updates. Without the default setup there are no results, and every pull request waits for them.
    Wait until the first CodeQL analysis of `dev` is finished (step 2c check).
-3. POST the rulesets `dev-checks` and `dev-review`, and together with them `release-checks` and `release-review`
-   (step 3b) and the tag rulesets `release-tags` and `release-tags-create` (step 3c) (Task 160.110). None needs a
+3. POST the rulesets `dev-checks` and `dev-review`, and together with them `release-checks`, `release-review` and
+   `release-branches-create` (step 3b) and the tag rulesets `release-tags` and `release-tags-create` (step 3c)
+   (Task 160.110). None needs a
    check run on `main`: `release/*` branches are created from `dev`, so `ci.yml`, `branch-flow.yml` and their 15
    required jobs are on them from the start, and the tag rulesets have no status checks.
-4. Open a throwaway pull request whose failing gate must block the merge, for the admin too (Task 160.120, ACC-006),
-   then close it without a merge and delete its branch.
+4. Open a throwaway pull request whose failing gate must block the merge, for the admin too, and a green one that the
+   admin merges with `--admin` (Task 160.120, ACC-006); close the red one without a merge and delete its branch.
 5. Create the rulesets `main-checks` and `main-review` at the first release (Task 160.130, ACC-007): after the release
    pull request `release/0.1` -> `main` is merged (SOP), `ci.yml` and `branch-flow.yml` are on `main`. Until then
    `main` holds only "Initial commit".
@@ -317,8 +404,15 @@ gh api -X PATCH "${REPO}/code-scanning/default-setup" --input - <<'JSON'
 JSON
 ```
 
-The answer is 200 or 202 (202 with `run_id` and `run_url` of the first analysis). A 422 means a language is not
-found on the default branch; that happens only before step 1.
+The answer is 200 or 202 (202 with `run_id` and `run_url` of the first analysis). A 422 ("One or more languages you
+selected are not present in the repository.") means that GitHub's language statistics do not list a language yet.
+They lag behind the default branch: on 2026-12-24 23:18, after the merge of PR #32, `/languages` still gave only
+`{"Python":133569}`, the state before the merge, and the CodeQL default setup offered `["actions","python"]`.
+Recovery: wait, then read `gh api "${REPO}/languages"` and `gh api "${REPO}/code-scanning/default-setup" --jq
+.languages`; when both list the language (here `C#` and `csharp`), repeat the PATCH unchanged. On 2026-12-25 00:28
+GitHub had recalculated without a further merge (`{"Python":240760,"C#":12514,"Shell":6390,"Just":4750}`), and the
+retry answered 202 with `run_id` 51686367153; that first analysis succeeded for `actions`, `csharp` and `python` with
+0 results each.
 
 Check:
 
@@ -455,7 +549,7 @@ gh api --method POST "${REPO}/rulesets" --input "${D}/ruleset-dev-review.json" -
 
 Write down the `id` of each answer; they go to the plan's Updates.
 
-### Step 3b: the `release` rulesets (POST)
+### Step 3b: the `release` rulesets and `release-branches-create` (POST)
 
 The `dev` bodies with these changes: the names `release-checks` and `release-review`, `conditions.ref_name.include`
 `["refs/heads/release/**"]`, and `do_not_enforce_on_create` true in `release-checks`. Make them from the `dev` files,
@@ -473,7 +567,30 @@ jq '.rules[] | select(.type == "required_status_checks") | .parameters
   "${D}/ruleset-release-checks.json"   # true, true, 15
 gh api --method POST "${REPO}/rulesets" --input "${D}/ruleset-release-checks.json" --jq '{id, name, enforcement}'
 gh api --method POST "${REPO}/rulesets" --input "${D}/ruleset-release-review.json" --jq '{id, name, enforcement}'
+
+cat > "${D}/ruleset-release-branches-create.json" <<'JSON'
+{
+  "name": "release-branches-create",
+  "target": "branch",
+  "enforcement": "active",
+  "conditions": {
+    "ref_name": { "include": ["refs/heads/release/**"], "exclude": [] }
+  },
+  "bypass_actors": [
+    { "actor_id": 5, "actor_type": "RepositoryRole", "bypass_mode": "always" }
+  ],
+  "rules": [
+    { "type": "creation" }
+  ]
+}
+JSON
+
+jq empty "${D}/ruleset-release-branches-create.json"
+gh api --method POST "${REPO}/rulesets" --input "${D}/ruleset-release-branches-create.json" \
+  --jq '{id, name, target, enforcement}'
 ```
+
+The body is the one that the probe of 2026-12-25 applied as ruleset 30462518 (Phase 159).
 
 ### Step 3c: the tag rulesets `release-tags` and `release-tags-create` (POST)
 
@@ -581,18 +698,20 @@ To remove a check, use `map(select(.context != "<name>"))` instead of the additi
 
 ## The checks after the rulesets
 
-After step 3 (and the same for the `release` and tag rulesets after steps 3b and 3c, and for `main` after step 5):
+After step 3 (and the same for the `release`, `release-branches-create` and tag rulesets after steps 3b and 3c, and for
+`main` after step 5):
 
 ```bash
 gh api "${REPO}/rulesets" --jq '.[] | {id, name, target, enforcement}'
 gh api "${REPO}/rulesets/<id>" --jq '{name, target, enforcement, conditions, bypass_actors,
   rules: [.rules[] | {type, parameters}]}'
 gh api "${REPO}/rules/branches/dev" --jq '[.[] | {type, ruleset_id}]'
+gh api "${REPO}/rules/branches/release/0.1" --jq '[.[] | {type, ruleset_id}]'
 ```
 
 Expected:
 
-- 8 rulesets after step 5 (6 after step 3c), each `enforcement` `active`, with the `target`,
+- 9 rulesets after step 5 (7 after step 3c), each `enforcement` `active`, with the `target`,
   `conditions.ref_name.include`, `bypass_actors` and rule types of the table in "The target state".
 - `<name>-checks`: `bypass_actors` `[]`; rules `deletion`, `non_fast_forward`, `pull_request` (0 approvals,
   `["merge"]`), `required_status_checks` with the 15 contexts, `code_scanning`; `strict` false only on `main-checks`,
@@ -601,8 +720,11 @@ Expected:
   approval, `require_code_owner_review` true, `dismiss_stale_reviews_on_push` true, `["merge"]`.
 - `release-tags`: `bypass_actors` `[]`; `deletion`, `update`, `non_fast_forward`. `release-tags-create`: one bypass
   actor, `actor_id` 5, `RepositoryRole`, `always`; `creation`.
+- `release-branches-create`: one bypass actor, `actor_id` 5, `RepositoryRole`, `always`; `creation`.
 - `rules/branches/dev` lists six rules: the five types of `dev-checks` and the `pull_request` of `dev-review` (two
-  `pull_request` entries with different `ruleset_id`).
+  `pull_request` entries with different `ruleset_id`). `rules/branches/release/0.1` (a name that does not need to
+  exist) lists seven: the five of `release-checks`, the `pull_request` of `release-review` and the `creation` of
+  `release-branches-create`.
 
 ACC-006 (Task 160.120): a throwaway branch with a failing gate (for example a file without an SPDX header and not
 covered by `REUSE.toml`, which fails `reuse-lint`), a pull request into `dev` opened by the admin, then:
@@ -617,6 +739,64 @@ Expected: `mergeStateStatus` `BLOCKED`, the failing gate in `failed`, and the me
 the bypass of `dev-review` does not cover the required checks of `dev-checks`. Close the pull request with
 `gh pr close <n> --delete-branch`.
 
+The positive case (Task 160.120, Phase 159): a second throwaway pull request of the admin into `dev` with every check
+green (for example a one-line change of a comment):
+
+```bash
+gh pr merge <n> --merge            # must be rejected: review required (the admin is the author)
+gh pr merge <n> --merge --admin    # must succeed: the bypass of dev-review, with every check of dev-checks green
+```
+
+Expected, as in the probe (G4a, G4b): the merge without `--admin` is rejected ("the base branch policy prohibits the
+merge"), and the merge with `--admin` creates a merge commit. In the same pull request, confirm that the check run
+`check-branch-flow` of the `pull_request_target` workflow is attached to the head commit
+(`gh pr view <n> --json statusCheckRollup`). Revert the change with a normal pull request if it is not wanted on
+`dev`.
+
+## The limits of the controls
+
+Stated plainly (review finding I3 of Phase 159):
+
+1. **The gates of `ci.yml` run the code of the pull request.** For a `pull_request` event the workflow file and the
+   gate scripts come from the pull request (its merge commit), so a pull request can change or weaken a gate and be
+   checked by its own version. For every contributor except the admin, the code owner review of the `<name>-review`
+   rulesets covers this: every path has a code owner (catch-all `* @dfch`), and `.github/`, `scripts/`, the
+   `justfile` and `tools/` are listed explicitly. `check-branch-flow` is not affected since Phase 159: with
+   `pull_request_target` its workflow and gate come from the default branch.
+2. **A required check is matched only by its name and the app.** A context with `integration_id` 15368 is satisfied by
+   any GitHub Actions job with that name, also by a job that a pull request adds to a workflow of its own. Again the
+   code owner review covers this for every contributor except the admin.
+3. **The admin can weaken a gate in their own pull request** and merge it through the bypass of the review ruleset.
+   So "nobody can skip the checks" means: nobody can merge with a red or missing required check, but the checks are
+   the checks as the pull request defines them. The admin's own changes to `.github/`, `scripts/`, the `justfile` and
+   `tools/` are reviewed by nobody but the admin.
+
+## Evidence: the probe repository (2026-12-25, owner decision G3 (a), Phase 159)
+
+The owner had the open points on the creation of a release branch and on the bypass scope checked on a throwaway
+public repository, `dfch/graphmgr-ruleset-probe`, with the bodies of this document: `release-checks` (ruleset id
+30462514), `release-review` (30462515), `release-branches-create` (30462518), and for the tests on `main`
+`main-checks-lite` (30462573: `deletion`, `non_fast_forward`, `pull_request` with 0 approvals and merge only, no
+bypass) and `main-review` (30462575: the `dev-review` body). CODEOWNERS on the probe's `main` is `* @dfch`.
+
+| Test | Action (admin) | Result |
+|---|---|---|
+| T1 | `git push origin HEAD:refs/heads/release/test` (tip = `main`) | accepted; "Bypassed rule violations ... Cannot create ref due to creations being restricted" |
+| T2 | `POST git/refs` `refs/heads/release/test2` | accepted |
+| T3 | push of a new commit to the existing `release/test` | rejected, GH013: "Changes must be made through a pull request", "15 of 15 required status checks are expected", "Waiting for Code Scanning results" |
+| T4 | delete `release/test2` | rejected, GH013: "Cannot delete this branch" |
+| T5 | push that creates `release/test3` with a new commit that is on no other branch | accepted, only the `creation` rule bypassed |
+| G4a | PR #1 `feat-probe` -> `main`, `gh pr merge --merge` | rejected: "the base branch policy prohibits the merge" (`REVIEW_REQUIRED`) |
+| G4b | the same PR, `gh pr merge --merge --admin` | merged (`493d597`) |
+| G4c | `main-checks-lite` with a required check `never-runs` (15368, no bypass); PR #2, `gh pr merge --merge --admin` | rejected: "Required status check "never-runs" is expected."; the PR stays open |
+
+Consequences: the `pull_request` rule of a checks ruleset does not block the creation of a branch (so
+`do_not_enforce_on_create` and `release-branches-create` decide the creation), updates need a pull request with the
+checks also for the admin, the deletion is blocked; the admin's bypass of a review ruleset does not skip the required
+checks of a checks ruleset without bypass (the per-ruleset scope, confirmed). T5 led to the change of `commit-check`
+for push events (Phase 159). Limitation: only the admin account exists, so the case of a non-admin who is blocked from
+creating `release/*` was not exercised. The owner deletes the probe repository; the agents do not touch it.
+
 ## Points for the owner
 
 - **The first release to `main` (resolved by owner decision 3 of 2026-12-24).** `main` is only "Initial commit"
@@ -626,23 +806,59 @@ the bypass of `dev-review` does not cover the required checks of `dev-checks`. C
   `origin/main..origin/dev`: checked 92, failed 1). Since Phase 157, `commit-check` checks only the commits that are
   not yet on a protected branch (`origin/dev`, `origin/main`, `origin/release/*`): everything on those branches was
   checked when its pull request was merged. The same range now gives checked 0, failed 0. So the first release is a
-  normal release pull request `release/0.1` -> `main` (SOP); push runs on protected branches have nothing new to
-  check. The two commits that predate the rule stay (decision 4: no history rewrite).
-- **`strict` and merge commits (resolved by decision 2 of 2026-12-24).** A release merge commit on `main` is on no
-  release branch and not on `dev`. With `strict` on `main`, the next release pull request would be "not up to date"
-  until `main` is merged into the release branch. Therefore `strict` is false on `main`; `dev` and `release/*` keep
-  it. `main` is never merged back into `dev`: its merge commit adds no content that `release/x.y` does not have, and
-  `release/x.y` is merged back into `dev` (SOP).
+  normal release pull request `release/0.1` -> `main` (SOP). Since Phase 159 a push run skips only the commits on the
+  other protected branches (not on the pushed one): the push of the release merge to `main` skips the commits on
+  `origin/dev` and `origin/release/0.1`, so it also passes, and a commit that came onto a protected branch without a
+  pull request (probe T5) is checked. The two commits that predate the rule stay (decision 4: no history rewrite).
+- **`strict` and merge commits (resolved by decision 2 of 2026-12-24; the back-merge by finding E1 of Phase 159).** A
+  release merge commit on `main` is on no release branch and not on `dev`. With `strict` on `main`, the next release
+  pull request would be "not up to date" until `main` is merged into the release branch. Therefore `strict` is false on
+  `main`; `dev` and `release/*` keep it. `main` is never merged back into `dev`: its merge commit adds no content that
+  `release/x.y` does not have, and `release/x.y` is merged back into `dev` (SOP).
+  Because `strict` is on for `dev`, a pull request `release/x.y` -> `dev` is out of date as soon as `dev` moves on, and
+  its "Update branch" would merge `dev` into `release/x.y`: that is forbidden by the branch model and is also rejected,
+  because `release-checks` requires a pull request for every push to a release branch (review finding E1 of Phase
+  159). So the back-merge (SOP step 8) is always a pull request from a short-lived branch that was created from `dev`
+  and merges `origin/release/x.y` with a merge commit; "Update branch" on that pull request is harmless (it merges
+  `dev` into the short-lived branch). The same holds for hotfixes and stabilization fixes: they reach `release/x.y`
+  by a pull request from a short-lived branch created from `release/x.y`.
 - **A pull request whose base is changed to `main` (resolved by decision 1 of Phase 158).** `check-branch-flow` runs
-  in `branch-flow.yml`, which also runs on the activity type `edited`; the gate checks the current base of the payload.
+  in `branch-flow.yml`, which also runs on the activity type `edited`; since Phase 159 the gate checks the current
+  base from the REST API, not the stored payload.
 - **A pull request from a fork into `main` (resolved by decision 2 of Phase 158).** `check-branch-flow` fails it, also
   when the fork branch is named `release/*`.
 - **`allow_update_branch` and `delete_branch_on_merge` (resolved by decisions 9 and 10 of Phase 158).** Both true.
-- **To verify at the first release: creating `release/x.y` by a push.** SOP step 2 creates `release/x.y` with
-  `git push`. `do_not_enforce_on_create` covers only the required status checks; the docs read for this phase do not
-  say whether the `pull_request` rule of `release-checks` (no bypass) also rejects the push that creates a new
-  matching branch. This is not new in Phase 158 (the `release` ruleset of Phase 157 had the same rule), but the admin
-  can no longer bypass it. If the push is rejected, the owner decides how release branches are created.
+- **Creating `release/x.y` by a push (resolved by the probe of 2026-12-25, owner decision G3 (a), and the ruleset
+  `release-branches-create`, owner decision G2).** The `pull_request` rule of `release-checks` does not block the
+  creation of a branch, and the required checks are not enforced on the creation; every later push needs a pull
+  request with the checks, also for the admin, and the deletion is blocked (probe T1 to T4). Only the admin can create
+  a release branch (`release-branches-create`). See "Evidence: the probe repository".
+- **The Actions event policy for `pull_request_target` (open, owner decision needed; Phase 159).** `branch-flow.yml`
+  uses `pull_request_target` (owner decision G1, part 2), but GitHub blocks this event by default in public
+  repositories since 2026-12-02. Before the change is pushed to a branch whose pull request needs `check-branch-flow`
+  (at the latest before the rulesets of step 3), the owner either approves a repository Actions policy that allows
+  `pull_request_target` for `.github/workflows/branch-flow.yml` only, or decides to keep `pull_request` (part 1, the
+  REST API read, works with both). The policy, built from the REST schema "REST API endpoints for GitHub Actions
+  policies" (<https://docs.github.com/en/rest/actions/policies>; not applied, not tried):
+
+  ```bash
+  gh api --method POST "${REPO}/actions/policies" --input - <<'JSON'
+  {
+    "name": "branch-flow-pull-request-target",
+    "enforcement": "active",
+    "conditions": { "workflow_path": { "include": [".github/workflows/branch-flow.yml"], "exclude": [] } },
+    "rules": [ { "type": "restrict_action_events", "parameters": { "allowed_events": ["pull_request_target"] } } ]
+  }
+  JSON
+  gh api "${REPO}/actions/policies" --jq '.policies[] | {id, name, enforcement, conditions, rules}'
+  ```
+
+  The docs do not say in one sentence how such a policy and the default rule combine ("The default policy does not
+  replace an applicable event policy that you have already configured"); verify on the first pull request that the
+  job runs (and, if available, with the policy insights). Until then, the job does not run on the pull request that
+  carries this change either: for that pull request GitHub reads `branch-flow.yml` of `dev` for
+  `pull_request_target`, where it still has the trigger `pull_request`, and the new file of the pull request for
+  `pull_request`, where it has only `pull_request_target`.
 - **Code owner coverage (resolved by the owner decision of 2026-12-24, Task 158.140).** `require_code_owner_review`
   applies only to the files that `.github/CODEOWNERS` covers. Before the decision CODEOWNERS listed only the
   gate-defining paths (`.github/`, `justfile`, `scripts/`, `tools/`, `.pre-commit-config.yaml`, `global.json`,

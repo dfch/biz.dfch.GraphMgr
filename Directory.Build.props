@@ -12,13 +12,20 @@
   </PropertyGroup>
 
   <!--
-    The version of the next release (SemVer, 0.x while pre-1.0). It is set on the
-    release branch release/x.y, as the release SOP describes (Release: Branch Model
-    and Release Procedure; feat-25-ci-foundation, Phase 157); dev keeps the value of
-    the last release branch.
+    The version (SemVer, 0.x while pre-1.0; owner decision I1 (b) of 2026-12-25,
+    feat-25-ci-foundation, Phase 159). dev carries the NEXT planned release with the
+    pre-release suffix "dev": 0.1.0-dev now, because the first release is 0.1.0.
+    SemVer sorts x.y.z-dev before x.y.z, so a build of dev is never mistaken for the
+    release. The release SOP (Release: Branch Model and Release Procedure) says who
+    changes it: the release branch release/x.y removes VersionSuffix (step 3), a
+    hotfix raises the patch version there, and after the back-merge a pull request on
+    dev raises VersionPrefix to the next planned version and keeps the suffix "dev".
+    The back-merge never changes the version of dev (a conflict here is resolved in
+    favour of dev).
   -->
   <PropertyGroup>
     <VersionPrefix>0.1.0</VersionPrefix>
+    <VersionSuffix>dev</VersionSuffix>
   </PropertyGroup>
 
   <!-- Analyzers and code style: every warning fails the build. -->

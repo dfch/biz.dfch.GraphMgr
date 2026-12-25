@@ -22,13 +22,13 @@ Prerequisites, with the versions of `tools/versions.env`:
 
 Branch model: feature branches go into `dev`; a release goes `dev` -> `release/x.y` -> `main` (tagged `vX.Y.Z`) and back into `dev` ([SOP: Release: Branch Model and Release Procedure](docs/sop/en/97/976e3a47-e729-4f01-9ded-fa5ffa322640-release-branch-model-and-release-procedure.md)).
 
-`just --list` shows the recipes. Each gate is one recipe, and CI runs each gate as its own job with the same `just <gate>`: `.github/workflows/ci.yml` runs every gate except `check-branch-flow`, which `.github/workflows/branch-flow.yml` runs, also when the base of a pull request changes, and except `diagrams`, which is a local gate until PR #30 (issue #22). With the target rulesets (feature plan `feat-25-ci-foundation`, `branch-protection.md`), a pull request needs every required check and 1 approving review by a code owner (`.github/CODEOWNERS` has the catch-all `* @dfch`, so every path has one); only the admin can merge without the review, and nobody without the checks.
+`just --list` shows the recipes. Each gate is one recipe, and CI runs each gate as its own job with the same `just <gate>`: `.github/workflows/ci.yml` runs every gate except `check-branch-flow`, which `.github/workflows/branch-flow.yml` runs, also when the base of a pull request changes, and except `diagrams`, which is a local gate until PR #30 (issue #22). `branch-flow.yml` uses `pull_request_target`: its workflow and gate come from the default branch, not from the pull request, and the gate reads the current pull request from the REST API. With the target rulesets (feature plan `feat-25-ci-foundation`, `branch-protection.md`), a pull request needs every required check and 1 approving review by a code owner (`.github/CODEOWNERS` has the catch-all `* @dfch`, so every path has one); only the admin can merge without the review (`gh pr merge --merge --admin`), and nobody without the checks. The checks are the ones that the pull request defines, except `check-branch-flow`: a pull request can change a gate of `ci.yml`, which the code owner review covers for everybody but the admin (`branch-protection.md`, "The limits of the controls"). Only the admin creates a `release/*` branch and a `v*` tag. `dev` carries the next version with the suffix `-dev` (now 0.1.0-dev).
 
 | Gate | Checks |
 |---|---|
 | `validate` | specmgr lint of the specification documents |
 | `commit-check` | the commit messages follow Conventional Commits (commits already on a protected branch are skipped) |
-| `check-branch-flow` | a pull request into `main` comes from a `release/*` branch of this repository (not from a fork) |
+| `check-branch-flow` | a pull request into `main` comes from a `release/*` branch of this repository (not from a fork); in CI the current pull request from the REST API |
 | `check-pins` | actions pinned to a commit SHA; versions equal to `tools/versions.env` |
 | `check-sudo` | no script uses sudo |
 | `check-workflows` | the workflow shape and actionlint |
