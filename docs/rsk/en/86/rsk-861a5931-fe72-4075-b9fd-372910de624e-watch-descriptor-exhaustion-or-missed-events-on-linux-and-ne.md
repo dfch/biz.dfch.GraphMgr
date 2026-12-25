@@ -4,7 +4,7 @@ created: '2026-10-13T04:03:33.268+02:00'
 id: 861a5931-fe72-4075-b9fd-372910de624e
 status: open
 type: rsk
-updated: '2026-12-22T20:53:17.544+01:00'
+updated: '2026-12-25T00:29:04.676+01:00'
 version: 1.0.0
 ---
 
@@ -20,7 +20,7 @@ Deployment on a network filesystem where watch events are dropped or never fire,
 
 ## Consequence
 
-Real-time detection degrades: changes outside the API reach the in-memory graph only with the next sweep, so reads can be stale for up to the throttle interval plus the reload time.
+Real-time detection degrades: changes outside the API reach the in-memory graph only with the next sweep, so reads can be stale for up to the throttle interval plus the time the reload waits for the single write lock plus the reload time.
 
 ## Scope
 
@@ -38,7 +38,7 @@ reduce
 
 ## Mitigation
 
-The throttled stat sweep over all shard files is the authoritative fallback by design; a watcher overflow or error triggers a full sweep (REQ fd11706d-0152-4319-aa9c-d9bb6935abed, DEC 1aa08a7f-1dce-4b15-a1ba-ca2367ad2da5). Missed events therefore self-heal within one throttle interval: staleness is bounded by the throttle interval plus the reload time (REQ 0acf8b18-5a02-4a84-a210-c5f634f91fc7). One sweep over the 8 192 shard files costs about 2.5 to 5.9 ms at shard width 3 (TXT 477c41a8-79fb-4fb5-8334-fbe3e7ea702d, comparison 5.5). Network-filesystem behaviour and bulk changes were not measured in the spike (local ext4 only) and are to be confirmed at implementation; document the network-filesystem behaviour in the deployment guide.
+The throttled stat sweep over all shard files is the authoritative fallback by design; a watcher overflow or error triggers a full sweep (REQ fd11706d-0152-4319-aa9c-d9bb6935abed, DEC 1aa08a7f-1dce-4b15-a1ba-ca2367ad2da5). Missed events therefore self-heal within one throttle interval: staleness is bounded by the throttle interval plus the wait for the single write lock plus the reload time (REQ 0acf8b18-5a02-4a84-a210-c5f634f91fc7, REQ 6d237d5a-0bab-4bce-b331-51d4a2c008c2). One sweep over the 8 192 shard files costs about 2.5 to 5.9 ms at shard width 3 (TXT 477c41a8-79fb-4fb5-8334-fbe3e7ea702d, comparison 5.5). Network-filesystem behaviour and bulk changes were not measured in the spike (local ext4 only) and are to be confirmed at implementation; document the network-filesystem behaviour in the deployment guide.
 
 ## Residual Assessment
 
@@ -58,7 +58,7 @@ Development lead (to be assigned).
 
 ## Source
 
-First design discussion, 2026-10-10/11 (first-conversation.md sections 5.3 and 5.5); reassessed in FEAT feat-4-spike-cmp, RSK walkthrough with the owner on 2026-12-22.
+First design discussion, 2026-10-10/11 (`docs/history/first-conversation.md` sections 5.3 and 5.5); reassessed in FEAT feat-4-spike-cmp, RSK walkthrough with the owner on 2026-12-22.
 
 ## More Information
 
@@ -68,3 +68,5 @@ See DEC 1aa08a7f-1dce-4b15-a1ba-ca2367ad2da5: Change Detection: Throttled Stat S
 - REQ 0acf8b18-5a02-4a84-a210-c5f634f91fc7: Detection of Out-of-Band Changes Including Uncommitted Edits
 
 Reassessment on 2026-12-22 (FEAT feat-4-spike-cmp, RSK walkthrough with the owner): retitled from "Watch-Descriptor Exhaustion or Missed Events on Linux and Network Filesystems", because watch exhaustion no longer applies with two non-recursive watches; watcher overflow under bulk changes added; mitigation rewritten for the accepted design. Initial Probability 2, Impact 3, strategy reduce and residual Probability 1, Impact 2 unchanged; status stays open.
+
+Update on 2026-12-25 (FEAT feat-22-spec-followup, Task 161.130): the staleness bound in Consequence and Mitigation now includes the time a reload waits for the single write lock, as in the extended statement of REQ 0acf8b18-5a02-4a84-a210-c5f634f91fc7 (reloads are serialized with API writes, REQ 6d237d5a-0bab-4bce-b331-51d4a2c008c2). Assessment values unchanged.

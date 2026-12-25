@@ -4,7 +4,7 @@ created: '2026-12-22T18:49:11.279+01:00'
 id: f0ca818c-8881-4636-9e29-53ee746bc75b
 status: draft
 type: vcr
-updated: '2026-12-22T18:49:11.279+01:00'
+updated: '2026-12-23T13:25:19.810+01:00'
 version: 1.0.0
 ---
 
@@ -60,7 +60,7 @@ Inspection confirms that no GraphMgr component references a git library (for exa
 
 Deciding DEC: DEC 9bfe464d-7e78-42f9-8a59-c8467cfcb92f (the user commits at stable states; GraphMgr does not commit). Related: DEC 1aa08a7f-1dce-4b15-a1ba-ca2367ad2da5 (change detection without git state); REQ 96bbe6fb-e360-4a74-8dc4-2561aa2cd6c5, REQ 2fdb2f37-bba8-479a-9bbb-50a2127e7132, REQ cbad3818-4c88-47ae-ba5b-2f5ae9125e86 (deterministic shard files; the `.gitattributes` entry is documented only). This record replaces the verification scope of the superseded REQ d851888c-2f99-4f84-b0b9-f9de01b55c9b, which had no VCR.
 
-Information for users of git, not an acceptance criterion (TXT 477c41a8-79fb-4fb5-8334-fbe3e7ea702d, comparison 5.4, inferred): at s12m a stable state of about 5 300 to 20 600 changes reaches a T7 time (`spike/perf/README.md` section 14: `git status` 5 s, `git add -A` plus `git commit` 30 s).
+Information for users of git, not an acceptance criterion (TXT 477c41a8-79fb-4fb5-8334-fbe3e7ea702d, comparison 5.4, inferred): at s12m a stable state of about 5 300 to 20 600 changes reaches a T7 time (`spike/perf/README.md` section 14 at tag `spike-perf-results`: `git status` 5 s, `git add -A` plus `git commit` 30 s).
 
 ## Updates
 

@@ -4,7 +4,7 @@ created: '2026-10-13T04:11:43.043+02:00'
 id: 36c8e9c5-d0dc-4693-a3ec-41edc2811393
 status: draft
 type: req
-updated: '2026-12-21T15:52:46.778+01:00'
+updated: '2026-12-23T13:26:34.859+01:00'
 version: 1.0.0
 ---
 
@@ -37,7 +37,7 @@ SRS
 
 ## Source
 
-First design discussion 2026-10-10/11 (first-conversation.md sections 1, 3.4, and 6); rewritten in the REQ walkthrough with the owner on 2026-12-21 (FEAT feat-4-spike-cmp).
+First design discussion 2026-10-10/11 (`docs/history/first-conversation.md` sections 1, 3.4, and 6); rewritten in the REQ walkthrough with the owner on 2026-12-21 (FEAT feat-4-spike-cmp).
 
 ## Related Artifacts
 

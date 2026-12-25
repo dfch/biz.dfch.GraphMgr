@@ -4,7 +4,7 @@ created: '2026-10-13T04:18:28.437+02:00'
 id: 7f0c025c-4469-4f99-a310-861fd3239789
 status: draft
 type: vcr
-updated: '2026-12-22T19:04:51.656+01:00'
+updated: '2026-12-25T00:46:22.645+01:00'
 version: 1.0.0
 ---
 
@@ -14,7 +14,7 @@ version: 1.0.0
 
 REQ 0acf8b18-5a02-4a84-a210-c5f634f91fc7: Detection of Out-of-Band Changes Including Uncommitted Edits
 
-This record defines how out-of-band change detection is verified: when a data file is created, modified or deleted outside the API, whatever the version-control state of the data directory, GraphMgr detects the change and reloads the affected shard into the in-memory graph and, if enabled, into the SQL query index, at the latest within the configured throttle interval plus the time to reload the shard.
+This record defines how out-of-band change detection is verified: when a data file is created, modified or deleted outside the API, whatever the version-control state of the data directory, GraphMgr detects the change and reloads the affected shard into the in-memory graph and, if enabled, into the SQL query index, at the latest within the configured throttle interval plus the time the reload waits for the single write lock plus the time to reload the shard. AC-001 to AC-006 run without API writes, so the lock wait is zero there; AC-008 checks the bound under write load.
 
 ## Coverage
 
@@ -78,7 +78,7 @@ A change to one shard reloads that shard only.
 
 ### AC-006 (Test): Watcher staleness stays within the throttle interval plus the reload time on the reference data
 
-With the watcher, the time from an out-of-band change to the start of the reload (event, p99) is at most the configured throttle interval, and the time from the change to the reloaded shard being served (event plus reload, p99) is at most the configured throttle interval plus the reload time of the shard (reload, p99), on the reference data sets s1m and s12m (synthetic, `spike/perf`), at shard width 3, on each of the five reference host runs (`nxt`, `nxt-w8`, `jsys0`, `jsys1`, `dgx2`).
+With the watcher, the time from an out-of-band change to the start of the reload (event, p99) is at most the configured throttle interval, and the time from the change to the reloaded shard being served (event plus reload, p99) is at most the configured throttle interval plus the reload time of the shard (reload, p99), on the reference data sets s1m and s12m (synthetic, `spike/perf` at tag `spike-perf-results`), at shard width 3, on each of the five reference host runs (`nxt`, `nxt-w8`, `jsys0`, `jsys1`, `dgx2`).
 
 #### Test Steps
 
@@ -90,15 +90,34 @@ With the watcher, the time from an out-of-band change to the start of the reload
 
 Source inspection confirms that the change decision is derived from the directory watches and the manifest (stat values, content hash; REQ 96bbe6fb-e360-4a74-8dc4-2561aa2cd6c5), and that no git command, git library or `.git` content feeds the change-detection path.
 
+### AC-008 (Test): Under write load the bound includes the wait for the single write lock
+
+An out-of-band change is served at the latest after the throttle interval plus the time its reload waited for the single write lock plus the reload time, while API writes keep the lock busy.
+
+#### Test Steps
+
+1. Configure a throttle interval T, start GraphMgr, and start 8 threads that write through the core library to entities in other shards in a loop, including cascade deletes of nodes with many edges.
+2. Change one line of shard S outside the API; record the time of the write.
+3. Read from the diagnostic interface the time W the reload of S waited for the lock and its duration R; read the entity through the core library every 10 ms until it returns the new value.
+4. Assert that the new value was served at most T plus W plus R (plus the 10 ms polling step) after the write.
+
 ## More Information
 
 Deciding DEC: DEC 1aa08a7f-1dce-4b15-a1ba-ca2367ad2da5 (option B: two directory watches plus a throttled stat sweep); reload into the objects and the optional SQL index: DEC d44f7a55-6234-47ba-b0b8-a7fcae1b06b9. Related REQs: REQ fd11706d-0152-4319-aa9c-d9bb6935abed (mechanism), REQ 96bbe6fb-e360-4a74-8dc4-2561aa2cd6c5 (git-independent basis), REQ 18ddd689-0fac-49dc-acac-1e46bbb31c37 (operation without git), REQ 3595f46a-0f4e-4a7e-b64b-4c21f0fb460a (no lost updates), REQ 74be7451-2b4a-4173-827f-098ccf795fe4 (SQL query index).
 
-Reference figures, information only (TXT 477c41a8-79fb-4fb5-8334-fbe3e7ea702d, comparison 5.3 and 6.4; `spike/perf/README.md` section 14): watcher event plus reload of one shard, C#, p99: 13.5 to 90.5 ms at s1m and 243 to 879 ms at s12m. One stat sweep at width 3 costs about 2.5 to 5.9 ms (M4 `stat_sweep` p50 to p99); it fails the T6 limit of 2 ms on every host run, which is why the sweep is throttled and is not run before every read. The bound of this requirement is the configured throttle interval plus the time to reload the affected shard, not T6. The reload time is information, not a limit: at s12m the event plus reload p99 reached up to 879 ms (TXT 477c41a8-79fb-4fb5-8334-fbe3e7ea702d, comparison 5.3; unexplained finding U5: the C# shard reload is much slower than Python's at s12m).
+Reference figures, information only (TXT 477c41a8-79fb-4fb5-8334-fbe3e7ea702d, comparison 5.3 and 6.4; `spike/perf/README.md` section 14): watcher event plus reload of one shard, C#, p99: 13.5 to 90.5 ms at s1m and 243 to 879 ms at s12m. One stat sweep at width 3 costs about 2.5 to 5.9 ms (M4 `stat_sweep` p50 to p99); it fails the T6 limit of 2 ms on every host run, which is why the sweep is throttled and is not run before every read. The bound of this requirement is the configured throttle interval plus the time the reload waits for the single write lock plus the time to reload the affected shard, not T6. The reload time is information, not a limit: at s12m the event plus reload p99 reached up to 879 ms (TXT 477c41a8-79fb-4fb5-8334-fbe3e7ea702d, comparison 5.3; unexplained finding U5: the C# shard reload is much slower than Python's at s12m).
 
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-25 00:47:10.000+01:00 - AC-008 assertion on W removed (FEAT feat-22-spec-followup, Task 162.100)
+
+The assertion that the lock wait W is at most the longest single holder was removed: no REQ supports it, and with several queued holders a correct lock would fail it (fifth review E3). Whether the wait is bounded (lock fairness) is open in the follow-up issue.
+
+### 2026-12-25 00:26:30.000+01:00 - Bound includes the lock wait (FEAT feat-22-spec-followup, Task 161.130)
+
+The statement of REQ 0acf8b18-5a02-4a84-a210-c5f634f91fc7 now includes the time the reload waits for the single write lock (fourth review G4). Summary updated; AC-008 added for the bound under write load. Coverage stays full.
 
 ### 2026-12-22 19:04:14.992+01:00 - Bound changed to throttle interval plus reload time (FEAT feat-4-spike-cmp, Task 135.120 follow-up)
 

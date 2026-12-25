@@ -4,7 +4,7 @@ created: '2026-12-21T15:49:10.345+01:00'
 id: c555b7c1-c3ab-4f28-a38c-ec1bb1003e53
 status: draft
 type: req
-updated: '2026-12-21T15:51:30.509+01:00'
+updated: '2026-12-23T11:02:56.942+01:00'
 version: 1.0.0
 ---
 
@@ -63,7 +63,7 @@ FEAT feat-4-spike-cmp, REQ walkthrough with the owner on 2026-12-21
 
 ### Goals
 
-- GOL 1585066f-9fc7-44bb-a3be-3c5e6cf91cde: Keep Graph Data Precisely Trackable in Git
+- GOL 1585066f-9fc7-44bb-a3be-3c5e6cf91cde: Keep Graph Data Precisely Trackable in Version Control
 
 ### Risks
 

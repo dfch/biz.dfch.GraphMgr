@@ -4,7 +4,7 @@ created: '2026-12-21T15:50:21.939+01:00'
 id: 31526585-df4d-4fd1-b44c-ee0ba972466f
 status: draft
 type: req
-updated: '2026-12-21T15:51:04.929+01:00'
+updated: '2026-12-23T11:02:57.891+01:00'
 version: 1.0.0
 ---
 
@@ -51,7 +51,7 @@ FEAT feat-4-spike-cmp, REQ walkthrough with the owner on 2026-12-21
 
 ### Risks
 
-- RSK 861a5931-fe72-4075-b9fd-372910de624e: Watch-Descriptor Exhaustion or Missed Events on Linux and Network Filesystems
+- RSK 861a5931-fe72-4075-b9fd-372910de624e: Missed Watch Events on Network Filesystems and Watcher Overflow
 
 ## Notes
 

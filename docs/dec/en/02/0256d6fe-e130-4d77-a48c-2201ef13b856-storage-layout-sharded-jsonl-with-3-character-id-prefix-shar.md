@@ -4,7 +4,7 @@ created: '2026-12-20T22:11:03.145+01:00'
 id: 0256d6fe-e130-4d77-a48c-2201ef13b856
 status: accepted
 type: dec
-updated: '2026-12-22T18:35:12.112+01:00'
+updated: '2026-12-23T13:25:48.891+01:00'
 version: 1.0.0
 ---
 
@@ -171,6 +171,19 @@ Not carried forward, because this DEC or the 2026-12-13 design discussion replac
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-23 13:25:28.516+01:00 - RSK outcome and spike paths (FEAT feat-22-spec-followup)
+
+The body above is as of acceptance and is not changed (TSK 066a53fa-5f53-4b60-9476-a990cf646b0d, items W4 and O1).
+
+- RSK outcome of 2026-12-22 (FEAT feat-4-spike-cmp, Task 135.130): RSK 380eb6dc-eb38-4046-8884-14b4058d6410 (Inode Exhaustion on Fixed-Inode-Count Filesystems), which `### Consequences` and `### More Information` say is reassessed in the follow-up feature, is closed: the sharded layout avoids it (at most 8 192 shard files).
+- `spike/perf/README.md` and other `spike/perf` paths cited above (sections 4 and 14) resolve only at the tag `spike-perf-results`; `spike/` is no longer on `dev`.
+
+### 2026-12-23 11:03:03.773+01:00 - Current titles of linked documents (FEAT feat-22-spec-followup)
+
+A linked document was retitled after acceptance (FEAT feat-4-spike-cmp, Phase 135). The link lines above are as of acceptance and are not changed; the current title is (TSK 066a53fa-5f53-4b60-9476-a990cf646b0d, item L1):
+
+- GOL 1585066f-9fc7-44bb-a3be-3c5e6cf91cde: Keep Graph Data Precisely Trackable in Version Control
 
 ### 2026-12-22 18:34:54.000+01:00 - Listed REQ superseded (FEAT feat-4-spike-cmp Phase 135)
 

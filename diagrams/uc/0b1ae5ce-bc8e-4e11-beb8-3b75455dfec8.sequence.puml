@@ -1,42 +1,75 @@
 @startuml Edit Graph Data Outside the API
+skinparam maxMessageSize 300
 
-actor "Developer, with a text editor and git, outside the API." as p1
+actor Developer
 actor Filesystem
-actor git
-participant "GraphMgr's change-detection path: the in-memory filesystem manifest, the shard-level OS watches, the periodic poll, per-file validation, and the index upserts." as p4
+actor "Optional SQL query index" as p3
+participant "GraphMgr change detection" as p4
 
-note left of p1
-  The API process is running with its watchdog and poll active.
-  The edited content targets the convention-named index files (for nodes, the attachments are opaque and not indexed).
+note left of Developer
+  GraphMgr is running and has reported ready; its watches and its throttled sweep are active.
+  The edits are made to shard files under `nodes/` or `edges/` in the data directory (one line of
+  UTF-8 JSON per entity).
 end note
 
-p1 -> p4: A tracked file is created, modified, or deleted on disk, staged or not.
-p1 -> p4: The developer modifies, creates, or deletes entity files directly (no git add, no git commit).
-Filesystem -> p4: The shard-level watchdog fires (debounced) and/or the periodic poll sweeps the tree.
-p4 -> p4: GraphMgr runs the stat prefilter, then a content hash, against the manifest for each touched path.
-alt A file is only half-written when the event fires
-p4 -> p4: The debounce window re-checks the stat; if the file is still changing, the check is deferred to the end of the window.
-p4 -> p4: If the content still fails to parse or validate, the entity is marked invalid per-file and everything else syncs normally.
-p4 -> p4: The file is retried on its next detected change.
-end
-p4 -> p4: For each confirmed change, GraphMgr reparses and schema-validates the file and upserts, updates, or removes the corresponding index rows and embeddings.
-alt A git pull or merge brings many files in at once
-p4 -> p4: The bulk event burst is absorbed by the debounce window.
-p4 -> p4: The poll confirms the final state of every touched path; the index converges to the merged tree.
+Developer -> Filesystem: A shard file is created, modified, or deleted on disk, whether or not the change is committed to any version control.
+Developer -> Filesystem: The developer modifies, creates, or deletes entity lines in shard files directly (no git add, no git commit needed).
+Filesystem -> p4: A directory watch reports the changed shard file (debounced by 100 to 300 ms), or the throttled stat sweep finds it.
+alt The watcher reports an overflow or an error, or many shards change at once (for example `git pull`)
+p4 -> Filesystem: GraphMgr runs a full stat sweep over all shard files instead of relying on single watch events.
+p4 -> p3: Each changed shard is reloaded as in steps 3 and 4.
 note right
   Return to step 5.
 end note
 end
-p4 -> p1: API queries reflect the change.
-alt The developer deletes a node that still has edges
-p4 -> p4: The node is removed from the index.
-p4 -> p4: The edges whose src or dst no longer resolves are handled per the dangling-edge policy (open issue).
-end
-
-note left of p1
-  The change (create, modify, or delete) is reflected in the derived indexes and in API query results, without a process restart.
+alt The data directory is on a network filesystem that does not deliver watch events reliably
+p4 -> Filesystem: The throttled stat sweep, the authoritative fallback, finds the changed shards at the latest after one throttle interval.
+note right
+  Return to step 3.
 end note
-note left of p1
-  An invalid or mid-write file is marked as an isolated per-file condition: it does not block synchronization of any other entity, and the system stays up.
+end
+p4 -> Filesystem: GraphMgr compares mtime and size with the manifest and, if they differ, the content hash; a shard file that GraphMgr itself just wrote is not treated as an external change.
+alt A shard file is only half-written when the event fires
+p4 -> Filesystem: The debounce window re-checks the stat; if the file is still changing, the check is deferred to the end of the window.
+p4 -> p4: If lines still fail to parse or validate, they are handled as in Extension 4a.
+p4 -> p4: The shard is checked again on its next detected change.
+end
+p4 -> p3: For each changed shard, GraphMgr parses and validates every line and replaces that shard's entities in the in-memory graph and, if enabled, that shard's rows in the SQL query index.
+alt A line is invalid
+p4 -> p4: A line that fails to parse, fails validation against its type, lies in the wrong shard, or duplicates an existing id is an invalid line; merge-conflict markers left by git are invalid lines too.
+p4 -> Developer: GraphMgr excludes the entity from the in-memory graph, reports the line to the developer, and loads all other lines of the shard.
+p4 -> p4: The shard is read-only for API writes until a later detected change of the shard leaves it without invalid lines.
+note right
+  Return to step 5.
+end note
+end
+alt The changed shard removes, restores, changes or invalidates a node that has edges in other shards
+p4 -> p4: As part of the reload, under the single write lock, GraphMgr re-evaluates the dangling status of every edge in any shard whose `src` or `dst` is that node.
+p4 -> Developer: If the node was removed, made invalid, or changed so that an edge type no longer allows it, each such edge is now dangling: it stays in the in-memory graph and unchanged in its shard file, is reported to the developer, is not followed by traversals, and has the `dangling` flag set in its SQL index row; its shard stays writable.
+p4 -> p3: If the node was restored or fixed (its line put back or corrected outside the API), each such edge is active again and its `dangling` flag is cleared. The developer can also delete dangling edges, outside the API or through the API. (A node deletion through the API cascades to its edges instead.)
+note right
+  Return to step 5.
+end note
+end
+alt A changed edge line references a missing node or a node of a type that the edge type does not allow
+p4 -> Developer: GraphMgr loads the edge as a dangling edge: it is in the in-memory graph and unchanged in its shard file, reported to the developer with every reason that applies, and not followed by traversals; its shard stays writable.
+Developer -> Filesystem: The edge becomes active as soon as the developer adds or fixes the referenced node line outside the API.
+note right
+  Return to step 5.
+end note
+end
+p4 -> Developer: API queries reflect the change.
+
+note left of Developer
+  The change (an entity line created, modified, or deleted) is reflected in the in-memory graph, in
+  the optional SQL query index and in API query results, without a process restart, at the latest
+  within the configured throttle interval plus the time the reload waits for the single write lock
+  plus the time to reload the shard.
+end note
+note left of Developer
+  An invalid line is excluded from the in-memory graph and reported; all other lines and shards load
+  normally, the system stays up, and the shard holding the invalid line is read-only for API writes
+  until a later detected change of the shard leaves it without invalid lines. An edge whose node is
+  removed or changed is kept as a dangling edge and does not lock its shard.
 end note
 @enduml

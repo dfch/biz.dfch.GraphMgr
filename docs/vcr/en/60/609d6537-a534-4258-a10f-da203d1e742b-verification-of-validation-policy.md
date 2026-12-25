@@ -4,7 +4,7 @@ created: '2026-12-22T18:48:29.407+01:00'
 id: 609d6537-a534-4258-a10f-da203d1e742b
 status: draft
 type: vcr
-updated: '2026-12-22T18:48:29.407+01:00'
+updated: '2026-12-23T13:25:17.917+01:00'
 version: 1.0.0
 ---
 
@@ -64,7 +64,7 @@ With P-c, GraphMgr reports ready before all entities are validated, the backgrou
 
 ### AC-005 (Test): Start-up time with P-a meets T1
 
-With P-a, the time from process start to ready is at most 10 s on the reference data set s1m and at most 60 s on the reference data set s12m (synthetic, `spike/perf`), on each of the five reference host runs (`nxt`, `nxt-w8`, `jsys0`, `jsys1`, `dgx2`), for every ratio at shard width 3, with a warm file cache as in the spike's M1b. Threshold T1 of `spike/perf/README.md` section 14 (reported there for information for M1b; here it is the acceptance limit).
+With P-a, the time from process start to ready is at most 10 s on the reference data set s1m and at most 60 s on the reference data set s12m (synthetic, `spike/perf` at tag `spike-perf-results`), on each of the five reference host runs (`nxt`, `nxt-w8`, `jsys0`, `jsys1`, `dgx2`), for every ratio at shard width 3, with a warm file cache as in the spike's M1b. Threshold T1 of `spike/perf/README.md` section 14 (reported there for information for M1b; here it is the acceptance limit).
 
 #### Test Steps
 

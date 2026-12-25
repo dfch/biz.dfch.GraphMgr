@@ -4,7 +4,7 @@ created: '2026-12-21T15:49:48.125+01:00'
 id: 2d49ee21-71f5-41a3-9c2a-08a3207b2a9c
 status: draft
 type: req
-updated: '2026-12-21T15:49:58.301+01:00'
+updated: '2026-12-23T11:02:58.177+01:00'
 version: 1.0.0
 ---
 
@@ -53,7 +53,7 @@ FEAT feat-4-spike-cmp, REQ walkthrough with the owner on 2026-12-21
 
 ### Risks
 
-- RSK 8401d706-a3dd-4205-9675-f73daec6d144: Cold-Start Degradation from Full Rebuild and Full Re-Embedding
+- RSK 8401d706-a3dd-4205-9675-f73daec6d144: Cold-Start Degradation from Full Rebuild
 
 ## Notes
 

@@ -4,7 +4,7 @@ created: '2026-12-20T22:11:04.528+01:00'
 id: 1aa08a7f-1dce-4b15-a1ba-ca2367ad2da5
 status: accepted
 type: dec
-updated: '2026-12-22T18:35:11.495+01:00'
+updated: '2026-12-24T23:54:06.437+01:00'
 version: 1.0.0
 ---
 
@@ -191,6 +191,29 @@ Network filesystems and polling (the spike ran on local ext4 only); the throttle
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-24 23:54:00.000+01:00 - Dangling edges replace the cross-shard re-validation (FEAT feat-22-spec-followup)
+
+The body above is as of acceptance and is not changed. The mechanism of the entry of 2026-12-24 23:30:10 is replaced by owner decision of 2026-12-24 (FEAT feat-22-spec-followup, Task 169.170; option B): failure isolation per line and the read-only shard now apply to local failures of a line only (it does not parse, violates its type, lies in the wrong shard, duplicates an id; merge-conflict markers; REQ d20e1a61-7dad-4978-812b-53f35287acf4). An otherwise valid edge whose node is missing, invalid or of a type that is not allowed is a dangling edge: kept, marked and reported, not followed by traversals, its shard writable; its status is re-evaluated as part of node-shard reloads (REQ e3883e45-2df2-46c0-8a18-1178f86c3ae6: Dangling Edges). All shard reloads run under the single write lock (REQ 6d237d5a-0bab-4bce-b331-51d4a2c008c2). This stays within the decision of this DEC (failure isolation per line, a shard with invalid lines read-only).
+
+### 2026-12-24 23:30:10.000+01:00 - Cross-shard edge re-validation (FEAT feat-22-spec-followup)
+
+The body above is as of acceptance and is not changed. Refinement of "read-only for the API until it is fixed (S7)" by owner decision of 2026-12-24 (FEAT feat-22-spec-followup, Tasks 167.100 and 168.110): when the reload of a node shard removes, restores, changes or invalidates a node, the edge lines that reference it are re-validated in every shard, as part of the reload and under the single writer lock, so an edge shard can become read-only or be released without a change of its own file (REQ e3883e45-2df2-46c0-8a18-1178f86c3ae6: Cross-Shard Edge Re-Validation on Node Change; REQ d20e1a61-7dad-4978-812b-53f35287acf4). This stays within the decision of this DEC: failure isolation per line, a shard with invalid lines read-only.
+
+### 2026-12-23 13:25:28.516+01:00 - RSK outcome and spike paths (FEAT feat-22-spec-followup)
+
+The body above is as of acceptance and is not changed (TSK 066a53fa-5f53-4b60-9476-a990cf646b0d, items W3 and O1).
+
+- RSK reassessment of 2026-12-22 (FEAT feat-4-spike-cmp, Task 135.130), which `### Consequences` announced for the follow-up feature: RSK 861a5931-fe72-4075-b9fd-372910de624e was retitled "Missed Watch Events on Network Filesystems and Watcher Overflow" (watch exhaustion no longer applies with two non-recursive watches) and stays open; RSK 6342b261-1cd0-4cdb-8ceb-70c284b8e2dd (Graph Corruption from Out-of-Band Manual Edits) was reassessed against per-line isolation and stays open.
+- `spike/perf/README.md` and other `spike/perf` paths cited above resolve only at the tag `spike-perf-results`; `spike/` is no longer on `dev`.
+
+### 2026-12-23 11:03:03.773+01:00 - Current titles of linked documents (FEAT feat-22-spec-followup)
+
+Linked documents were retitled after acceptance (FEAT feat-4-spike-cmp, Phase 135). The link lines above are as of acceptance and are not changed; the current titles are (TSK 066a53fa-5f53-4b60-9476-a990cf646b0d, items L2 and L3):
+
+- REQ d20e1a61-7dad-4978-812b-53f35287acf4: Per-Line Parse and Validation Failure Isolation
+- REQ fd11706d-0152-4319-aa9c-d9bb6935abed: Change Detection through Two Directory Watches and a Throttled Sweep
+- RSK 861a5931-fe72-4075-b9fd-372910de624e: Missed Watch Events on Network Filesystems and Watcher Overflow
 
 ### 2026-12-22 18:34:54.000+01:00 - Listed REQs rewritten (FEAT feat-4-spike-cmp Phase 135)
 
