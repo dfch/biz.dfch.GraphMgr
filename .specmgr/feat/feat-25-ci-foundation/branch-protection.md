@@ -22,6 +22,42 @@ the controls").
 The tasks: 160.110 (settings, and the `dev`, `release/*`, `release-branches-create` and tag rulesets), 160.120 (the
 throwaway pull requests), 160.130 (the `main` rulesets, at the first release).
 
+## The applied state (2026-12-24 to 2026-12-25)
+
+Applied by the orchestrator with the owner's approval (REQ-012); the GET output before and after is in the plan's
+Updates (2026-12-24 23:55, 2026-12-25 01:15 and 2026-12-25 07:34).
+
+| Step | Applied (+01:00) | Result |
+|---|---|---|
+| 2a, 2b, 2d, 2e | 2026-12-24 23:16 to 23:18 | the values of "Repository settings" |
+| 2c | 2026-12-25 00:28 (after an HTTP 422 on 2026-12-24 23:18) | `configured`, `["actions","csharp","python"]`, `default`; first analysis run 51686367153, 0 results per language |
+| 2f | 2026-12-25 01:50 | Actions policy id 40467 `branch-flow-pull-request-target`, `active`; verified by the throwaway PR #37 (Branch flow run 51696969903, event `pull_request_target`, success) |
+| 3, 3b, 3c | 2026-12-25 07:29 (before: 0 rulesets) | `dev-checks` 30482521, `dev-review` 30482523, `release-checks` 30482525, `release-review` 30482526, `release-branches-create` 30482527, `release-tags` 30482528, `release-tags-create` 30482530; all `active` |
+| 5 | open (Task 160.130, first release) | `main-checks`, `main-review` |
+
+The bodies of step 3 were built with the commands of this document, without a change. The GET of each ruleset by id
+equals its body, with two differences that GitHub makes on the server:
+
+- (i) The `pull_request` rule of `dev-checks`, `dev-review`, `release-checks` and `release-review` has
+  `require_extra_approval_for_unattributed_changes` true, which the bodies do not send (a server default; the rulesets
+  of SpecMgrDemo have it too). GitHub docs, "Available rules for rulesets", section "Additional approval for
+  unattributed Copilot pull requests" (public preview,
+  <https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets>):
+  the setting is on by default for new and existing rulesets; when Copilot opens a pull request that is not
+  attributed to a person, the ruleset requires one more approval than configured; "This setting has no effect if the
+  ruleset requires zero approvals." REST reference "Rules for repositories"
+  (<https://docs.github.com/en/rest/repos/rules?apiVersion=2022-11-28>): "When Copilot opens a pull request without a
+  human collaborator, require one more approving review ... if a non-zero approval count is required." For this
+  repository: no effect on the `*-checks` rulesets (0 approvals); on the `*-review` rulesets an unattributed Copilot
+  pull request needs 2 approvals instead of 1. The admin's own pull requests are attributed to a person and are not
+  affected, and the admin merges them through the bypass of the review ruleset as before. A later PUT must keep the
+  field (read, modify, PUT keeps it, because it copies `rules` from the GET).
+- (ii) `release-tags`: the `update` rule is stored with `parameters` null instead of `update_allows_fetch_and_merge`
+  false. false is the default, so the rule is equivalent.
+
+`rules/branches/dev` after step 3: `deletion`, `non_fast_forward`, `pull_request`, `required_status_checks`,
+`code_scanning` (30482521) and `pull_request` (30482523).
+
 ## The before state (read on 2026-12-23 21:00 +01:00, GET only)
 
 | Call | Result |
@@ -337,7 +373,10 @@ Notes:
    Wait until the first CodeQL analysis of `dev` is finished (step 2c check). Then, after the merge of PR #34 (the
    Phase 159 changes, with `branch-flow.yml` on `pull_request_target`) and before step 3, POST the Actions event
    policy that allows `pull_request_target` for `.github/workflows/branch-flow.yml` only (2f; owner decision of
-   2026-12-25, applied with the owner's explicit go for the command).
+   2026-12-25, applied with the owner's explicit go for the command). Then, still before step 3, verify 2f with a
+   throwaway pull request into `dev`: it must show a `check-branch-flow` run from `pull_request_target` on its head
+   commit; close it without a merge and delete its branch (owner decision of 2026-12-25: 2f is verified before the
+   rulesets, so that step 3 never requires a check that does not report; done with PR #37).
 3. POST the rulesets `dev-checks` and `dev-review`, and together with them `release-checks`, `release-review` and
    `release-branches-create` (step 3b) and the tag rulesets `release-tags` and `release-tags-create` (step 3c)
    (Task 160.110). None needs a
@@ -345,8 +384,7 @@ Notes:
    required jobs are on them from the start, and the tag rulesets have no status checks.
 4. Open a throwaway pull request whose failing gate must block the merge, for the admin too, and a green one that the
    admin merges with `--admin` (Task 160.120, ACC-006); close the red one without a merge and delete its branch. The
-   throwaway pull request is also the first verification of step 2f: it must show a `check-branch-flow` run from
-   `pull_request_target`.
+   green one shows again that `check-branch-flow` runs from `pull_request_target`, now under the rulesets.
 5. Create the rulesets `main-checks` and `main-review` at the first release (Task 160.130, ACC-007): after the release
    pull request `release/0.1` -> `main` is merged (SOP), `ci.yml` and `branch-flow.yml` are on `main`. Until then
    `main` holds only "Initial commit".
@@ -456,7 +494,8 @@ and a repository Actions event policy allows this event for `.github/workflows/b
 approved the policy in principle; the orchestrator applies it after the merge of PR #34 into `dev` and before step 3,
 with the owner's explicit go for the command (a settings change under REQ-012: record the GET before and after).
 The body is built from the REST schema "REST API endpoints for GitHub Actions policies"
-(<https://docs.github.com/en/rest/actions/policies>; not yet applied or tried).
+(<https://docs.github.com/en/rest/actions/policies>). Applied on 2026-12-25 01:50 as policy id 40467 (see "The applied
+state").
 
 Before (GET on 2026-12-25): `{"total_count":0,"policies":[]}`.
 
@@ -471,10 +510,11 @@ gh api --method POST "${REPO}/actions/policies" --input - <<'JSON'
 JSON
 ```
 
-Check: `gh api "${REPO}/actions/policies" --jq '.policies[] | {id, name, enforcement, conditions, rules}'` lists
-exactly one policy `branch-flow-pull-request-target`, `enforcement` `active`, `workflow_path.include`
-`[".github/workflows/branch-flow.yml"]`, and the rule `restrict_action_events` with `allowed_events`
-`["pull_request_target"]`.
+Check: `gh api "${REPO}/actions/policies" --jq '.policies[] | {id, name, enforcement}'` lists exactly one policy
+`branch-flow-pull-request-target`, `enforcement` `active`; `gh api "${REPO}/actions/policies/<id>" --jq '{id, name,
+enforcement, conditions, rules}'` shows `workflow_path.include` `[".github/workflows/branch-flow.yml"]` and the rule
+`restrict_action_events` with `allowed_events` `["pull_request_target"]` (the list GET shows `conditions` and `rules`
+as null).
 
 Notes:
 
@@ -483,10 +523,15 @@ Notes:
   `pull_request` it reads the file of the pull request, which has only `pull_request_target`. No ruleset requires
   the check before step 3, so this does not block PR #34.
 - The docs do not say in one sentence how such a policy and the default rule combine ("The default policy does not
-  replace an applicable event policy that you have already configured"). The first verification is the throwaway pull
-  request of Task 160.120 (step 4): it must show a `check-branch-flow` run from `pull_request_target` on its head
-  commit (`gh pr view <n> --json statusCheckRollup`, and the run's `event` in `gh run list --workflow branch-flow.yml`).
-  If it does not, stop before the rulesets of step 3 are relied on and report to the owner.
+  replace an applicable event policy that you have already configured"). So 2f is verified with a throwaway pull
+  request before step 3 ("The order", step 2): it must show a `check-branch-flow` run from `pull_request_target` on
+  its head commit (`gh pr view <n> --json statusCheckRollup`, and the run's `event` in `gh run list --workflow
+  branch-flow.yml`). If it does not, stop before step 3 and report to the owner. Done on 2026-12-25 with PR #37 (head
+  `5d2bb87bd`): Branch flow run 51696969903, event `pull_request_target`, success; the check run `check-branch-flow`
+  (app 15368) on the head SHA; the gate printed "pull request probe-branch-flow -> dev (from the REST API, current
+  state)". PR #37 was closed without a merge and its branch deleted.
+- The list GET `.../actions/policies` shows `conditions` and `rules` as null; the GET by id
+  (`.../actions/policies/40467`) shows them.
 
 ### Step 3: the `dev` rulesets (POST)
 
@@ -883,8 +928,8 @@ creating `release/*` was not exercised. The owner deleted the probe repository; 
   event by default in public repositories since 2026-12-02. The owner keeps `pull_request_target` and approved in
   principle a repository Actions policy that allows the event for `.github/workflows/branch-flow.yml` only. The
   command, its check and the notes are step 2f; the orchestrator applies it after the merge of PR #34 and before
-  step 3, with the owner's explicit go for the command. The first verification is the throwaway pull request of Task
-  160.120.
+  step 3, with the owner's explicit go for the command. Applied on 2026-12-25 01:50 (policy id 40467) and verified
+  before step 3 with the throwaway PR #37.
 - **Code owner coverage (resolved by the owner decision of 2026-12-24, Task 158.140).** `require_code_owner_review`
   applies only to the files that `.github/CODEOWNERS` covers. Before the decision CODEOWNERS listed only the
   gate-defining paths (`.github/`, `justfile`, `scripts/`, `tools/`, `.pre-commit-config.yaml`, `global.json`,
