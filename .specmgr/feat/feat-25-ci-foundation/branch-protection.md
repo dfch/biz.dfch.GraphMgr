@@ -25,7 +25,7 @@ throwaway pull requests), 160.130 (the `main` rulesets, at the first release).
 ## The applied state (2026-12-24 to 2026-12-25)
 
 Applied by the orchestrator with the owner's approval (REQ-012); the GET output before and after is in the plan's
-Updates (2026-12-24 23:55, 2026-12-25 01:15 and 2026-12-25 07:34).
+Updates (2026-12-24 23:55, 2026-12-25 01:15, 2026-12-25 07:34 and the "Closed" entry of 2026-12-25 08:12).
 
 | Step | Applied (+01:00) | Result |
 |---|---|---|
@@ -33,7 +33,8 @@ Updates (2026-12-24 23:55, 2026-12-25 01:15 and 2026-12-25 07:34).
 | 2c | 2026-12-25 00:28 (after an HTTP 422 on 2026-12-24 23:18) | `configured`, `["actions","csharp","python"]`, `default`; first analysis run 51686367153, 0 results per language |
 | 2f | 2026-12-25 01:50 | Actions policy id 40467 `branch-flow-pull-request-target`, `active`; verified by the throwaway PR #37 (Branch flow run 51696969903, event `pull_request_target`, success) |
 | 3, 3b, 3c | 2026-12-25 07:29 (before: 0 rulesets) | `dev-checks` 30482521, `dev-review` 30482523, `release-checks` 30482525, `release-review` 30482526, `release-branches-create` 30482527, `release-tags` 30482528, `release-tags-create` 30482530; all `active` |
-| 5 | open (Task 160.130, first release) | `main-checks`, `main-review` |
+| 4 (Task 160.120) | 2026-12-25 07:32 (part A) and 07:49 (part B); done | negative case: throwaway PR #38 (`commit-check` red), `gh pr merge --merge --admin` rejected; positive case: PR #39 (head `bcdfcdcc3`, 20 of 20 checks green, `check-branch-flow` from `pull_request_target`, run 51741430155), normal merge blocked (`BLOCKED`, `REVIEW_REQUIRED`), merged by the owner with `gh pr merge --merge --admin` as `0b93b40b2` |
+| 5 | open; tracked in GitHub issue #40 (Task 160.130, handed over to the first release, owner decision of 2026-12-25) | `main-checks`, `main-review` |
 
 The bodies of step 3 were built with the commands of this document, without a change. The GET of each ruleset by id
 equals its body, with two differences that GitHub makes on the server:
@@ -387,7 +388,8 @@ Notes:
    green one shows again that `check-branch-flow` runs from `pull_request_target`, now under the rulesets.
 5. Create the rulesets `main-checks` and `main-review` at the first release (Task 160.130, ACC-007): after the release
    pull request `release/0.1` -> `main` is merged (SOP), `ci.yml` and `branch-flow.yml` are on `main`. Until then
-   `main` holds only "Initial commit".
+   `main` holds only "Initial commit". Tracked in GitHub issue #40 (handed over to the first release when feat-25 was
+   closed, owner decision of 2026-12-25).
 
 **Warning:** a required check whose job does not exist on the target branch never reports, so it blocks every pull
 request to that branch. Therefore the `main` rulesets wait until both workflows are on `main`. The same applies when a
