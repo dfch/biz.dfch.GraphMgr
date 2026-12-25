@@ -4,7 +4,7 @@ created: '2026-12-22T18:47:37.626+01:00'
 id: ff131e0d-d6de-4e8b-92a4-9e8a11a30279
 status: draft
 type: vcr
-updated: '2026-12-22T19:10:22.536+01:00'
+updated: '2026-12-25T00:23:53.103+01:00'
 version: 1.0.0
 ---
 
@@ -91,6 +91,14 @@ Deciding DEC: DEC 39d5bf8d-8be2-4cd9-8f9b-4c463225b28d (type definition by JSON 
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-25 00:24:00.000+01:00 - AC-007 moved to VCR 975c2f85 (FEAT feat-22-spec-followup, Task 161.100)
+
+The id clause moved from REQ 2026f706-e8cd-42c7-be67-db7746c16374 into REQ 0bdb2cfa-6c79-41e7-988e-c973a2124cc8 (Id Allocation); AC-007 moved with it to VCR 975c2f85-799d-4ddd-bfec-53d2ec2d908d and was extended there. Coverage stays full.
+
+### 2026-12-24 23:49:30.000+01:00 - Id allocation (FEAT feat-22-spec-followup, Tasks 169.120 and 169.130)
+
+AC-007 added for the extended statement of REQ 2026f706-e8cd-42c7-be67-db7746c16374: GraphMgr allocates ids, ignores a caller-supplied id, and chooses an id whose shard is not read-only.
 
 ### 2026-12-22 19:04:14.992+01:00 - Caller-supplied system values are ignored (FEAT feat-4-spike-cmp, Task 135.120 follow-up)
 

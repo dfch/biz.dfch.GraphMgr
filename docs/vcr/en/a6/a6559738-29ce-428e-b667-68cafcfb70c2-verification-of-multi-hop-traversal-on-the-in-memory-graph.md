@@ -4,7 +4,7 @@ created: '2026-12-22T18:50:18.490+01:00'
 id: a6559738-29ce-428e-b667-68cafcfb70c2
 status: draft
 type: vcr
-updated: '2026-12-22T18:50:25.737+01:00'
+updated: '2026-12-23T13:25:19.048+01:00'
 version: 1.0.0
 ---
 
@@ -73,7 +73,7 @@ With the SQL query index disabled, every traversal of AC-001 to AC-004 returns t
 
 ### AC-006 (Test): A neighbour query (1 hop) meets T4
 
-The p99 of the neighbour query (distance 1, all edge types, both directions) is at most 1 ms on the reference data set s1m and at most 5 ms on the reference data set s12m (synthetic, `spike/perf`), at shard width 3, on each of the five reference host runs (`nxt`, `nxt-w8`, `jsys0`, `jsys1`, `dgx2`). Threshold T4 of `spike/perf/README.md` section 14.
+The p99 of the neighbour query (distance 1, all edge types, both directions) is at most 1 ms on the reference data set s1m and at most 5 ms on the reference data set s12m (synthetic, `spike/perf` at tag `spike-perf-results`), at shard width 3, on each of the five reference host runs (`nxt`, `nxt-w8`, `jsys0`, `jsys1`, `dgx2`). Threshold T4 of `spike/perf/README.md` section 14.
 
 #### Test Steps
 

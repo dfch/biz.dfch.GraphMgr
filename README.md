@@ -1,12 +1,16 @@
 # biz.dfch.GraphMgr
 
-A manager for a generic, typed node/edge graph. The data is stored as git-trackable text files. Access goes through one core library (ABI), with a REST API and an MCP server as thin wrappers.
+A manager for a generic, typed node/edge graph. The data is stored as plain-text files (sharded JSONL, one line per entity) that work with version control such as git; GraphMgr does not run git itself, and the user commits at stable states. Access goes through one core library (.NET API), the single write path, which holds the graph in memory; a REST API and an MCP server are planned as thin wrappers over it.
+
+Status: the design is decided (see the accepted decisions in `docs/dec/`). The C# / .NET 10 solution scaffold and the CI gates exist; the implementation has not started.
 
 ## Repository layout
 
-- `docs/`: specification documents (managed with specmgr): problem, goals, decisions, requirements, risks, use cases, verification.
-- `diagrams/`: PlantUML use-case, sequence and reference diagrams.
+- `docs/`: specification documents (managed with specmgr): problem, goals, decisions, requirements, risks, use cases, verification, tasks.
+- `docs/txt/`: the perf spike reports (comparison and results) behind the decisions.
 - `docs/history/`: the original design discussion (2026-10-10/11), held under the earlier working name "RelMgr". It is a historical record and is left unchanged.
+- `diagrams/`: PlantUML use-case, sequence and reference diagrams, with committed renders.
+- `.specmgr/feat/`: feature plans.
 - `src/`, `tests/`: the C# / .NET 10 solution `Biz.Dfch.GraphMgr.slnx` (the core library and its unit and architecture tests; not implemented yet).
 - `scripts/gates/`, `justfile`, `tools/versions.env`: the CI gates and the pinned tool versions. Python is used only for this CI tooling and for specmgr.
 

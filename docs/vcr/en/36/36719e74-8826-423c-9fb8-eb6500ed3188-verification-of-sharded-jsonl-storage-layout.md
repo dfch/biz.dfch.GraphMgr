@@ -4,7 +4,7 @@ created: '2026-12-22T18:50:18.097+01:00'
 id: 36719e74-8826-423c-9fb8-eb6500ed3188
 status: draft
 type: vcr
-updated: '2026-12-22T19:05:58.534+01:00'
+updated: '2026-12-23T13:25:16.868+01:00'
 version: 1.0.0
 ---
 
@@ -63,7 +63,7 @@ A shard file written by GraphMgr, loaded and rewritten without a change of conte
 
 ### AC-005 (Test): A single write meets T3
 
-The p99 of a single write without fsync, the maximum over the kinds node and edge, is at most 20 ms on the reference data set s1m and at most 50 ms on the reference data set s12m (synthetic, `spike/perf`), at shard width 3, on each of the five reference host runs (`nxt`, `nxt-w8`, `jsys0`, `jsys1`, `dgx2`). Threshold T3 of `spike/perf/README.md` section 14; when the SQL query index is enabled, the row update is included (T3 model (b)).
+The p99 of a single write without fsync, the maximum over the kinds node and edge, is at most 20 ms on the reference data set s1m and at most 50 ms on the reference data set s12m (synthetic, `spike/perf` at tag `spike-perf-results`), at shard width 3, on each of the five reference host runs (`nxt`, `nxt-w8`, `jsys0`, `jsys1`, `dgx2`). Threshold T3 of `spike/perf/README.md` section 14; when the SQL query index is enabled, the row update is included (T3 model (b)).
 
 #### Test Steps
 

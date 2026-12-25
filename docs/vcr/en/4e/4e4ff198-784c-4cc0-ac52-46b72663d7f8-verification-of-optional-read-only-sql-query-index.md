@@ -4,7 +4,7 @@ created: '2026-12-22T18:50:18.725+01:00'
 id: 4e4ff198-784c-4cc0-ac52-46b72663d7f8
 status: draft
 type: vcr
-updated: '2026-12-22T19:05:22.493+01:00'
+updated: '2026-12-23T13:25:17.665+01:00'
 version: 1.0.0
 ---
 
@@ -72,7 +72,7 @@ From start until the fill completes, SQL queries are answered with "not ready"; 
 
 #### Test Steps
 
-1. Start GraphMgr with the index enabled on the reference data set s1m (synthetic, `spike/perf`).
+1. Start GraphMgr with the index enabled on the reference data set s1m (synthetic, `spike/perf` at tag `spike-perf-results`).
 2. Submit a SQL query every 100 ms from start until it is answered; assert that all earlier queries got "not ready" and that GraphMgr's ready came before the first answer.
 
 ### AC-006 (Test): With the index disabled, no index exists

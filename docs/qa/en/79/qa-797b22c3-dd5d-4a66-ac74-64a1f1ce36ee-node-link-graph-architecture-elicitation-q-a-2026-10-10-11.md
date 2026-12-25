@@ -4,7 +4,7 @@ created: '2026-10-13T04:34:08.715+02:00'
 id: 797b22c3-dd5d-4a66-ac74-64a1f1ce36ee
 status: draft
 type: qa
-updated: '2026-11-22T12:33:30.298+01:00'
+updated: '2026-12-24T23:03:55.349+01:00'
 version: 1.0.0
 ---
 
@@ -441,3 +441,13 @@ Artifacts created from this discussion:
 On 2026-11-22, after a review of the specification set, questions 0.0060-0.0070, 1.0080-1.0130, 2.0080-2.0120, 3.0030-3.0040, 4.0040, 5.0060-5.0090, 6.0010-6.0020 and 7.0020-7.0030 were added, and context was added to the pending questions 1.0060, 1.0070 and 4.0030. Once answered, the answers are to be carried into new or superseding decisions and the affected requirements, use cases and verification records.
 
 The Safety category is intentionally empty: neither the original discussion nor the 2026-11-22 review found safety-relevant questions for this system. The original discussion elicited no security requirements; the Security questions were added in the 2026-11-22 review.
+
+**Historical record (status as of 2026-12-23).** This Q&A is a historical record and is not kept current (owner decision of 2026-12-23, FEAT feat-22-spec-followup, TSK 066a53fa-5f53-4b60-9476-a990cf646b0d item Q1). It is superseded by the accepted DECs (DEC 2c4a32c5, DEC 1b5181b9, DEC 0256d6fe, DEC d44f7a55, DEC 1aa08a7f, DEC 9bfe464d, DEC 39d5bf8d, DEC ad34e8d1) and the REQs; the DECs a6235507, 3cccd4cb and 4a3b078a listed above are superseded, and the PRB and GOL 1585066f listed above have new titles. The questions still marked "TODO: answer pending" are not answered here one by one. Where they stand:
+
+- Answered by the DECs and REQs: 1.0060 (REQ cbad3818), 1.0070 (DEC 1b5181b9), 1.0080 (REQ 8e0cf285), 1.0090 (REQ d20e1a61, RSK 6342b261), 1.0100 (REQ 2026f706), 2.0090 (REQ 06f32855, REQ 2d49ee21), 2.0110 (REQ 0acf8b18), 3.0030 (REQ 31526585, REQ 9e7296c6), 3.0040 (REQ 48bb3b36), 5.0080 and 5.0090 (DEC ad34e8d1, REQ 6d237d5a), 7.0030 ("edge", owner decision of 2026-12-23).
+- Moot under the accepted design: 1.0110, 5.0070, 6.0020 and the commit part of 2.0120 (GraphMgr makes no git commits, DEC 9bfe464d); 1.0120 and 4.0030 (no type in the path and no node index files, DEC 0256d6fe).
+- Covered by the spike reference sizes and thresholds rather than a single target: 2.0080 and the write-time part of 2.0120 (TXT 477c41a8, the VCRs).
+- Carried forward as GitHub issues: 1.0130 and 2.0100 (search design, issue #26), 4.0040 (issue #27), 6.0010 (issue #28), 7.0020 (issue #29).
+- Answered by the owner on 2026-12-23 (FEAT feat-22-spec-followup, Decisions Made): 0.0060: GraphMgr is a library; an HTTP wrapper and an MCP server are built on it, and other tools and programs use these components, so besides agents (through MCP) users work with GraphMgr through such tools in different environments, for example SysML modelling, mind maps, and a reference TUI application that visualizes the graph. 0.0070 (preliminary): the first release has the basic CRUD functions of the library for nodes and edges and the extensibility for loading additional types; the rest is not decided yet.
+- Answered in part by the DECs: 5.0060, how many processes may write (one writer, DEC ad34e8d1, REQ 6d237d5a).
+- Carried forward as a GitHub issue: the enforcement part of 5.0060 (issue #31; owner direction of 2026-12-23, not decided: a mutex on the same system, a lock file friendly to file-sync tools across systems).

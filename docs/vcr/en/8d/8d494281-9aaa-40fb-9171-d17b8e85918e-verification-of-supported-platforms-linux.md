@@ -4,7 +4,7 @@ created: '2026-12-22T18:49:11.438+01:00'
 id: 8d494281-9aaa-40fb-9171-d17b8e85918e
 status: draft
 type: vcr
-updated: '2026-12-22T18:49:11.438+01:00'
+updated: '2026-12-23T13:25:18.717+01:00'
 version: 1.0.0
 ---
 
@@ -33,7 +33,7 @@ The full automated test suite of GraphMgr, including the change-detection tests 
 
 ### AC-002 (Demonstration): The published build runs on both architectures
 
-The published GraphMgr build for each architecture starts on the reference data set s1m (synthetic, `spike/perf`), reaches ready, accepts a write, detects an out-of-band change, answers a 2-hop query, and stops cleanly.
+The published GraphMgr build for each architecture starts on the reference data set s1m (synthetic, `spike/perf` at tag `spike-perf-results`), reaches ready, accepts a write, detects an out-of-band change, answers a 2-hop query, and stops cleanly.
 
 #### Test Steps
 

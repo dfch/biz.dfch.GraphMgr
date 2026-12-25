@@ -4,7 +4,7 @@ created: '2026-12-21T15:49:28.979+01:00'
 id: dbf313a2-9d40-4d7b-9938-2ebb4b43d816
 status: draft
 type: req
-updated: '2026-12-22T20:54:33.057+01:00'
+updated: '2026-12-25T00:26:40.136+01:00'
 version: 1.0.0
 ---
 
@@ -14,7 +14,7 @@ IF the src or dst node of a proposed edge has a type that the edge type's defini
 
 ## Description
 
-A JSON edge type declares the allowed source and target node types in the envelope around its JSON Schema (`allowedSrcTypes`, `allowedDstTypes`; owner decision K4 of 2026-12-21); a C# edge type declares them with attributes on its class (DEC 39d5bf8d-8be2-4cd9-8f9b-4c463225b28d). The check runs at edge write time, together with the check that src and dst exist (REQ c7f59a15-31f8-4f10-adc4-becd73deb675). Because src and dst are immutable and the type of a node is immutable (REQ 2026f706-e8cd-42c7-be67-db7746c16374), a constraint that held at creation keeps holding through the API. An edge in a shard file that violates its constraints (for example after a manual edit) is an invalid line (REQ d20e1a61-7dad-4978-812b-53f35287acf4).
+A JSON edge type declares the allowed source and target node types in the envelope around its JSON Schema (`allowedSrcTypes`, `allowedDstTypes`; owner decision K4 of 2026-12-21); a C# edge type declares them with attributes on its class (DEC 39d5bf8d-8be2-4cd9-8f9b-4c463225b28d). The check runs at edge write time, together with the check that src and dst exist (REQ c7f59a15-31f8-4f10-adc4-becd73deb675). Because src and dst are immutable and the type of a node is immutable (REQ 2026f706-e8cd-42c7-be67-db7746c16374), a constraint that held at creation keeps holding through the API. An edge in a shard file that violates its constraints (for example after a manual edit of the edge or of one of its nodes) is a dangling edge (REQ e3883e45-2df2-46c0-8a18-1178f86c3ae6): it stays loaded and is reported, but is not followed by traversals.
 
 ## Characteristics
 
@@ -61,3 +61,4 @@ FEAT feat-4-spike-cmp, REQ walkthrough with the owner on 2026-12-21
 - 2026-12-21, REQ walkthrough with the owner (FEAT feat-4-spike-cmp, Tasks 135.100 and 135.110): created. Reason: edge types need to restrict which node types they connect; owner decision K4: the JSON type envelope holds `allowedSrcTypes` and `allowedDstTypes`. Deciding DEC: DEC 39d5bf8d-8be2-4cd9-8f9b-4c463225b28d.
 - 2026-12-22, owner decision (FEAT feat-4-spike-cmp, Task 135.120 follow-up): statement extended: an edge type that declares no endpoint constraints allows any node types at both ends (constraints are opt-in). Reason: the earlier statement left that case open, so it could not be verified. Deciding DEC: DEC 39d5bf8d-8be2-4cd9-8f9b-4c463225b28d.
 - 2026-12-22, owner decision (FEAT feat-4-spike-cmp, Task 135.130): statement extended: an edge type that declares only one of `allowedSrcTypes` and `allowedDstTypes` allows any node type at the other end (each end is constrained on its own). Reason: the statement left that case open, so it could not be verified (VCR 5bd9544e-02d2-4f99-a96b-452c584a99c8). Deciding DEC: DEC 39d5bf8d-8be2-4cd9-8f9b-4c463225b28d.
+- 2026-12-25 (FEAT feat-22-spec-followup, Task 161.140; fourth review E1): Description only, statement unchanged. An edge that violates its constraints in a shard file is a dangling edge, not an invalid line (REQ e3883e45-2df2-46c0-8a18-1178f86c3ae6; option B, owner decision of 2026-12-24).
