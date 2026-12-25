@@ -3,8 +3,7 @@
 
 """Gate diagrams: the committed SVG renders of diagrams/**/*.puml are complete and up to date (REQ-006).
 
-The gate is a report and not a required check until GitHub issue #22 has rendered
-diagrams/uc/*.puml (feat-25-ci-foundation, REQ-006).
+The gate is a CI job and a required check (feat-25-ci-foundation, REQ-006, Task 159.160).
 
 Each PlantUML source has its render next to it:
 

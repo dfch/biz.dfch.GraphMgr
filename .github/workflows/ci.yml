@@ -12,13 +12,9 @@
 #   credentials.
 #
 # A tool that a gate needs on the runner is installed by
-# .github/actions/setup, not by an extra step here.
-#
-# The gate `diagrams` is deliberately not a job here (owner decision of
-# 2026-12-24, Option A): its renders change in PR #30 (GitHub issue #22), and
-# until then it fails. Run it locally with `just diagrams`. After PR #30 is
-# merged, a follow-up renders the SVGs with `just render-diagrams`, adds the job
-# `diagrams` here again and makes it a required check.
+# .github/actions/setup, not by an extra step here. The jobs that run a
+# pinned container (check-workflows, secret-scan, diagrams, test-gates) use the
+# Docker of the runner.
 #
 # Every job has a timeout (15 minutes; more for test-gates, which builds and
 # tests the .NET fixtures, and secret-scan, which scans the whole history), so
@@ -127,6 +123,16 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup
       - run: just reuse-lint
+
+  diagrams:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # actions/checkout v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: just diagrams
 
   lint-python:
     runs-on: ubuntu-latest

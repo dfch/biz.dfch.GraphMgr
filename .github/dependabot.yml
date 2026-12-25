@@ -11,6 +11,15 @@
 # SDK, the container images, ...) are not updated by Dependabot: they are
 # repeated in the setup action, global.json and .python-version, and
 # `just check-pins` fails when only one of the copies changes.
+#
+# commit-message: Dependabot's default subject "Bump x from a to b" fails
+# the gate commit-check (Conventional Commits, owner decision Q2). With a
+# prefix and `include: scope` the subject is `<prefix>(<scope>): bump ...`
+# ("bump" or "Bump", from the style of earlier commits),
+# where Dependabot sets the scope to `deps` (a production dependency is
+# updated) or `deps-dev` (only development dependencies, for example the
+# dev group of pyproject.toml). Dependabot adds the colon after the prefix.
+# GitHub Actions: `ci`; NuGet and uv: `build`.
 version: 2
 updates:
   # The SHA pins of the workflows and of the local setup action. Dependabot
@@ -27,6 +36,9 @@ updates:
       github-actions:
         patterns:
           - "*"
+    commit-message:
+      prefix: "ci"
+      include: "scope"
 
   # The packages of Directory.Packages.props (central package management)
   # and the NuGet lock files. The .NET projects of the gate tests
@@ -46,6 +58,9 @@ updates:
       nuget:
         patterns:
           - "*"
+    commit-message:
+      prefix: "build"
+      include: "scope"
 
   # The dev group of pyproject.toml (ruff, pytest, PyYAML) and uv.lock.
   - package-ecosystem: uv
@@ -58,3 +73,6 @@ updates:
       uv:
         patterns:
           - "*"
+    commit-message:
+      prefix: "build"
+      include: "scope"

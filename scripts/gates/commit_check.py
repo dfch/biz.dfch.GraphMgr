@@ -16,22 +16,43 @@ resolved first, so an unknown commit (for example after a force push) fails the 
 Commits that are already on a protected branch are skipped too (owner decision 3 of
 2026-12-24, Phase 157): every commit on `origin/dev`, `origin/main` or `origin/release/*`
 was checked when its pull request was merged. The commits that are checked are
-`git rev-list --no-merges <range> --not <protected refs>`, for every kind of range. So the
-first release pull request `release/0.1` -> `main` does not check again the two commits
-that predate the rule (`Initial commit`, `Import GraphMgr design and specs from RelMgr`),
-and a push run on a protected branch usually has nothing new to check. A protected ref
-that does not exist (no `release/*` branch yet) or whose commit is not in the clone (a
-shallow clone) is left out; the gate prints the refs it used. In CI the job checks out
-with `fetch-depth: 0`, which fetches all branches (actions/checkout README: "0 indicates
-all history for all branches and tags"), so the refs exist there.
+`git rev-list --no-merges <range> --not <protected refs>`. So the first release pull
+request `release/0.1` -> `main` does not check again the two commits that predate the rule
+(`Initial commit`, `Import GraphMgr design and specs from RelMgr`). A protected ref that
+does not exist (no `release/*` branch yet) or whose commit is not in the clone (a shallow
+clone) is left out; the gate prints the refs it used. In CI the job checks out with
+`fetch-depth: 0`, which fetches all branches (actions/checkout README: "0 indicates all
+history for all branches and tags"), so the refs exist there.
+
+A push event does not trust the pushed branch itself (Phase 159, from probe T5 of
+2026-12-25): the admin can create a `release/*` branch whose tip is a commit that no pull
+request checked. So for a push the exclusion is every protected ref EXCEPT the ref that is
+pushed ($GITHUB_REF, else the `ref` of the payload, mapped to `origin/<branch>`). A push run
+on `dev`, `main` or `release/**` therefore checks the commits that are new relative to the
+OTHER protected branches: a release branch created from the `dev` tip has nothing to check;
+a release branch that carries a new commit has it checked; a merge into `dev` checks again
+the commits of the merged feature branch, which already passed in their pull request. Pull
+request events and explicit ranges keep the full exclusion.
+
+A push that creates a branch (payload `before` is 40 zeros) checks every new commit, not
+only the tip (owner decision 1 of 2026-12-25, Task 159.150): the range is `<after>` alone,
+so the commits are `git rev-list --no-merges <after> --not <every protected ref except the
+pushed ref>`, with the same exclusion as other pushes. A `release/x` created from the `dev`
+tip has 0 commits to check; a `release/x` created with two or more new, unchecked commits
+has all of them checked. If no protected ref other than the pushed one exists (for example
+the very first push of `dev` in a new repository), the whole history of `<after>` is
+checked. This is deliberate: it is the fail-closed choice.
 
 The range:
 
 * the argument, for example `origin/dev..HEAD` or `<base>..<head>`;
 * without an argument in GitHub Actions: from the event payload ($GITHUB_EVENT_PATH):
-  `pull_request` -> `<base sha>..<head sha>`; `push` -> `<before>..<after>`, or only the
-  pushed commit (`<after>^!`) for a new branch. So the workflow step is only
-  `just commit-check`, with no expression and no shell in the workflow;
+  `pull_request` (and `pull_request_target`) -> `<base sha>..<head sha>`; `push` ->
+  `<before>..<after>`, or `<after>` (every commit not on another protected branch) for a
+  new branch. So the workflow step is only `just commit-check`, with no expression and no
+  shell in the workflow. A pull request or push event whose payload is missing or unreadable stops the
+  gate (exit 2; fail closed, review finding S1 of Phase 159), and so does a base or head
+  commit that is not in the clone;
 * else `origin/dev..HEAD`.
 
 A range with no commit left to check passes, with a message.
@@ -44,6 +65,7 @@ import os
 import re
 import subprocess
 from pathlib import Path
+from typing import Any, NamedTuple
 
 from _lib import EXIT_ERROR, EXIT_FAIL, EXIT_PASS, REPO_ROOT, GateError, load_yaml, main_wrapper
 
@@ -53,6 +75,10 @@ NULL_SHA = "0" * 40
 # The protected branches, as remote-tracking refs (git for-each-ref patterns: a pattern
 # matches the ref itself or every ref below it up to a slash).
 PROTECTED_PATTERNS = ["refs/remotes/origin/dev", "refs/remotes/origin/main", "refs/remotes/origin/release/"]
+# The events of a pull request; ci.yml uses pull_request.
+PULL_REQUEST_EVENTS = ("pull_request", "pull_request_target")
+BRANCH_PREFIX = "refs/heads/"
+REMOTE_PREFIX = "refs/remotes/origin/"
 # The pygrep args that this script implements.
 SUPPORTED_ARGS = {"--multiline", "--negate", "--ignore-case"}
 
@@ -98,27 +124,49 @@ def read_rule(config: Path) -> HookRule:
     return HookRule(entry, args)
 
 
-def range_from_event(environ: dict[str, str]) -> str | None:
+class EventRange(NamedTuple):
+    """The range of a GitHub Actions event, and the remote-tracking ref of a pushed branch."""
+
+    revision_range: str
+    # refs/remotes/origin/<branch> for a push event; None for a pull request.
+    pushed_ref: str | None = None
+
+
+def pushed_ref_of(event: dict[str, Any], environ: dict[str, str]) -> str:
+    """Return refs/remotes/origin/<branch> of the branch of a push event ($GITHUB_REF, else the payload)."""
+    ref = environ.get("GITHUB_REF") or event.get("ref")
+    if not isinstance(ref, str) or not ref.startswith(BRANCH_PREFIX) or len(ref) == len(BRANCH_PREFIX):
+        raise GateError(f"the push event has no branch ref (GITHUB_REF or `ref`): {ref!r}")
+    return REMOTE_PREFIX + ref.removeprefix(BRANCH_PREFIX)
+
+
+def event_range(environ: dict[str, str]) -> EventRange | None:
     """Return the range of a GitHub Actions event, or None outside GitHub Actions."""
     event_name, event_path = environ.get("GITHUB_EVENT_NAME"), environ.get("GITHUB_EVENT_PATH")
-    if not event_name or not event_path:
+    if not event_name:
         return None
+    if not event_path:
+        raise GateError(f"the event {event_name} has no payload: GITHUB_EVENT_PATH is not set")
     try:
         event = json.loads(Path(event_path).read_text(encoding="utf-8"))
     except (OSError, ValueError) as error:
         raise GateError(f"cannot read the event payload {event_path}: {error}") from error
-    if event_name == "pull_request":
+    if not isinstance(event, dict):
+        raise GateError(f"the event payload {event_path} is not a JSON object")
+    if event_name in PULL_REQUEST_EVENTS:
         pull = event.get("pull_request") or {}
         base, head = (pull.get("base") or {}).get("sha"), (pull.get("head") or {}).get("sha")
         if not base or not head:
-            raise GateError("the pull_request event has no base.sha or head.sha")
-        return f"{base}..{head}"
+            raise GateError(f"the {event_name} event has no base.sha or head.sha")
+        return EventRange(f"{base}..{head}")
     if event_name == "push":
         before, after = event.get("before"), event.get("after")
         if not after:
             raise GateError("the push event has no `after`")
-        # A new branch: GitHub sends 40 zeros as `before`; check only the pushed commit.
-        return f"{after}^!" if not before or before == NULL_SHA else f"{before}..{after}"
+        # A new branch: GitHub sends 40 zeros as `before`; check every commit of `after` that is
+        # not on another protected branch (Task 159.150; the exclusion is applied in main).
+        revision_range = after if not before or before == NULL_SHA else f"{before}..{after}"
+        return EventRange(revision_range, pushed_ref_of(event, environ))
     raise GateError(f"commit-check has no range for the event {event_name}; give the range as an argument")
 
 
@@ -184,9 +232,15 @@ def main(argv: list[str]) -> int:
         return EXIT_ERROR
 
     rule = read_rule(config)
-    revision_range = positional[0] if positional else range_from_event(dict(os.environ)) or DEFAULT_RANGE
+    found = None if positional else event_range(dict(os.environ))
+    revision_range = positional[0] if positional else found.revision_range if found else DEFAULT_RANGE
     cwd = Path.cwd()
     protected = protected_refs(cwd)
+    if found is not None and found.pushed_ref is not None:
+        # A push does not trust the pushed branch itself (Phase 159).
+        protected = [ref for ref in protected if ref != found.pushed_ref]
+        pushed = found.pushed_ref.removeprefix("refs/remotes/")
+        print(f"commit-check: push to {pushed}; its own ref is not used to skip commits")
     names = ", ".join(ref.removeprefix("refs/remotes/") for ref in protected) or "none found"
     print(f"commit-check: protected refs (their commits are skipped): {names}")
     shas = commits(revision_range, cwd, protected)
