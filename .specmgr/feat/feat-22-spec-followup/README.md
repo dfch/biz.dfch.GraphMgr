@@ -2,9 +2,9 @@
 classification: null
 created: '2026-12-23T11:02:23.174+01:00'
 id: feat-22-spec-followup
-status: review
+status: done
 type: feat
-updated: '2026-12-25T00:47:12.339+01:00'
+updated: '2026-12-25T01:26:26.187+01:00'
 version: 1.0.0
 ---
 
@@ -204,13 +204,13 @@ Conventions, carried over from FEAT feat-4-spike-cmp: accepted DECs keep their b
 
 - [x] Task 170.100: Lint and validate all changed documents; check ACC-004 and ACC-007 by search. Done on 2026-12-23: `specmgr lint` passes on all 54 changed documents; no superseded document and nothing in `docs/history/` changed; the bodies of the accepted DECs outside `## Updates` are byte-identical to `dev`; the searches of ACC-004 and ACC-007 find only the expected places.
 - [x] Task 170.110: TSK 066a53fa `done`; pull request into `dev`. TSK `done` on 2026-12-23; [PR #30](https://github.com/dfch/biz.dfch.GraphMgr/pull/30) opened on 2026-12-23.
-- [ ] Task 170.120: After the merge: close issue #22; this plan `done`.
+- [x] Task 170.120: After the merge: close issue #22; this plan `done`. Done on 2026-12-25: PR #30 merged as 364ea7467 at 2026-12-25 01:25:20 +01:00; issue #22 closed by the merge; this plan `done`.
 
 ## Progress
 
 ### Current Status
 
-**As of 2026-12-25**: All 44 TSK items done, TSK 066a53fa `done`, all acceptance criteria met; review findings fixed in Phase 165; review follow-up (D4, D8, S1, I2 to I5) done in Phase 167; second review follow-up done in Phase 168; dangling edges (option B), id allocation and reloads under the lock done in Phase 169. RSK 6342b261 assessment values confirmed by the owner on 2026-12-25 (residual unchanged); fourth review follow-up done in Phase 161; minimal fix of the fifth review done in Phase 162, open design topics and minor findings moved to issue #35. [PR #30](https://github.com/dfch/biz.dfch.GraphMgr/pull/30) is open; open: the merge, then closing issue #22 and this plan `done` (Task 170.120). Follow-up issues: #26 (search design), #27 (query operations), #28 (authentication and network interfaces), #29 (type evolution), #31 (single-writer enforcement); QA questions 0.0060 and 0.0070 answered by the owner (Decisions Made of 2026-12-23 20:28).
+**As of 2026-12-25**: All 44 TSK items done, TSK 066a53fa `done`, all acceptance criteria met; review findings fixed in Phase 165; review follow-up (D4, D8, S1, I2 to I5) done in Phase 167; second review follow-up done in Phase 168; dangling edges (option B), id allocation and reloads under the lock done in Phase 169. RSK 6342b261 assessment values confirmed by the owner on 2026-12-25 (residual unchanged); fourth review follow-up done in Phase 161; minimal fix of the fifth review done in Phase 162, open design topics and minor findings moved to issue #35. Done: [PR #30](https://github.com/dfch/biz.dfch.GraphMgr/pull/30) merged into `dev` on 2026-12-25 (364ea7467), issue #22 closed, this plan `done`. Follow-up issues: #26 (search design), #27 (query operations), #28 (authentication and network interfaces), #29 (type evolution), #31 (single-writer enforcement); QA questions 0.0060 and 0.0070 answered by the owner (Decisions Made of 2026-12-23 20:28).
 
 ### Blockers
 
@@ -219,6 +219,10 @@ Conventions, carried over from FEAT feat-4-spike-cmp: accepted DECs keep their b
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-25 01:25:56.231+01:00 - Closed after merge of PR #30
+
+[PR #30](https://github.com/dfch/biz.dfch.GraphMgr/pull/30) was merged into `dev` as 364ea7467 (2026-12-25 01:25:20 +01:00), after `dev` (CI foundation of PR #32) had been merged into the branch (76d51af15) and all CI checks passed. Issue #22 was closed by the merge. Task 170.120 done; this plan is `done`. Open follow-ups: issues #26 (search design), #27 (query operations), #28 (authentication and network interfaces), #29 (type evolution), #31 (single-writer enforcement across processes), #35 (concurrency and consistency semantics, with the remaining review findings). The `diagrams` gate can now become a CI job (FEAT feat-25-ci-foundation).
 
 #### 2026-12-25 00:50:30.000+01:00 - Phase 162: minimal fix; follow-up issue #35
 
