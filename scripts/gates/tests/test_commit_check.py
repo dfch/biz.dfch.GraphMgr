@@ -151,7 +151,7 @@ def test_range_of_a_push(tmp_path: Path) -> None:
 def test_range_of_a_new_branch(tmp_path: Path) -> None:
     payload = {"ref": "refs/heads/release/0.1", "before": "0" * 40, "after": "d" * 40}
     found = commit_check.event_range(event(tmp_path, "push", payload))
-    assert found == (f"{'d' * 40}^!", "refs/remotes/origin/release/0.1")
+    assert found == ("d" * 40, "refs/remotes/origin/release/0.1")
 
 
 def test_pushed_ref_comes_from_github_ref_first(tmp_path: Path) -> None:
@@ -309,7 +309,7 @@ def test_push_to_dev_after_a_merge_checks_the_merged_commits(
 def test_push_creating_a_release_branch_from_the_dev_tip_passes(
     repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """SOP step 2: release/x from the dev tip; the new-branch range `after^!` is on origin/dev."""
+    """SOP step 2: release/x from the dev tip; every commit of the new-branch range `after` is on origin/dev."""
     commit(repo, "A bad old message")
     tip = commit(repo, "docs(feat-25): the dev tip")
     git(repo, "update-ref", "refs/remotes/origin/dev", tip)
@@ -318,7 +318,7 @@ def test_push_creating_a_release_branch_from_the_dev_tip_passes(
     use_event(monkeypatch, event(tmp_path, "push", payload), "refs/heads/release/x")
     result = run_gate("commit_check.py", "--config", CONFIG, cwd=repo)
     assert result.returncode == 0, result.stdout
-    assert f"range {tip}^!" in result.stdout
+    assert f"range {tip}, 0 non-merge commit(s)" in result.stdout
     assert "protected refs (their commits are skipped): origin/dev\n" in result.stdout
     assert "checked: 0, failed: 0" in result.stdout
 
@@ -337,6 +337,57 @@ def test_push_creating_a_release_branch_with_a_bad_new_commit_fails(
     assert result.returncode == 1, result.stdout
     assert "checked: 1, failed: 1" in result.stdout
     assert "A bad new message on the release branch" in result.stdout
+
+
+def test_push_creating_a_release_branch_checks_every_new_commit(
+    repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Task 159.150: release/x created with 2 new commits; the lower (older) one is bad and is named."""
+    commit(repo, "A bad old message")
+    git(repo, "update-ref", "refs/remotes/origin/dev", "HEAD")
+    git(repo, "switch", "-q", "-c", "release/x")
+    bad = commit(repo, "A bad new message below the tip")
+    tip = commit(repo, "docs(feat-25): a good new message at the tip")
+    git(repo, "update-ref", "refs/remotes/origin/release/x", tip)
+    payload = {"ref": "refs/heads/release/x", "before": "0" * 40, "after": tip}
+    use_event(monkeypatch, event(tmp_path, "push", payload), "refs/heads/release/x")
+    result = run_gate("commit_check.py", "--config", CONFIG, cwd=repo)
+    assert result.returncode == 1, result.stdout
+    assert f"range {tip}, 2 non-merge commit(s)" in result.stdout
+    assert "checked: 2, failed: 1" in result.stdout
+    assert f"FAIL  {bad[:12]} A bad new message below the tip" in result.stdout
+    assert "A bad old message" not in result.stdout
+
+
+def test_push_creating_a_release_branch_with_good_new_commits_passes(
+    repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Task 159.150: release/x created with 2 new good commits; both are checked."""
+    git(repo, "update-ref", "refs/remotes/origin/dev", "HEAD")
+    git(repo, "switch", "-q", "-c", "release/x")
+    commit(repo, "build(release): a good new message")
+    tip = commit(repo, "docs(feat-25): another good new message")
+    git(repo, "update-ref", "refs/remotes/origin/release/x", tip)
+    payload = {"ref": "refs/heads/release/x", "before": "0" * 40, "after": tip}
+    use_event(monkeypatch, event(tmp_path, "push", payload), "refs/heads/release/x")
+    result = run_gate("commit_check.py", "--config", CONFIG, cwd=repo)
+    assert result.returncode == 0, result.stdout
+    assert "checked: 2, failed: 0" in result.stdout
+
+
+def test_first_push_of_a_branch_without_another_protected_ref_checks_the_whole_history(
+    repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Task 159.150, fail closed: the first push of dev in a new repository checks every commit."""
+    commit(repo, "A bad old message")
+    tip = commit(repo, "docs(feat-25): a good message")
+    git(repo, "update-ref", "refs/remotes/origin/dev", tip)
+    payload = {"ref": "refs/heads/dev", "before": "0" * 40, "after": tip}
+    use_event(monkeypatch, event(tmp_path, "push", payload), "refs/heads/dev")
+    result = run_gate("commit_check.py", "--config", CONFIG, cwd=repo)
+    assert result.returncode == 1, result.stdout
+    assert "protected refs (their commits are skipped): none found" in result.stdout
+    assert "checked: 3, failed: 1" in result.stdout
 
 
 def test_push_to_a_release_branch_with_a_bad_new_commit_fails(

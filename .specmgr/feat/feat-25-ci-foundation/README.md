@@ -4,7 +4,7 @@ created: '2026-12-23T12:34:50.789+01:00'
 id: feat-25-ci-foundation
 status: review
 type: feat
-updated: '2026-12-25T01:15:36.774+01:00'
+updated: '2026-12-25T01:25:17.745+01:00'
 version: 1.0.0
 ---
 
@@ -248,11 +248,12 @@ Adding a required check before its job exists on the branch blocks every pull re
 - [x] Task 159.120: G2, G3, G4, D1, D2 and I3 in `branch-protection.md` and this plan: the ruleset `release-branches-create` (nine rulesets), the probe evidence, the limits of the controls, the 422 recovery, the positive case of Task 160.120.
 - [x] Task 159.130: E1, I1, D3 and D4 in the SOP 976e3a47-e729-4f01-9ded-fa5ffa322640; I1 (`VersionSuffix` `dev`) in `Directory.Build.props`.
 - [x] Task 159.140: `AGENTS.md` and `README.md`; Related PRs (G5); Current Status; Updates; Decisions Made (the owner decisions of 2026-12-25).
+- [x] Task 159.150: Owner decisions of 2026-12-25 (follow-up): `commit-check` checks every new commit of a push that creates a branch (`<after>` with the exclusion of every other protected ref, not `<after>^!`), with tests; G1 part 2 option (a): `pull_request_target` stays, and the Actions event policy for `.github/workflows/branch-flow.yml` only is step 2f of `branch-protection.md` (after the merge of PR #34, before step 3).
 
 #### Phase 160: GitHub Settings
 
 - [x] Task 160.100: Write `branch-protection.md` in this feature folder: the target state, the `gh api` commands (POST for a new ruleset, PUT replaces a whole ruleset), and the before state.
-- [ ] Task 160.110: After the merge into `dev` and with owner approval, in this order (`branch-protection.md`, "The order"): apply the repository settings first (Q6 and decisions 6 to 10 of Phase 158); turn on the CodeQL default setup and wait until its first analysis is finished, before the `code_scanning` rule exists; then create the rulesets `dev-checks` and `dev-review`, together with `release-checks`, `release-review`, `release-branches-create`, `release-tags` and `release-tags-create` (Phases 157 to 159). Record the before/after GET output (REQ-010 to REQ-012, ACC-006, ACC-008). Progress: the repository settings (step 2) are done: 2a, 2b, 2d and 2e on 2026-12-24 23:16 to 23:18, 2c on 2026-12-25 00:28 after GitHub had recalculated the language statistics without a further merge; the first CodeQL analysis (run 51686367153) succeeded for `actions`, `csharp` and `python` with 0 results each. Next: step 3 (the seven rulesets), after the merge of the Phase 159 changes into `dev` and after the owner's decision on the Actions event policy for `pull_request_target` (`branch-protection.md`, "Points for the owner").
+- [ ] Task 160.110: After the merge into `dev` and with owner approval, in this order (`branch-protection.md`, "The order"): apply the repository settings first (Q6 and decisions 6 to 10 of Phase 158); turn on the CodeQL default setup and wait until its first analysis is finished, before the `code_scanning` rule exists; then create the rulesets `dev-checks` and `dev-review`, together with `release-checks`, `release-review`, `release-branches-create`, `release-tags` and `release-tags-create` (Phases 157 to 159). Record the before/after GET output (REQ-010 to REQ-012, ACC-006, ACC-008). Progress: the repository settings (step 2) are done: 2a, 2b, 2d and 2e on 2026-12-24 23:16 to 23:18, 2c on 2026-12-25 00:28 after GitHub had recalculated the language statistics without a further merge; the first CodeQL analysis (run 51686367153) succeeded for `actions`, `csharp` and `python` with 0 results each. Next, after the merge of PR #34 (the Phase 159 changes) into `dev`: step 2f, the Actions event policy that allows `pull_request_target` for `.github/workflows/branch-flow.yml` only (owner decision of 2026-12-25, approved in principle; applied with the owner's explicit go for the command); then step 3 (the seven rulesets).
 - [ ] Task 160.120: Throwaway pull request of the admin with a failing gate; confirm that it is blocked, also for `gh pr merge --admin`; close it. Positive case (Phase 159): a green throwaway pull request of the admin is rejected by `gh pr merge --merge` and merged by `gh pr merge --merge --admin`; confirm on it that the check run `check-branch-flow` of the `pull_request_target` workflow is on the head commit.
 - [ ] Task 160.130: At the first release (`release/0.1` into `main`, SOP 976e3a47-e729-4f01-9ded-fa5ffa322640): create the rulesets `main-checks` (with `strict` false) and `main-review` (ACC-007). The red `commit-check` run of the first release is resolved by owner decision 3 of 2026-12-24 (Task 157.100); no bypass is needed.
 
@@ -263,6 +264,8 @@ Adding a required check before its job exists on the branch blocks every pull re
 ## Progress
 
 ### Current Status
+
+**As of 2026-12-25 01:24**: Task 159.150 is done in the working tree (not yet committed or pushed; HEAD `596397ba0` with Phase 159 is one commit ahead of PR #34). `commit-check` now checks every new commit of a push that creates a branch, and the open owner point on the Actions event policy is resolved: the owner keeps `pull_request_target` (G1 part 2, option (a)) and approved in principle a repository policy that allows the event for `.github/workflows/branch-flow.yml` only. Next, after the merge of PR #34 into `dev`: Task 160.110, step 2f (the policy, with the owner's explicit go for the command), then step 3 (the seven rulesets); then Task 160.120, whose throwaway pull request is the first verification of step 2f (a `check-branch-flow` run from `pull_request_target`). PR #34 itself gets no `check-branch-flow` run (`branch-protection.md`, step 2f). Other open owner action: delete the probe repository `dfch/graphmgr-ruleset-probe`.
 
 **As of 2026-12-25 01:15**: Phase 159 (the second review follow-up, owner decisions of 2026-12-25) is done in the working tree, not yet committed or pushed; HEAD `6297314b3` is open as PR #34 into `dev`. Task 160.110, step 2 is complete: 2c (CodeQL default setup) was applied on 2026-12-25 00:28 after GitHub had recalculated the language statistics without a further merge, and the first analysis (run 51686367153) succeeded for `actions`, `csharp` and `python` with 0 results each; ACC-008 is met. Phase 159: `check-branch-flow` reads the current pull request from the REST API and fails closed; `branch-flow.yml` uses `pull_request_target` with a checkout of the default branch only, and `check-workflows` enforces the checkout rules for such workflows; `commit-check` does not trust the pushed branch on a push and fails closed on a missing payload; the ruleset `release-branches-create` (nine rulesets) and the probe evidence (T1 to T5, G4a to G4c) are in `branch-protection.md`; `dev` has the version 0.1.0-dev; the SOP has the back-merge from a short-lived branch created from `dev`, the version steps and the admin's merge path. Every gate passes locally except `diagrams` (unchanged 7 findings); `just test-gates` passes 251 tests. **Open, owner decision needed before the push of Phase 159:** since 2026-12-02 GitHub blocks `pull_request_target` by default in public repositories unless an Actions event policy allows it, and this repository has none; the owner either approves a repository policy that allows the event for `.github/workflows/branch-flow.yml` only (`branch-protection.md`, "Points for the owner"), or keeps `pull_request` (part 1 of G1 works with both). Other open owner action: delete the probe repository `dfch/graphmgr-ruleset-probe`. Next: Task 160.110, step 3 (the seven rulesets) after the merge of Phase 159 into `dev`; Tasks 160.120, 160.130, 170.100; ACC-006 and ACC-007.
 
@@ -279,6 +282,13 @@ Adding a required check before its job exists on the branch blocks every pull re
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-25 01:24:24.914+01:00 - New-branch push checks every new commit; Actions event policy as step 2f (Task 159.150 done)
+
+- `scripts/gates/commit_check.py`: a push that creates a branch (`before` is 40 zeros) has the range `<after>` instead of `<after>^!`, so the commits are `git rev-list --no-merges <after> --not <every protected ref except the pushed ref>` (the exclusion of Task 159.110). The docstring states that without another protected ref (the first push of `dev` in a new repository) the whole history of `<after>` is checked, the fail-closed choice.
+- `scripts/gates/tests/test_commit_check.py`: `test_range_of_a_new_branch` expects `<after>`; the test of a `release/x` from the `dev` tip asserts `range <tip>, 0 non-merge commit(s)`; new tests: a new `release/x` with 2 new commits whose lower one is bad fails and names it (checked 2, failed 1); a new `release/x` with 2 new good commits passes (checked 2); the first push of `dev` without another protected ref checks the whole history (checked 3, failed 1).
+- `branch-protection.md`: new step 2f (the policy command from "Points for the owner", its check GET, the before state, that PR #34 gets no `check-branch-flow` run, and the first verification by the throwaway pull request of Task 160.120); 2f in "The order" (after the merge of PR #34, before step 3) and in step 4; a row in the repository settings table; the precondition paragraph of `check-branch-flow` and the owner point marked resolved. A doubled sentence start ("The follow-up after PR #30 renders the SVGs") is fixed.
+- This plan: Task 159.150, Task 160.110 (next: step 2f, then step 3), Current Status, Decisions Made.
 
 #### 2026-12-25 01:15:00.000+01:00 - Second review follow-up (Phase 159 done); CodeQL default setup applied (Task 160.110, step 2c)
 
@@ -499,6 +509,11 @@ Baseline: specmgr 0.40.0 lints the 109 tracked specmgr documents of `dev`, exclu
 ### Decisions Made
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-25 01:24:24.914+01:00 - New-branch range of `commit-check`; Actions event policy for `pull_request_target` (owner decisions of 2026-12-25; Task 159.150)
+
+- **commit-check, new branch:** a push that creates a branch checks every new commit, not only the tip: `rev-list --no-merges <after> --not <every protected ref except the pushed ref>`, with the same exclusion as other pushes. A `release/x` created from the `dev` tip has 0 commits to check; one created with two or more new, unchecked commits has all of them checked. If no protected ref other than the pushed one exists (the first push of `dev` in a new repository), the whole history is checked: the fail-closed choice. This resolves the open suggestion of the Phase 159 entry.
+- **G1 part 2, option (a):** `branch-flow.yml` keeps `pull_request_target`. The owner approves in principle the repository Actions policy that allows `pull_request_target` for `.github/workflows/branch-flow.yml` only (`branch-protection.md`, step 2f). The orchestrator applies it after the merge of PR #34 into `dev` and before the rulesets of step 3, with the owner's explicit go for the command. PR #34 itself gets no `check-branch-flow` run; the first verification is the throwaway pull request of Task 160.120. This resolves the open owner decision of the Phase 159 entry.
 
 #### 2026-12-25 01:15:00.000+01:00 - Second review follow-up (owner decisions of 2026-12-25; Phase 159)
 

@@ -34,14 +34,23 @@ a release branch that carries a new commit has it checked; a merge into `dev` ch
 the commits of the merged feature branch, which already passed in their pull request. Pull
 request events and explicit ranges keep the full exclusion.
 
+A push that creates a branch (payload `before` is 40 zeros) checks every new commit, not
+only the tip (owner decision 1 of 2026-12-25, Task 159.150): the range is `<after>` alone,
+so the commits are `git rev-list --no-merges <after> --not <every protected ref except the
+pushed ref>`, with the same exclusion as other pushes. A `release/x` created from the `dev`
+tip has 0 commits to check; a `release/x` created with two or more new, unchecked commits
+has all of them checked. If no protected ref other than the pushed one exists (for example
+the very first push of `dev` in a new repository), the whole history of `<after>` is
+checked. This is deliberate: it is the fail-closed choice.
+
 The range:
 
 * the argument, for example `origin/dev..HEAD` or `<base>..<head>`;
 * without an argument in GitHub Actions: from the event payload ($GITHUB_EVENT_PATH):
   `pull_request` (and `pull_request_target`) -> `<base sha>..<head sha>`; `push` ->
-  `<before>..<after>`, or only the pushed commit (`<after>^!`) for a new branch. So the
-  workflow step is only `just commit-check`, with no expression and no shell in the
-  workflow. A pull request or push event whose payload is missing or unreadable stops the
+  `<before>..<after>`, or `<after>` (every commit not on another protected branch) for a
+  new branch. So the workflow step is only `just commit-check`, with no expression and no
+  shell in the workflow. A pull request or push event whose payload is missing or unreadable stops the
   gate (exit 2; fail closed, review finding S1 of Phase 159), and so does a base or head
   commit that is not in the clone;
 * else `origin/dev..HEAD`.
@@ -154,8 +163,9 @@ def event_range(environ: dict[str, str]) -> EventRange | None:
         before, after = event.get("before"), event.get("after")
         if not after:
             raise GateError("the push event has no `after`")
-        # A new branch: GitHub sends 40 zeros as `before`; check only the pushed commit.
-        revision_range = f"{after}^!" if not before or before == NULL_SHA else f"{before}..{after}"
+        # A new branch: GitHub sends 40 zeros as `before`; check every commit of `after` that is
+        # not on another protected branch (Task 159.150; the exclusion is applied in main).
+        revision_range = after if not before or before == NULL_SHA else f"{before}..{after}"
         return EventRange(revision_range, pushed_ref_of(event, environ))
     raise GateError(f"commit-check has no range for the event {event_name}; give the range as an argument")
 

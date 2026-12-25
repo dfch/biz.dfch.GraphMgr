@@ -255,16 +255,18 @@ whose base is changed to `main` is checked again against the new base, and only 
   `dc198395...` and `head_branch` `fix-minor-typos-in-bdb-rst` (the pull request head), and its check run
   `documentation-links` (app 15368) has the same `head_sha`. Confirm it on the first pull request after the merge of
   this change (Task 160.120).
-- **Precondition: an Actions event policy (open owner point, Phase 159).** Since 2026-12-02 GitHub blocks
-  `pull_request_target` by default in public repositories, "unless an applicable Actions event policy explicitly
-  allows them" (GitHub Changelog 2026-11-02, "pull_request_target blocked by default December 2"; "Securely using
-  pull_request_target": "GitHub provides a default event policy that blocks the `pull_request_target` event in
+- **Precondition: an Actions event policy (step 2f; owner decision of 2026-12-25, Task 159.150).** Since 2026-12-02
+  GitHub blocks `pull_request_target` by default in public repositories, "unless an applicable Actions event policy
+  explicitly allows them" (GitHub Changelog 2026-11-02, "pull_request_target blocked by default December 2";
+  "Securely using pull_request_target": "GitHub provides a default event policy that blocks the `pull_request_target` event in
   public repositories"). This repository is public and has no Actions policy (GET `.../actions/policies`:
   `{"total_count":0,"policies":[]}`, 2026-12-25). Without a policy that allows the event for
   `.github/workflows/branch-flow.yml`, the job never runs, so the required check `check-branch-flow` never reports
-  and blocks every pull request. See "Points for the owner".
+  and blocks every pull request. The owner keeps `pull_request_target` (option (a)) and approved in principle a
+  repository policy that allows the event for this workflow only; it is step 2f, after the merge of PR #34 and
+  before the rulesets of step 3.
 
-The follow-up after PR #30 renders the SVGsThe follow-up after PR #30 renders the SVGs with `just render-diagrams`, adds the job `diagrams` to `ci.yml` again,
+The follow-up after PR #30 renders the SVGs with `just render-diagrams`, adds the job `diagrams` to `ci.yml` again,
 and then adds `diagrams` as the 16th required check with the read-modify-PUT pattern below to the three checks
 rulesets. Add the check only after the job is on the target branch (see the warning in "The order").
 
@@ -284,6 +286,7 @@ rulesets. Add the check only after the job is on the target branch (see the warn
 | CodeQL default setup | `not-configured` | `configured`, languages `actions`, `csharp`, `python`, `query_suite` `default` |
 | Dependabot alerts | off | on |
 | Dependabot security updates | off | **on** (decision 7) |
+| Actions event policy for `pull_request_target` | none (`total_count` 0) | **`branch-flow-pull-request-target`**: allowed for `.github/workflows/branch-flow.yml` only (step 2f; owner decision of 2026-12-25) |
 
 Notes:
 
@@ -336,14 +339,19 @@ Notes:
    Actions (2b), CodeQL (2c), Dependabot alerts and security updates (2d), fork pull request approval (2e). Turn on
    CodeQL **before** the `code_scanning` rule: the rule needs CodeQL results for the commit and for the branch that
    the pull request updates. Without the default setup there are no results, and every pull request waits for them.
-   Wait until the first CodeQL analysis of `dev` is finished (step 2c check).
+   Wait until the first CodeQL analysis of `dev` is finished (step 2c check). Then, after the merge of PR #34 (the
+   Phase 159 changes, with `branch-flow.yml` on `pull_request_target`) and before step 3, POST the Actions event
+   policy that allows `pull_request_target` for `.github/workflows/branch-flow.yml` only (2f; owner decision of
+   2026-12-25, applied with the owner's explicit go for the command).
 3. POST the rulesets `dev-checks` and `dev-review`, and together with them `release-checks`, `release-review` and
    `release-branches-create` (step 3b) and the tag rulesets `release-tags` and `release-tags-create` (step 3c)
    (Task 160.110). None needs a
    check run on `main`: `release/*` branches are created from `dev`, so `ci.yml`, `branch-flow.yml` and their 15
    required jobs are on them from the start, and the tag rulesets have no status checks.
 4. Open a throwaway pull request whose failing gate must block the merge, for the admin too, and a green one that the
-   admin merges with `--admin` (Task 160.120, ACC-006); close the red one without a merge and delete its branch.
+   admin merges with `--admin` (Task 160.120, ACC-006); close the red one without a merge and delete its branch. The
+   throwaway pull request is also the first verification of step 2f: it must show a `check-branch-flow` run from
+   `pull_request_target`.
 5. Create the rulesets `main-checks` and `main-review` at the first release (Task 160.130, ACC-007): after the release
    pull request `release/0.1` -> `main` is merged (SOP), `ci.yml` and `branch-flow.yml` are on `main`. Until then
    `main` holds only "Initial commit".
@@ -445,6 +453,45 @@ The answer is 204 without a body.
 
 Check: `gh api "${REPO}/actions/permissions/fork-pr-contributor-approval"` gives `approval_policy`
 `all_external_contributors` (before: `first_time_contributors`).
+
+### Step 2f: Actions event policy for `pull_request_target`
+
+Owner decision of 2026-12-25 (G1 part 2, option (a); Task 159.150): `branch-flow.yml` keeps `pull_request_target`,
+and a repository Actions event policy allows this event for `.github/workflows/branch-flow.yml` only. The owner
+approved the policy in principle; the orchestrator applies it after the merge of PR #34 into `dev` and before step 3,
+with the owner's explicit go for the command (a settings change under REQ-012: record the GET before and after).
+The body is built from the REST schema "REST API endpoints for GitHub Actions policies"
+(<https://docs.github.com/en/rest/actions/policies>; not yet applied or tried).
+
+Before (GET on 2026-12-25): `{"total_count":0,"policies":[]}`.
+
+```bash
+gh api --method POST "${REPO}/actions/policies" --input - <<'JSON'
+{
+  "name": "branch-flow-pull-request-target",
+  "enforcement": "active",
+  "conditions": { "workflow_path": { "include": [".github/workflows/branch-flow.yml"], "exclude": [] } },
+  "rules": [ { "type": "restrict_action_events", "parameters": { "allowed_events": ["pull_request_target"] } } ]
+}
+JSON
+```
+
+Check: `gh api "${REPO}/actions/policies" --jq '.policies[] | {id, name, enforcement, conditions, rules}'` lists
+exactly one policy `branch-flow-pull-request-target`, `enforcement` `active`, `workflow_path.include`
+`[".github/workflows/branch-flow.yml"]`, and the rule `restrict_action_events` with `allowed_events`
+`["pull_request_target"]`.
+
+Notes:
+
+- PR #34 itself gets no `check-branch-flow` run, with or without the policy: for `pull_request_target` GitHub reads
+  `branch-flow.yml` of `dev` (the default branch), which still has only the trigger `pull_request`; for
+  `pull_request` it reads the file of the pull request, which has only `pull_request_target`. No ruleset requires
+  the check before step 3, so this does not block PR #34.
+- The docs do not say in one sentence how such a policy and the default rule combine ("The default policy does not
+  replace an applicable event policy that you have already configured"). The first verification is the throwaway pull
+  request of Task 160.120 (step 4): it must show a `check-branch-flow` run from `pull_request_target` on its head
+  commit (`gh pr view <n> --json statusCheckRollup`, and the run's `event` in `gh run list --workflow branch-flow.yml`).
+  If it does not, stop before the rulesets of step 3 are relied on and report to the owner.
 
 ### Step 3: the `dev` rulesets (POST)
 
@@ -833,32 +880,13 @@ creating `release/*` was not exercised. The owner deletes the probe repository; 
   creation of a branch, and the required checks are not enforced on the creation; every later push needs a pull
   request with the checks, also for the admin, and the deletion is blocked (probe T1 to T4). Only the admin can create
   a release branch (`release-branches-create`). See "Evidence: the probe repository".
-- **The Actions event policy for `pull_request_target` (open, owner decision needed; Phase 159).** `branch-flow.yml`
-  uses `pull_request_target` (owner decision G1, part 2), but GitHub blocks this event by default in public
-  repositories since 2026-12-02. Before the change is pushed to a branch whose pull request needs `check-branch-flow`
-  (at the latest before the rulesets of step 3), the owner either approves a repository Actions policy that allows
-  `pull_request_target` for `.github/workflows/branch-flow.yml` only, or decides to keep `pull_request` (part 1, the
-  REST API read, works with both). The policy, built from the REST schema "REST API endpoints for GitHub Actions
-  policies" (<https://docs.github.com/en/rest/actions/policies>; not applied, not tried):
-
-  ```bash
-  gh api --method POST "${REPO}/actions/policies" --input - <<'JSON'
-  {
-    "name": "branch-flow-pull-request-target",
-    "enforcement": "active",
-    "conditions": { "workflow_path": { "include": [".github/workflows/branch-flow.yml"], "exclude": [] } },
-    "rules": [ { "type": "restrict_action_events", "parameters": { "allowed_events": ["pull_request_target"] } } ]
-  }
-  JSON
-  gh api "${REPO}/actions/policies" --jq '.policies[] | {id, name, enforcement, conditions, rules}'
-  ```
-
-  The docs do not say in one sentence how such a policy and the default rule combine ("The default policy does not
-  replace an applicable event policy that you have already configured"); verify on the first pull request that the
-  job runs (and, if available, with the policy insights). Until then, the job does not run on the pull request that
-  carries this change either: for that pull request GitHub reads `branch-flow.yml` of `dev` for
-  `pull_request_target`, where it still has the trigger `pull_request`, and the new file of the pull request for
-  `pull_request`, where it has only `pull_request_target`.
+- **The Actions event policy for `pull_request_target` (resolved by the owner decision of 2026-12-25, option (a);
+  Task 159.150).** `branch-flow.yml` uses `pull_request_target` (owner decision G1, part 2), but GitHub blocks this
+  event by default in public repositories since 2026-12-02. The owner keeps `pull_request_target` and approved in
+  principle a repository Actions policy that allows the event for `.github/workflows/branch-flow.yml` only. The
+  command, its check and the notes are step 2f; the orchestrator applies it after the merge of PR #34 and before
+  step 3, with the owner's explicit go for the command. The first verification is the throwaway pull request of Task
+  160.120.
 - **Code owner coverage (resolved by the owner decision of 2026-12-24, Task 158.140).** `require_code_owner_review`
   applies only to the files that `.github/CODEOWNERS` covers. Before the decision CODEOWNERS listed only the
   gate-defining paths (`.github/`, `justfile`, `scripts/`, `tools/`, `.pre-commit-config.yaml`, `global.json`,
