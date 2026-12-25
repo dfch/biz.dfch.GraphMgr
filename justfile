@@ -93,8 +93,8 @@ reuse-lint:
     uv run --frozen python scripts/gates/reuse_lint.py
 
 # Renders diagrams/**/*.puml in the pinned PlantUML container and compares the
-# result with the committed SVG. A report, not a required check, until GitHub
-# issue #22.
+# result with the committed SVG. A CI job and a required check; after a change
+# of a .puml, run `just render-diagrams` and commit the SVGs.
 
 # Gate: the diagram SVGs are complete and up to date.
 diagrams:

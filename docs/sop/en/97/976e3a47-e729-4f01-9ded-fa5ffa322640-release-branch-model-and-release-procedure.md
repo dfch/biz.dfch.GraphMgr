@@ -4,7 +4,7 @@ created: '2026-12-24T19:47:53.422+01:00'
 id: 976e3a47-e729-4f01-9ded-fa5ffa322640
 status: active
 type: sop
-updated: '2026-12-25T01:06:00.795+01:00'
+updated: '2026-12-25T01:36:46.244+01:00'
 version: 1.0.0
 ---
 
@@ -61,7 +61,7 @@ Do not push directly to `dev`, `main` or a `release/*` branch; every change goes
 
 ### Step 1: Check the preconditions
 
-Confirm that the CI of the `dev` tip is green in every required check (the 15 checks of `branch-protection.md`). `diagrams` is not a CI job and not a required check (feature plan `feat-25-ci-foundation`, Task 158.150); it becomes one again after PR #30 (GitHub issue #22) is merged. Review the open pull requests into `dev` and the open issues, and decide with the owner which go into the release and which stay for a later one. Confirm the version `x.y.0`: normally the `VersionPrefix` that `dev` carries (step 11); a new minor version for new functions; while before 1.0, a breaking change also raises only the minor version.
+Confirm that the CI of the `dev` tip is green in every required check: all 16 checks of `branch-protection.md`, the 15 jobs of `ci.yml` (with `diagrams`, a CI job again since feature plan `feat-25-ci-foundation`, Task 159.160) and `check-branch-flow`. Review the open pull requests into `dev` and the open issues, and decide with the owner which go into the release and which stay for a later one. Confirm the version `x.y.0`: normally the `VersionPrefix` that `dev` carries (step 11); a new minor version for new functions; while before 1.0, a breaking change also raises only the minor version.
 
 ### Step 2: Create the release branch
 
@@ -124,6 +124,10 @@ Limits of the controls (`branch-protection.md`): the gates of `ci.yml` run the c
 References: the feature plan `feat-25-ci-foundation` (`.specmgr/feat/feat-25-ci-foundation/README.md`, Phases 157 to 159, REQ-014, and the owner decisions of 2026-12-24 and 2026-12-25 in Decisions Made) and `.specmgr/feat/feat-25-ci-foundation/branch-protection.md` (the checks and review rulesets of `dev`, `main` and `release/*`, the ruleset `release-branches-create`, the tag rulesets of the release tags, and the repository settings).
 
 ## Updates
+
+### 2026-12-25 01:36:43.214+01:00 - `diagrams` is a required check again
+
+Updated for feat-25-ci-foundation, Task 159.160 (owner decision of 2026-12-25, after PR #30 was merged): `diagrams` is a CI job of `ci.yml` again and the 16th required check; step 1 requires all 16 checks to be green.
 
 ### 2026-12-25 01:05:14.000+01:00 - Second review follow-up
 

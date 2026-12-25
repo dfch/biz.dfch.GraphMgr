@@ -83,7 +83,7 @@ of Phase 158):
 - `pull_request`: `required_approving_review_count` 0, `require_code_owner_review` false,
   `dismiss_stale_reviews_on_push` true, `require_last_push_approval` false, `required_review_thread_resolution` false,
   `allowed_merge_methods` `["merge"]` (Q1). Every change goes through a pull request; nobody can push directly.
-- `required_status_checks`: the 15 checks below, each with `integration_id` 15368 (GitHub Actions).
+- `required_status_checks`: the 16 checks below, each with `integration_id` 15368 (GitHub Actions).
   `strict_required_status_checks_policy` (the branch must be up to date with its base before the merge) is true on
   `dev` and `release/*` and **false on `main`** (owner decision 2 of 2026-12-24): the head of a release pull request,
   `release/x.y`, has passed all checks already, and with `strict` on `main` every release after the first would need
@@ -183,18 +183,17 @@ Bypass: `actor_id` 5 of the type `RepositoryRole` is the admin role (2 is mainta
 list the ids; the value is confirmed by the ruleset 30049580 of `dfch/biz.dfch.SpecMgr` (GET, `actor_id` 5,
 `RepositoryRole`), and by the Terraform GitHub provider documentation.
 
-### The 15 required checks
+### The 16 required checks
 
-The check name is the job id, because the jobs have no `name:`. The 15 required checks are all 14 jobs of
-`.github/workflows/ci.yml`, plus the job `check-branch-flow` of `.github/workflows/branch-flow.yml` (Phase 158). The gate
-`diagrams` is not a job of `ci.yml` until PR #30 (GitHub issue #22) is merged (owner decision of 2026-12-24, Option A,
-Task 158.150); it runs only locally with `just diagrams`. A required status check
-of a ruleset is matched by its name and its `integration_id`; the workflow that runs it does not matter, so the move of
+The check name is the job id, because the jobs have no `name:`. The 16 required checks are all 15 jobs of
+`.github/workflows/ci.yml`, plus the job `check-branch-flow` of `.github/workflows/branch-flow.yml` (Phase 158). The job
+`diagrams` was out of `ci.yml` from Task 158.150 until PR #30 (GitHub issue #22) was merged as `364ea7467`; Task 159.160
+added it again as the 16th required check (owner decision of 2026-12-25). A required status check of a ruleset is matched by its name and its `integration_id`; the workflow that runs it does not matter, so the move of
 `check-branch-flow` into its own workflow changes neither the name nor the list.
 
 From `ci.yml`: `validate`, `commit-check`, `check-pins`, `check-sudo`, `check-workflows`, `workflow-scan`,
-`secret-scan`, `reuse-lint`, `lint-python`, `format-dotnet`, `build`, `test-unit`, `test-architecture`, `test-gates`.
-From `branch-flow.yml`: `check-branch-flow`.
+`secret-scan`, `reuse-lint`, `diagrams`, `lint-python`, `format-dotnet`, `build`, `test-unit`, `test-architecture`,
+`test-gates`. From `branch-flow.yml`: `check-branch-flow`.
 
 `check-branch-flow` (Phase 157, hardened in Phase 158) enforces the rules that the rulesets cannot express: a pull
 request into `main` must come from a `release/*` branch, and from this repository, not from a fork
@@ -244,7 +243,7 @@ whose base is changed to `main` is checked again against the new base, and only 
 - **zizmor** reports the trigger as `dangerous-triggers` (high). `branch-flow.yml` has an inline
   `# zizmor: ignore[dangerous-triggers]` on the trigger line, with the reason; `.github/zizmor.yml` has no global
   entry, so a new `pull_request_target` workflow is reported again. `just workflow-scan`: "No findings to report.
-  Good job! (1 ignored, 16 suppressed)".
+  Good job! (1 ignored, 17 suppressed)".
 - **The check run is on the head commit of the pull request.** A required status check is matched by name and
   `integration_id` (15368, GitHub Actions). A `pull_request_target` run reports its check run on the head SHA of the
   pull request, so the context `check-branch-flow` of `dev-checks`, `main-checks` and `release-checks` stays as it is.
@@ -265,10 +264,6 @@ whose base is changed to `main` is checked again against the new base, and only 
   and blocks every pull request. The owner keeps `pull_request_target` (option (a)) and approved in principle a
   repository policy that allows the event for this workflow only; it is step 2f, after the merge of PR #34 and
   before the rulesets of step 3.
-
-The follow-up after PR #30 renders the SVGs with `just render-diagrams`, adds the job `diagrams` to `ci.yml` again,
-and then adds `diagrams` as the 16th required check with the read-modify-PUT pattern below to the three checks
-rulesets. Add the check only after the job is on the target branch (see the warning in "The order").
 
 ### Repository settings (Q6, REQ-011, owner decisions 6 to 10 of Phase 158)
 
@@ -332,7 +327,7 @@ Notes:
 ## The order
 
 1. The pull request of this feature is merged into `dev`, with every job green. Its runs create the
-   15 check names (14 from `ci.yml`, `check-branch-flow` from `branch-flow.yml`). GitHub lists a check in the ruleset
+   16 check names (15 from `ci.yml`, `check-branch-flow` from `branch-flow.yml`). GitHub lists a check in the ruleset
    UI only after it ran in the last 7 days; the API accepts the name earlier, but a check that never reports blocks the
    merge.
 2. Change the repository settings: merge settings with `allow_update_branch` and `delete_branch_on_merge` (2a),
@@ -346,7 +341,7 @@ Notes:
 3. POST the rulesets `dev-checks` and `dev-review`, and together with them `release-checks`, `release-review` and
    `release-branches-create` (step 3b) and the tag rulesets `release-tags` and `release-tags-create` (step 3c)
    (Task 160.110). None needs a
-   check run on `main`: `release/*` branches are created from `dev`, so `ci.yml`, `branch-flow.yml` and their 15
+   check run on `main`: `release/*` branches are created from `dev`, so `ci.yml`, `branch-flow.yml` and their 16
    required jobs are on them from the start, and the tag rulesets have no status checks.
 4. Open a throwaway pull request whose failing gate must block the merge, for the admin too, and a green one that the
    admin merges with `--admin` (Task 160.120, ACC-006); close the red one without a merge and delete its branch. The
@@ -538,6 +533,7 @@ cat > "${D}/ruleset-dev-checks.json" <<'JSON'
           { "context": "workflow-scan", "integration_id": 15368 },
           { "context": "secret-scan", "integration_id": 15368 },
           { "context": "reuse-lint", "integration_id": 15368 },
+          { "context": "diagrams", "integration_id": 15368 },
           { "context": "lint-python", "integration_id": 15368 },
           { "context": "format-dotnet", "integration_id": 15368 },
           { "context": "build", "integration_id": 15368 },
@@ -589,7 +585,7 @@ JSON
 
 jq empty "${D}/ruleset-dev-checks.json" "${D}/ruleset-dev-review.json"
 jq '.rules[] | select(.type == "required_status_checks") | .parameters.required_status_checks | length' \
-  "${D}/ruleset-dev-checks.json"   # 15
+  "${D}/ruleset-dev-checks.json"   # 16
 gh api --method POST "${REPO}/rulesets" --input "${D}/ruleset-dev-checks.json" --jq '{id, name, enforcement}'
 gh api --method POST "${REPO}/rulesets" --input "${D}/ruleset-dev-review.json" --jq '{id, name, enforcement}'
 ```
@@ -611,7 +607,7 @@ jq '.name = "release-review" | .conditions.ref_name.include = ["refs/heads/relea
 jq empty "${D}/ruleset-release-checks.json" "${D}/ruleset-release-review.json"
 jq '.rules[] | select(.type == "required_status_checks") | .parameters
   | {strict_required_status_checks_policy, do_not_enforce_on_create, n: (.required_status_checks | length)}' \
-  "${D}/ruleset-release-checks.json"   # true, true, 15
+  "${D}/ruleset-release-checks.json"   # true, true, 16
 gh api --method POST "${REPO}/rulesets" --input "${D}/ruleset-release-checks.json" --jq '{id, name, enforcement}'
 gh api --method POST "${REPO}/rulesets" --input "${D}/ruleset-release-review.json" --jq '{id, name, enforcement}'
 
@@ -703,7 +699,7 @@ jq '.name = "main-review" | .conditions.ref_name.include = ["refs/heads/main"]' 
 jq empty "${D}/ruleset-main-checks.json" "${D}/ruleset-main-review.json"
 jq '.rules[] | select(.type == "required_status_checks") | .parameters
   | {strict_required_status_checks_policy, n: (.required_status_checks | length)}' \
-  "${D}/ruleset-main-checks.json"   # false, 15
+  "${D}/ruleset-main-checks.json"   # false, 16
 gh api --method POST "${REPO}/rulesets" --input "${D}/ruleset-main-checks.json" --jq '{id, name, enforcement}'
 gh api --method POST "${REPO}/rulesets" --input "${D}/ruleset-main-review.json" --jq '{id, name, enforcement}'
 ```
@@ -722,11 +718,12 @@ jq -c '{name, target, include: .conditions.ref_name.include,
 ### A later change: read, modify, PUT
 
 PUT replaces the whole ruleset: a field that is not in the body is removed. So read the ruleset, keep the fields that
-PUT accepts, change only what is needed, look at the file, then send it. Example: add `diagrams` as the 16th required
-check to the three checks rulesets (the follow-up after PR #30, when the job `diagrams` is in `ci.yml` again):
+PUT accepts, change only what is needed, look at the file, then send it. Example: add a new required check to the three
+checks rulesets, after its job is on every branch that the rulesets protect (see the warning in "The order"); replace
+`<new-job>` with the job id:
 
 ```bash
-ADD='["diagrams"]'
+ADD='["<new-job>"]'
 for ID in <dev-checks-id> <main-checks-id> <release-checks-id>; do
   gh api "${REPO}/rulesets/${ID}" \
     | jq --argjson add "${ADD}" '{name, target, enforcement, conditions, bypass_actors,
@@ -761,7 +758,7 @@ Expected:
 - 9 rulesets after step 5 (7 after step 3c), each `enforcement` `active`, with the `target`,
   `conditions.ref_name.include`, `bypass_actors` and rule types of the table in "The target state".
 - `<name>-checks`: `bypass_actors` `[]`; rules `deletion`, `non_fast_forward`, `pull_request` (0 approvals,
-  `["merge"]`), `required_status_checks` with the 15 contexts, `code_scanning`; `strict` false only on `main-checks`,
+  `["merge"]`), `required_status_checks` with the 16 contexts, `code_scanning`; `strict` false only on `main-checks`,
   `do_not_enforce_on_create` true only on `release-checks`.
 - `<name>-review`: one bypass actor, `actor_id` 5, `RepositoryRole`, `pull_request`; one rule `pull_request` with 1
   approval, `require_code_owner_review` true, `dismiss_stale_reviews_on_push` true, `["merge"]`.
@@ -842,7 +839,8 @@ Consequences: the `pull_request` rule of a checks ruleset does not block the cre
 checks also for the admin, the deletion is blocked; the admin's bypass of a review ruleset does not skip the required
 checks of a checks ruleset without bypass (the per-ruleset scope, confirmed). T5 led to the change of `commit-check`
 for push events (Phase 159). Limitation: only the admin account exists, so the case of a non-admin who is blocked from
-creating `release/*` was not exercised. The owner deletes the probe repository; the agents do not touch it.
+creating `release/*` was not exercised. The owner deleted the probe repository; the agents did not touch it (GET on
+2026-12-25: 404).
 
 ## Points for the owner
 
