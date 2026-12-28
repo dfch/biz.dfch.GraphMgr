@@ -2,9 +2,9 @@
 classification: null
 created: '2026-12-28T10:08:06.450+01:00'
 id: d1e54ab7-dd46-4d9f-93cc-34a33b116ff5
-status: draft
+status: active
 type: sop
-updated: '2026-12-28T10:22:18.142+01:00'
+updated: '2026-12-28T11:04:42.572+01:00'
 version: 1.1.0
 ---
 
@@ -102,6 +102,10 @@ Relationship to the sibling repository: the post-merge-bookkeeping procedure of 
 Execution precedents: FEAT feat-25-ci-foundation (close-out PR #39, merge `0b93b40b`; Task 170.100: the agent set the status and linked the PRs, and the orchestrator closed issue #25 after the merge; the owner handed Task 160.130 and ACC-007 over to issue #40) and FEAT feat-22-spec-followup (close-out `0b0720465`; the close-out set the linked TSK `066a53fa-5f53-4b60-9476-a990cf646b0d` to `done` and noted the outcomes on the item's line in the TSK).
 
 ## Updates
+
+### 2026-12-28 11:04:30.601+01:00 - Activated
+
+The user activated this SOP (`draft -> approved -> active`; the SOP state machine has no direct `draft -> active` transition), owner decision of 2026-12-28, after the review of its creation (PR #44, merge `8d81af666`). It is binding for every feature close-out on `dev`.
 
 ### 2026-12-28 10:07:13.671+01:00 - Created
 
