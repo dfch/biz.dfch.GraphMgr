@@ -1,0 +1,201 @@
+---
+classification: null
+created: '2026-12-28T06:20:06.537+01:00'
+id: 6395a109-4b6d-40b9-aa65-7bc7c5d25517
+status: draft
+type: qa
+updated: '2026-12-28T06:20:06.537+01:00'
+version: 1.0.0
+---
+
+# GraphMgr Type Definition and Evolution — Elicitation Q&A (2026-12-27/28)
+
+## General
+
+### Introduction
+
+This Q&A record captures the design discussion of 2026-12-27 and 2026-12-28 between the project owner and an AI assistant about the GraphMgr type system: how an entity's type is identified, how type definitions evolve, and what happens to entities whose type no longer resolves. It was conducted in session ses_d4749d234ffe177CZMtaS2BxK1. It follows up QA 797b22c3-dd5d-4a66-ac74-64a1f1ce36ee question 7.0020 (type evolution), tracked as GitHub issue #29, and builds on the accepted DEC 39d5bf8d (Type Definitions: JSON Schema or C# Class per Type, Never Both; the envelope format beyond `allowedSrcTypes`/`allowedDstTypes` and the names of the C# attributes are decided at implementation) and REQ 2026f706 (Typed Entity).
+
+No decision was made in this session: the owner deferred all decisions on 2026-12-28 because the project is still in the design phase. Following the convention of QA 797b22c3, the recommendations below are suggestions to make answering easier, not decisions; recorded owner leanings are leanings, not decisions. The answers stay pending.
+
+The questions sit under Maintainability: 7.0020, 7.0030, 7.0040 and 7.0070 fall within GitHub issue #29 (type evolution); the others refine the implementation-time decisions deferred by DEC 39d5bf8d. The other categories are intentionally empty: the discussion concerned the type system only. The raw input of the session is under Raw Requirements.
+
+### Raw Requirements
+
+The discussion started from an untracked scratch sketch (`tests/NodeAndEdgeScratch.cs`, removed after this record was written), reproduced here in cleaned-up form; it is illustrative, not normative:
+
+```csharp
+// Semver namespace: the version segment is part of the type identity.
+namespace Biz.Dfch.GraphMgr.Types.V1_0_0;
+
+// The base classes carry the core attributes of REQ 2026f706 (id, type,
+// schema_version, name, description, created, updated); Node adds
+// attachments (REQ 7eeb13d8), Edge adds src, dst (immutable) and
+// directed (default true) (REQ 3d4b0381).
+public class Node { }
+
+public class Edge { }
+
+// Every type derives from the built-in base, so an entity can always be
+// rendered as a Node or Edge even when its type no longer resolves
+// (question 7.0040).
+public class MyNode : Node
+{
+    public string ExtraProperty { get; set; }
+}
+```
+
+Key owner statements, verbatim (2026-12-27/28):
+
+- "My idea to define Node and Edge types is that file."
+- "For all JSON defined type, we assume a convention based namespace (example: Biz.Dfch.GraphMgr.CustomTypes). Each JSON type has a name (example: MyCustomType). The 'type' then becomes 'Biz.Dfch.GraphMgr.CustomTypes.MyCustomType'. [...] We make every JSON type derive from built-in Node."
+- "If a user changes its custom type, it is the same, as if a user changed a SQL schema. (a) we can scan the nodes and edges for a missing type. (b) we can always render it as a 'Node' type (and would not show the additional attributes)."
+- "We do not want decisions at this time, because we are still in a design phase."
+- "Create an interface." (scratch note, written twice above the base classes)
+- "On gh dfch or dfensgmbh there is an archived repo "Appclusive". In that repo we use a BaseDto that supports serialisation. Can this mechanism help here?" (scratch note)
+
+## Elicitation Context
+
+## Functional Suitability
+
+## Performance Efficiency
+
+## Compatibility
+
+## Interaction Capability
+
+## Reliability
+
+## Security
+
+## Maintainability
+
+> **7.0010**: How is an entity's type identified — by an explicit stable name, or by a fully qualified name derived from the definition's location?
+>
+> *Context:* The type string appears in every stored JSONL line, in the `allowedSrcTypes` and `allowedDstTypes` of an edge type (REQ dbf313a2) and in type discovery (REQ cf5e9eaf). DEC 39d5bf8d refuses startup when one type name is defined both ways; that guard only works if type names are comparable across both definition mechanisms. The verification records use simple names (`Machine`, `Service`, `RunsOn` in VCR 5935cd24; `P`, `Q`, `S`, `D` in VCR 5bd9544e).
+>
+> *Options:* (a) an explicit stable name per definition — an attribute on the C# class, an identity in the schema — decoupled from the class name and the file location; (b) a fully qualified name derived from the definition's location — the class FQN for C# types; for JSON types a convention-based namespace (the owner's first sketch: `Biz.Dfch.GraphMgr.CustomTypes`, later revised to versioned namespaces, 7.0020) plus the schema file name; (c) a hybrid: simple names for display and constraints, FQNs internally.
+>
+> *Recommendation:* open. Recorded consequences of option (b), for the owner's evaluation: type identity becomes tied to the definition's location — renaming a schema file or moving or renaming a class silently changes the `type` of stored entities; the same logical type defined twice under different names (for example a JSON type later provided as a C# class) becomes two distinct types that the DEC 39d5bf8d duplicate check cannot detect; the namespace partition holds only if the duplicate check also rejects a loaded C# assembly that claims the JSON convention's namespace.
+
+Owner leaning (not a decision, 2026-12-27/28): option (b), with versioned namespaces (7.0020), and the duplicate-name check extended to enforce the namespace partition.
+
+TODO: answer pending (design phase; the owner deferred decisions on 2026-12-28).
+
+> **7.0020**: How should type evolution work — what happens to existing entities when a type definition changes?
+>
+> *Context:* Every entity carries a `schema_version` (REQ 2026f706), but no rule gives it a meaning (issue #29, carried from QA 797b22c3 question 7.0020, whose territory this question continues). Adding a required field would invalidate every existing entity of that type; under the validation policy (REQ 2d49ee21) an invalid line is excluded and its shard becomes read-only (REQ d20e1a61). GraphMgr makes no git commits (DEC 9bfe464d), so a migration would rewrite shards and the user commits.
+>
+> *Options:* (from issue #29) (a) types may only change in compatible ways (new optional fields); a breaking change needs a new type; (b) a breaking change raises the version and comes with a migration that rewrites the affected shards; (c) old versions of a type definition are kept, and each entity is validated against the version it declares. The 2026-12-27/28 discussion gave (c) a concrete shape — a **versioned namespace**: the version is part of the type identity, e.g. `Biz.Dfch.GraphMgr.Types.V1_0_0.MyNode` (the semver segment uses underscores, so a dot stays the namespace separator). A breaking change ships as a new version segment; a compatible change (a new optional field) stays in the same version. Old entities keep their versioned type string and validate against the old schema while the old version stays loaded; nothing migrates. An entity never upgrades in place — `type` is immutable (REQ 2026f706), so a v2 entity is a delete plus a create. Edge endpoint constraints pin versions explicitly, which also allows constraining to a version.
+>
+> *Recommendation:* option (c) in the versioned-namespace shape. Open sub-points: the rule for what counts as a breaking change (candidates: removing or narrowing a field, adding a required field, changing endpoint constraints; the rule is not written); version cleanup (7.0070).
+
+Owner rationale (not a decision, 2026-12-28): a changed custom type is analogous to a changed SQL schema — existing data stays, and the system reports what no longer resolves.
+
+TODO: answer pending (design phase; the owner deferred decisions on 2026-12-28).
+
+> **7.0030**: What is `schema_version` for once the version lives in the type string?
+>
+> *Context:* REQ 2026f706 lists `schema_version` as a core attribute set by GraphMgr (caller-supplied values ignored). Under versioned namespaces (7.0020) the version is derivable from the type string.
+>
+> *Options:* (a) keep the field as a value derived from the type string — the type string is the single source of truth; (b) drop the field and amend REQ 2026f706; (c) keep an independent field (risk: the two sources of truth drift).
+>
+> *Recommendation:* (a).
+
+Owner leaning (not a decision, 2026-12-28): a versioned namespace carries the version ("I think of a versioned namespace"); the remaining role of the field is not decided.
+
+TODO: answer pending (design phase; the owner deferred decisions on 2026-12-28).
+
+> **7.0040**: What happens to entities whose type no longer resolves ("missing type")?
+>
+> *Context:* REQ d20e1a61 excludes a line that violates its type and makes its shard read-only until fixed. Dangling edges (REQ e3883e45) are the existing degraded category: loaded, marked, reported, not followed by traversals, shard stays writable. Shards are keyed by the first three characters of the entity id (REQ c555b7c1), not by type, so one missing type scatters its entities across many shards. Under type evolution (7.0020) a type goes missing when an old version's schema is removed, or a schema is lost or renamed accidentally.
+>
+> *Options:* (a) missing type counts as a violation: the line is excluded and its shard read-only (the current REQ d20e1a61 treatment). Pros: maximally conservative; no new rule. Cons: a write outage whose bound is disproportionate to the failure — one missing type can make most or all shards read-only; it creates pressure to hand-edit shards, which is where type-specific attributes get lost. (b) render as the base type (Node/Edge), the row read-only, the shard writable, and warn — the dangling-edge pattern applied to missing types. Pros: no service disruption (blast radius is the affected rows); the stored line is never rewritten or dropped, so type-specific attributes stay intact; reversible — re-adding the type under the same name revives the entities, because the stored `type` string is a label. Cons: a new failure class; the spec must distinguish "type does not resolve" from "type resolves but the line violates it" (REQ d20e1a61); a degraded entity can be misread as a plain node unless it is visibly marked.
+>
+> *Guardrails recorded for option (b), all pending:* rendering shows the raw type string plus a missing marker; the row is read-only (updates rejected); delete is a sub-decision — the leaning is to allow delete (type-independent, unambiguous intent), because forbidding it leaves debris that only manual shard edits can remove; constrained edge writes fail closed (an edge type with `allowedSrcTypes`/`allowedDstTypes` cannot prove compliance against a node whose type does not resolve, so the write is rejected; unconstrained edge types may connect, because integrity is existence-based; existing edges to a missing-type node stay loaded and reported); status is re-evaluated on type restoration (restart or schema reload), mirroring dangling edges; the validate-all-before-ready policy (REQ 2d49ee21) then covers the base contract only. A missing type is always reported under both options — a per-row warning plus a batch scan over nodes and edges.
+>
+> *Recommendation:* (b), with the guardrails.
+
+Owner leaning (not a decision, 2026-12-28): option (b), to avoid service disruption and data loss when a custom type is accidentally "converted" to a base type; missing-type entities stay read-only and cannot be changed.
+
+TODO: answer pending (design phase; the owner deferred decisions on 2026-12-28).
+
+> **7.0050**: How are edge endpoint constraints expressed for C# types?
+>
+> *Context:* DEC 39d5bf8d (accepted): a C# edge type declares its allowed source and target node types with attributes on the class; a JSON edge type declares them in the envelope (`allowedSrcTypes`, `allowedDstTypes`; REQ dbf313a2, VCR 5bd9544e). The 2026-12-27/28 discussion raised two alternatives.
+>
+> *Options:* (a) attributes — the decided mechanism; (b) a filter expression over node attributes and types — more expressive, but constraint status would then depend on node attributes (re-evaluated on every node-shard reload, REQ e3883e45) and would not be statically checkable when the type loads; (c) typed endpoint properties (e.g. `public Machine RunsOn { get; }`) — compile-time expressiveness for C# types only; JSON types cannot express it, so the two mechanisms diverge, and the runtime check remains type-based.
+>
+> *Recommendation:* keep (a) for the decided semantics. (b) and (c) extend beyond DEC 39d5bf8d and need a DEC change before implementation; (b) is the interesting candidate, and its hard part is the re-evaluation semantics, not the syntax.
+
+Owner input (not a decision, 2026-12-27): the owner raised (b) and (c) as alternatives to consider.
+
+TODO: answer pending (design phase; the owner deferred decisions on 2026-12-28).
+
+> **7.0060**: How does a JSON type declare its version, and how is the type string assembled?
+>
+> *Context:* The envelope format is deferred to implementation (DEC 39d5bf8d: "The format of the envelope of a JSON type (beyond allowedSrcTypes and allowedDstTypes) and the names of the C# attributes: decided at implementation"). Under versioned namespaces a JSON type must declare its version so the assembled type string is unambiguous; the schema directory locations (`schemas/node/`, `schemas/edge/` in VCR 5935cd24) predate the versioned scheme.
+>
+> *Options:* (a) an envelope field, e.g. `version: "1.0.0"`, assembled into the type string with the convention's namespace; (b) a path convention, e.g. `schemas/types/V1_0_0/MyNode.json`; (c) both, with a startup consistency check.
+>
+> *Recommendation:* open; (a) is the smallest change to the deferred envelope decision.
+
+TODO: answer pending (design phase; the owner deferred decisions on 2026-12-28).
+
+> **7.0070**: How do old type versions accumulate, and when may one be dropped?
+>
+> *Context:* Under versioned namespaces every loaded version stays available; storage does not grow (a line keeps its own version), but start-up loads every version and the schema directory accumulates.
+>
+> *Options:* (a) keep all versions forever; (b) drop a version once no entity references it — the missing-type/reference scan of 7.0040 doubles as the reference counter; (c) manual cleanup guided by the scan report.
+>
+> *Recommendation:* (b), with (c)'s report.
+
+TODO: answer pending (design phase; the owner deferred decisions on 2026-12-28).
+
+> **7.0080**: What is the in-memory contract for typed entities — an interface, an abstract base class, or both?
+>
+> *Context:* The in-memory graph must hold every entity generically across both definition mechanisms: JSON types become in-memory classes generated with Reflection.Emit at start (DEC 39d5bf8d, REQ 236762c5), and C# types are loaded from a configured directory. The scratch sketch of this session drew the base classes `Node` and `Edge` but noted "Create an interface." twice; the interface question was left open. Rendering an entity as a Node or Edge (7.0040) and generic access to the core attributes (REQ 2026f706) rely on whatever this contract is.
+>
+> *Options:* (a) a single interface covering the core attributes, implemented by generated and user classes; (b) abstract base classes (`Node`, `Edge` as in the sketch) carrying the core attributes; (c) an interface plus base classes implementing it.
+>
+> *Recommendation:* open. An interface keeps inheritance freedom for generated and user classes and fits both mechanisms; base classes give ready-made core-attribute implementation; (c) combines both. No owner leaning recorded.
+
+TODO: answer pending (design phase; the owner deferred decisions on 2026-12-28).
+
+> **7.0090**: Are type-specific attributes of behaviourful C# types persisted in the stored row, or derived at runtime?
+>
+> *Context:* DEC 39d5bf8d lets a C# type carry computed attributes; whether a computed value is written into the JSONL row or recomputed when the entity is loaded is not decided. The scratch sketch asked whether the BaseDto serialisation mechanism of an archived repo ("Appclusive", owner: on GitHub under dfch or dfensgmbh; the repo was not located at the time of writing) could serve here.
+>
+> *Options:* (a) persist computed attributes as ordinary values in the row — write-path hooks keep them current and rows stay self-describing; (b) derive at runtime and never store them — rows stay minimal, readers depend on the type's code; (c) a per-attribute choice declared in the type contract.
+>
+> *Recommendation:* open; the BaseDto pattern is a candidate mechanism for (a) or (c) if the repo can be located. No owner leaning recorded.
+
+TODO: answer pending (design phase; the owner deferred decisions on 2026-12-28).
+
+## Flexibility
+
+## Safety
+
+## More Information
+
+Source: the design discussion of 2026-12-27/28 between the project owner and an AI assistant, session ses_d4749d234ffe177CZMtaS2BxK1; started from the untracked scratch sketch tests/NodeAndEdgeScratch.cs (removed after this record was written). Follow-up of QA 797b22c3-dd5d-4a66-ac74-64a1f1ce36ee question 7.0020 and GitHub issue #29. No decisions: owner deferral of 2026-12-28; the outcomes are expected to become DECs and REQ amendments tracked via issue #29.
+
+Related artifacts:
+
+- REQ 2026f706-e8cd-42c7-be67-db7746c16374: Typed Entity
+- REQ 7eeb13d8-c1bd-45b8-8b24-bca94c2998f9: Node Entity with Core and Type-Specific Attributes
+- REQ 3d4b0381-c825-474b-acaf-3ada75a0ee56: Edge as First-Class Stored Entity
+- REQ dbf313a2-9d40-4d7b-9938-2ebb4b43d816: Edge Type Endpoint Constraints
+- REQ d20e1a61-7dad-4978-812b-53f35287acf4: Per-Line Parse and Validation Failure Isolation
+- REQ e3883e45-2df2-46c0-8a18-1178f86c3ae6: Dangling Edges
+- REQ 2d49ee21-71f5-41a3-9c2a-08a3207b2a9c: Validation Policy
+- REQ cf5e9eaf-f960-46e2-8cb2-525fdb7986d9: Type Discovery
+- REQ 7875b04d-3141-4c52-a613-78c4dcf952ed: Type Extension without Code Deployment
+- REQ c555b7c1-c3ab-4f28-a38c-ec1bb1003e53: Sharded JSONL Storage Layout
+- REQ 236762c5-58b5-4546-ae8c-b35fa6c2918b: Classes from JSON Schema
+- DEC 39d5bf8d-8be2-4cd9-8f9b-4c463225b28d: Type Definitions: JSON Schema or C# Class per Type, Never Both
+- DEC 2c4a32c5-c9a7-4ad7-8740-53288b3ff15b: Overall Approach: Bespoke System Following the specmgr Pattern
+- DEC 9bfe464d-7e78-42f9-8a59-c8467cfcb92f: Git Workflow: Commits at Stable States by the User, Feasible with Limits
+- VCR 5935cd24-3ab2-4c5f-8c1e-17b1932450c7: Verification of Type Extension without Code Deployment
+- VCR 5bd9544e-02d2-4f99-a96b-452c584a99c8: Verification of Edge Type Endpoint Constraints
+- QA 797b22c3-dd5d-4a66-ac74-64a1f1ce36ee: Node/Link Graph Architecture — Elicitation Q&A (2026-10-10/11)
