@@ -4,8 +4,8 @@ created: '2026-12-24T19:47:53.422+01:00'
 id: 976e3a47-e729-4f01-9ded-fa5ffa322640
 status: active
 type: sop
-updated: '2026-12-25T01:36:46.244+01:00'
-version: 1.0.0
+updated: '2026-12-28T07:56:11.065+01:00'
+version: 1.1.0
 ---
 
 # Release: Branch Model and Release Procedure
@@ -25,6 +25,7 @@ This procedure applies to every change of the repository `dfch/biz.dfch.GraphMgr
 - A release branch `release/x.y` is created from `dev` for the release line `x.y`, by the admin only (branch ruleset `release-branches-create`). It takes only stabilization fixes and the version change. It is kept after the release, for the hotfixes of the line. A change reaches it only by a pull request from a short-lived branch that was created from `release/x.y`.
 - `main` holds released states only. It receives merges from `release/*` only, and every merge into `main` is tagged.
 - A version is a SemVer version `X.Y.Z`; the tag is `vX.Y.Z`. While GraphMgr is before 1.0, the versions are `0.x.z`. `dev` carries the next planned version with the pre-release suffix `dev` (`<VersionPrefix>` and `<VersionSuffix>dev</VersionSuffix>` in `Directory.Build.props`; 0.1.0-dev before the first release). SemVer 2.0.0 (item 11) gives a pre-release version a lower precedence than its normal version, so `x.y.z-dev` sorts before `x.y.z`, and a build of `dev` is never taken for the release. The release branch removes the suffix.
+- `CHANGELOG.md` documents the user-facing changes of every release in the Keep a Changelog format; its `[Unreleased]` section at the top is the staging area that accumulates the entries between releases. The contribution rules are in `CONTRIBUTING.md`; step 3 curates the section at release time, in the same commit as the version bump.
 - A back-merge brings `release/x.y` into `dev` after a release. It is required, because the release branch carries commits (the stabilization fixes, the version change) that `dev` does not have. It is a pull request into `dev` from a short-lived branch that was created from `dev` and merges `origin/release/x.y` (step 8); it is never the pull request `release/x.y` into `dev`.
 - A protected branch is `dev`, `main` or a `release/*` branch. Each has two rulesets. The checks ruleset has no bypass for anybody, the admin included: no direct push, no force push, no deletion, a pull request with the required checks and the CodeQL rule, merge commits only. The review ruleset requires 1 approving review by a code owner; `.github/CODEOWNERS` has the catch-all `* @dfch`, so this applies to every file. Only the admin role can bypass the review ruleset, and only in a pull request.
 
@@ -69,11 +70,11 @@ The admin creates `release/x.y` from the `dev` tip and pushes it: `git fetch ori
 
 ### Step 3: Set the version
 
-On a short-lived branch created from `release/x.y`, remove the line `<VersionSuffix>dev</VersionSuffix>` from `Directory.Build.props` and check that `<VersionPrefix>` is `x.y.0` (set it if not), with the commit `build(release): set the version to x.y.0`, and merge it by a pull request into `release/x.y`. The build of the release branch then has the version `x.y.0` without a suffix. `dev` keeps its version `x.y.0-dev` until step 11.
+On a short-lived branch created from `release/x.y`, remove the line `<VersionSuffix>dev</VersionSuffix>` from `Directory.Build.props` and check that `<VersionPrefix>` is `x.y.0` (set it if not). Curate `CHANGELOG.md` in the same branch: move the content of the `[Unreleased]` section under a new section `## [x.y.0] - <date>`, where `<date>` is the release date in `YYYY-MM-DD`, and leave `[Unreleased]` empty. An empty `[Unreleased]` at release time is almost always a mistake: stop and confirm with the owner before continuing. Commit `Directory.Build.props` and `CHANGELOG.md` together with the message `build(release): set the version to x.y.0`, and merge the branch by a pull request into `release/x.y`. The build of the release branch then has the version `x.y.0` without a suffix. `dev` keeps its version `x.y.0-dev` until step 11.
 
 ### Step 4: Stabilize
 
-Fix the problems that the release needs on short-lived branches created from `release/x.y`, each merged by a pull request into `release/x.y` with a merge commit. If such a pull request is out of date with `release/x.y` (`strict` is on for `release/*`), "Update branch" on it is allowed: it merges `release/x.y` into the short-lived branch, not into the release branch. A fix that `dev` also needs reaches `dev` with the back-merge (step 8).
+Fix the problems that the release needs on short-lived branches created from `release/x.y`, each merged by a pull request into `release/x.y` with a merge commit. If such a pull request is out of date with `release/x.y` (`strict` is on for `release/*`), "Update branch" on it is allowed: it merges `release/x.y` into the short-lived branch, not into the release branch. A fix that `dev` also needs reaches `dev` with the back-merge (step 8). A user-facing stabilization fix records its change in the `## [x.y.0]` section of `CHANGELOG.md` (`[Unreleased]` is empty again since step 3; the entry reaches `dev` with the back-merge).
 
 ### Step 5: Merge the release into main
 
@@ -92,7 +93,7 @@ Create the GitHub release from the pushed tag: `gh release create vx.y.0 --gener
 Always make the back-merge on a short-lived branch created from `dev`, never as the pull request `release/x.y` into `dev`: `dev` requires the branch to be up to date (`strict`), so a pull request `release/x.y` into `dev` is out of date as soon as `dev` moves on, and its "Update branch" would merge `dev` into `release/x.y`, which is forbidden and is rejected (a push to a release branch needs a pull request).
 
 1. `git fetch origin`, `git switch -c merge-release-x.y origin/dev`, `git merge --no-ff --no-commit origin/release/x.y`.
-2. Keep the version of `dev`: the release branch removed `<VersionSuffix>dev</VersionSuffix>` (step 3) or raised the patch version (step 10). Git applies such a change without a conflict when `dev` did not change these lines, so check `Directory.Build.props` after every back-merge: `<VersionPrefix>` and `<VersionSuffix>dev</VersionSuffix>` must be the values of `origin/dev`. Restore them if needed, and resolve a conflict in these lines in favour of `dev`. Resolve other conflicts as usual.
+2. Keep the version of `dev`: the release branch removed `<VersionSuffix>dev</VersionSuffix>` (step 3) or raised the patch version (step 10). Git applies such a change without a conflict when `dev` did not change these lines, so check `Directory.Build.props` after every back-merge: `<VersionPrefix>` and `<VersionSuffix>dev</VersionSuffix>` must be the values of `origin/dev`. Restore them if needed, and resolve a conflict in these lines in favour of `dev`. Resolve other conflicts as usual. A conflict in `CHANGELOG.md` (dev gained `[Unreleased]` entries while the release branch curated its own) is resolved by keeping both: the version section of the release branch and the `[Unreleased]` entries of `dev`, `[Unreleased]` on top.
 3. Commit the merge (`git commit`, with the message `Merge release/x.y into dev`), push the branch, and open the pull request `merge-release-x.y` into `dev`; merge it with a merge commit (the admin: `gh pr merge <n> --merge --admin`). If `dev` moves on before the merge, "Update branch" on this pull request is allowed: it merges `dev` into the short-lived branch, not into `release/x.y`.
 
 The back-merge is required: the release branch carries the stabilization fixes and the version change, which `dev` does not have. `release/x.y` takes no commit from `dev`.
@@ -103,7 +104,7 @@ Keep `release/x.y` after the release; do not delete it. The checks ruleset of `r
 
 ### Step 10: Make a hotfix
 
-For a hotfix of the line `x.y` with the last release `vx.y.z`: fix the problem on a short-lived branch created from `release/x.y` and merge it by a pull request into `release/x.y`; raise the patch version on `release/x.y` in the same way (a short-lived branch from `release/x.y`, `<VersionPrefix>x.y.(z+1)</VersionPrefix>` without a suffix, commit `build(release): set the version to x.y.(z+1)`, a pull request into `release/x.y`); then repeat steps 5 to 8 with the version `x.y.(z+1)`: the pull request `release/x.y` into `main`, the tag `vx.y.(z+1)` on its merge commit, the GitHub release, and the back-merge into `dev` from a short-lived branch created from `dev`, which keeps the version of `dev` (step 8). If the defect is also in `dev` in a form the back-merge does not fix, fix it there with a normal pull request. A hotfix does not change the next planned version of `dev`, so step 11 is not needed.
+For a hotfix of the line `x.y` with the last release `vx.y.z`: fix the problem on a short-lived branch created from `release/x.y` and merge it by a pull request into `release/x.y`; raise the patch version on `release/x.y` in the same way (a short-lived branch from `release/x.y`, `<VersionPrefix>x.y.(z+1)</VersionPrefix>` without a suffix, the `[Unreleased]` entries of the hotfix curated under `## [x.y.(z+1)] - <date>` with `[Unreleased]` left empty, both files in the commit `build(release): set the version to x.y.(z+1)`, a pull request into `release/x.y`); then repeat steps 5 to 8 with the version `x.y.(z+1)`: the pull request `release/x.y` into `main`, the tag `vx.y.(z+1)` on its merge commit, the GitHub release, and the back-merge into `dev` from a short-lived branch created from `dev`, which keeps the version of `dev` (step 8). If the defect is also in `dev` in a form the back-merge does not fix, fix it there with a normal pull request. A hotfix does not change the next planned version of `dev`, so step 11 is not needed. The pull requests of the hotfix record their user-facing change in the `[Unreleased]` section of `CHANGELOG.md` on `release/x.y`, as on any other branch (`CONTRIBUTING.md`, section 5).
 
 ### Step 11: Set the next version on dev
 
@@ -124,6 +125,10 @@ Limits of the controls (`branch-protection.md`): the gates of `ci.yml` run the c
 References: the feature plan `feat-25-ci-foundation` (`.specmgr/feat/feat-25-ci-foundation/README.md`, Phases 157 to 159, REQ-014, and the owner decisions of 2026-12-24 and 2026-12-25 in Decisions Made) and `.specmgr/feat/feat-25-ci-foundation/branch-protection.md` (the checks and review rulesets of `dev`, `main` and `release/*`, the ruleset `release-branches-create`, the tag rulesets of the release tags, and the repository settings).
 
 ## Updates
+
+### 2026-12-28 07:55:56.157+01:00 - CHANGELOG.md and the changelog curation at release
+
+Adopted the Keep a Changelog mechanism (owner decision of 2026-12-28): `CHANGELOG.md` at the root of the repository documents the user-facing changes; its `[Unreleased]` section is the staging area; the contribution rules are in `CONTRIBUTING.md`. Definitions: an entry for `[Unreleased]`. Step 3: the version-bump commit on `release/x.y` carries `Directory.Build.props` and `CHANGELOG.md` together and curates the `[Unreleased]` content into the section `## [x.y.0] - <date>`; an empty `[Unreleased]` stops and asks the owner. Step 4: a user-facing stabilization fix records its change in the section of the release. Step 8: a `CHANGELOG.md` conflict in the back-merge is resolved by keeping both sides. Step 10: the hotfix version bump curates in the same way, and the hotfix pull requests add their entries to `[Unreleased]` on `release/x.y`.
 
 ### 2026-12-25 01:36:43.214+01:00 - `diagrams` is a required check again
 
