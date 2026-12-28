@@ -62,7 +62,7 @@ the same command as locally.
   separate PRs.
 - Make sure the gates pass locally (section 3) before opening a pull request.
 - Every change reaches `dev` by a pull request with a merge commit; never
-  squash or rebase, and never push directly (SOP `976e3a47`, "Safety and
+  squash or rebase, and never push directly (SOP `976e3a47-e729-4f01-9ded-fa5ffa322640`, "Safety and
   Precautions"). The required checks and the code owner review apply.
 - Update `CHANGELOG.md` (`[Unreleased]` section) for any user-facing change
   (section 5).
@@ -94,6 +94,6 @@ format.
   meantime.
 - **On `release/x.y`**: user-facing stabilization fixes and hotfixes follow
   the same rules; the version-bump commits of the release and of the hotfix
-  carry the curation (SOP `976e3a47`, steps 3, 4, and 10). The version file
+  carry the curation (SOP `976e3a47-e729-4f01-9ded-fa5ffa322640`, steps 3, 4, and 10). The version file
   is `Directory.Build.props` (`<VersionPrefix>`; on `dev` additionally
   `<VersionSuffix>dev</VersionSuffix>`).
