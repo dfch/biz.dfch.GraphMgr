@@ -4,7 +4,7 @@ created: '2026-12-28T06:20:06.537+01:00'
 id: 6395a109-4b6d-40b9-aa65-7bc7c5d25517
 status: draft
 type: qa
-updated: '2026-12-28T06:20:06.537+01:00'
+updated: '2026-12-29T21:25:20.490+01:00'
 version: 1.0.0
 ---
 
@@ -92,7 +92,15 @@ TODO: answer pending (design phase; the owner deferred decisions on 2026-12-28).
 
 Owner rationale (not a decision, 2026-12-28): a changed custom type is analogous to a changed SQL schema — existing data stays, and the system reports what no longer resolves.
 
-TODO: answer pending (design phase; the owner deferred decisions on 2026-12-28).
+Owner answer (2026-12-29, in the session of QA 0f5ed941-4c05-498d-9330-e72c7e2f6194): option (c) in the versioned-namespace shape. Every node type and every edge type uses a versioned namespace. The version is `V<major>_<minor>_<patch>` (for example `V1_0_0`) and is part of the `type` string, for example `Biz.Dfch.GraphMgr.Types.V1_0_0.MyNode`; there is no separate version attribute (`schema_version` is dropped, QA 0f5ed941, question 7.0020). A custom type that does not use a versioned namespace is also accepted; it only makes the type harder to maintain, which is the concern of the user who defined it, not of GraphMgr.
+
+Consequences and recommendations (not decided):
+
+- *Term for a type without a version:* "unversioned type". It says what it is; "legacy" or "classic" suggest that the type is old or deprecated, which it need not be.
+- *Where the version segment is:* the segment directly before the type name, matched by `^V\d+_\d+_\d+$`; any other segment is an ordinary part of the namespace. A type whose segment before the name does not match is unversioned.
+- *Built-in types:* `Node` and `Edge` (`Biz.Dfch.GraphMgr.Model`) are unversioned, because every type derives from them (QA 0f5ed941, question 7.0030).
+- *JSON types:* the version comes from the envelope or the path (question 7.0060, open) and is assembled into the type string.
+- *Two versions of a type* are two types for GraphMgr: an entity keeps the version it was created with (the type is immutable, REQ 2026f706-e8cd-42c7-be67-db7746c16374); a move to a new version is a delete plus a create.
 
 > **7.0030**: What is `schema_version` for once the version lives in the type string?
 >
@@ -104,7 +112,7 @@ TODO: answer pending (design phase; the owner deferred decisions on 2026-12-28).
 
 Owner leaning (not a decision, 2026-12-28): a versioned namespace carries the version ("I think of a versioned namespace"); the remaining role of the field is not decided.
 
-TODO: answer pending (design phase; the owner deferred decisions on 2026-12-28).
+Owner answer (2026-12-29, QA 0f5ed941-4c05-498d-9330-e72c7e2f6194, question 7.0020): option (b), the field is dropped; the version lives only in the type string (7.0020 above). REQ 2026f706-e8cd-42c7-be67-db7746c16374 needs an amendment.
 
 > **7.0040**: What happens to entities whose type no longer resolves ("missing type")?
 >
