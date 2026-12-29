@@ -272,6 +272,17 @@ public sealed class NodeTests
     }
 
     [Fact]
+    public void DuplicateFilesAreRemovedKeepingTheFirstOccurrence()
+    {
+        var a = new Uri("https://example.com/a");
+        var b = new Uri("https://example.com/b");
+
+        var node = new Node { Type = "Node", Name = "n1", Files = [b, a, new Uri("https://example.com/b")] };
+
+        Assert.Equal([b, a], node.Files);
+    }
+
+    [Fact]
     public void RelativeFileThrows()
     {
         var node = new Node { Type = "Node", Name = "n1" };

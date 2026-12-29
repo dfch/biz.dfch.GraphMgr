@@ -13,8 +13,8 @@ namespace Biz.Dfch.GraphMgr.Model;
 public interface INode : IEntity
 {
     /// <summary>
-    /// Gets the files: zero or more absolute URIs, resolved by the storage provider of their scheme
-    /// (REQ 48bb3b36-18a3-44b9-808d-057d9da561e6); empty if the node has none.
+    /// Gets the files: zero or more absolute URIs without duplicates, in the given order, resolved by the storage
+    /// provider of their scheme (REQ 48bb3b36-18a3-44b9-808d-057d9da561e6); empty if the node has none.
     /// </summary>
     ImmutableArray<Uri> Files { get; }
 }

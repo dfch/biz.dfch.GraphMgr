@@ -155,5 +155,6 @@ public abstract class Entity : IEntity
     /// <inheritdoc/>
     /// <remarks>Never written to the line (question 1.0010).</remarks>
     [JsonIgnore]
+    [JsonPropertyName("etag")]
     public string ETag { get; set; } = string.Empty;
 }

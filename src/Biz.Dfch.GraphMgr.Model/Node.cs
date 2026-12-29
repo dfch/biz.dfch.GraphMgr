@@ -32,7 +32,7 @@ public class Node : Entity, INode
     public ImmutableArray<Uri> Files
     {
         get => _files;
-        set => _files = EntityValues.CheckAbsolute(value, nameof(Files));
+        set => _files = EntityValues.CanonicaliseFiles(value, nameof(Files));
     }
 }
 

@@ -29,7 +29,10 @@ public static class EntityValues
     /// attributes and the names kept for later core attributes (QA 0f5ed941-4c05-498d-9330-e72c7e2f6194, question
     /// 7.0010). The core library refuses to start if a type uses one of them.
     /// </summary>
-    /// <remarks>Confirmed by the owner on 2026-12-29; it can be extended before the first release.</remarks>
+    /// <remarks>
+    /// Confirmed by the owner on 2026-12-29; it can be extended until the first release and is frozen then, because a
+    /// name added later would break every type that uses it (owner decision of 2026-12-30).
+    /// </remarks>
     public static FrozenSet<string> ReservedNames { get; } = FrozenSet.Create(
         StringComparer.OrdinalIgnoreCase,
         "id", "type", "name", "description", "category", "status", "labels", "files", "src", "dst", "directed",
@@ -158,27 +161,41 @@ public static class EntityValues
         return [.. canonical.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)];
     }
 
-    /// <summary>Returns the URIs unchanged after checking that every one is absolute.</summary>
+    /// <summary>
+    /// Returns the files without duplicates (ordinal comparison of the URI text), the first occurrence keeping its
+    /// place, after checking that every URI is absolute (owner decision of 2026-12-30, QA
+    /// 0f5ed941-4c05-498d-9330-e72c7e2f6194, question 1.0060).
+    /// </summary>
     /// <param name="values">The URIs; a default array counts as empty.</param>
     /// <param name="paramName">The name of the property, for the exception.</param>
-    /// <returns>The URIs, in the given order.</returns>
+    /// <returns>The URIs, in the given order, without duplicates.</returns>
     /// <exception cref="ArgumentException">A URI is <see langword="null"/> or not absolute.</exception>
-    internal static ImmutableArray<Uri> CheckAbsolute(ImmutableArray<Uri> values, string paramName)
+    internal static ImmutableArray<Uri> CanonicaliseFiles(ImmutableArray<Uri> values, string paramName)
     {
         if (values.IsDefaultOrEmpty)
         {
             return [];
         }
 
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        var hasDuplicates = false;
         for (var i = 0; i < values.Length; i++)
         {
-            if (values[i] is not { IsAbsoluteUri: true })
+            if (values[i] is not { IsAbsoluteUri: true } uri)
             {
                 throw new ArgumentException($"The URI at index {i} is null or not absolute.", paramName);
             }
+
+            hasDuplicates |= !seen.Add(uri.OriginalString);
         }
 
-        return values;
+        if (!hasDuplicates)
+        {
+            return values;
+        }
+
+        seen.Clear();
+        return [.. values.Where(uri => seen.Add(uri.OriginalString))];
     }
 
     /// <summary>Returns the time in UTC, cut to whole milliseconds, as GraphMgr stores it.</summary>

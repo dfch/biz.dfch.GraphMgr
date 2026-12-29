@@ -22,7 +22,12 @@ public interface IEntity
     Guid Id { get; }
 
     /// <summary>Gets the type string; immutable (a type change is a delete plus a create).</summary>
-    /// <remarks>DRAFT. The form of the type string is open: QA 6395a109, question 7.0010.</remarks>
+    /// <remarks>
+    /// The full .NET name of the type, also for the built-in and the unversioned types, for example
+    /// <c>Biz.Dfch.GraphMgr.Model.Node</c> or <c>Company.Product.Types.V1_0_0.MyNode</c>; a versioned type carries
+    /// <c>V&lt;major&gt;_&lt;minor&gt;_&lt;patch&gt;</c> in its namespace (owner decisions of 2026-12-29 and 2026-12-30, QA
+    /// 6395a109, questions 7.0010 and 7.0020).
+    /// </remarks>
     string Type { get; }
 
     /// <summary>
@@ -32,8 +37,9 @@ public interface IEntity
     string Name { get; }
 
     /// <summary>
-    /// Gets the description: required, the empty string by default; line breaks are allowed (owner decision of
-    /// 2026-12-28, QA 0f5ed941, question 1.0080, which changes owner decision K1 of REQ 2026f706).
+    /// Gets the description: required, the empty string by default; plain text, line breaks are allowed (owner
+    /// decisions of 2026-12-28 and 2026-12-30, QA 0f5ed941, question 1.0080, which changes owner decision K1 of REQ
+    /// 2026f706).
     /// </summary>
     string Description { get; }
 
@@ -48,10 +54,11 @@ public interface IEntity
 
     /// <summary>Gets the status; the empty string ("no status") by default.</summary>
     /// <remarks>
-    /// Owner decisions of 2026-12-29 (QA 0f5ed941, question 1.0090): exactly one status; default <c>""</c>; any status
-    /// can follow any status; GraphMgr attaches no behaviour to a status. DRAFT, recommended and not decided: a type
-    /// may declare its statuses (the core library then accepts only those and <c>""</c>, matched without regard to
-    /// case); a type that declares none accepts any text, as the built-in <see cref="Node"/> and <see cref="Edge"/>.
+    /// Owner decisions of 2026-12-29 and 2026-12-30 (QA 0f5ed941, question 1.0090): exactly one status; default
+    /// <c>""</c>; any status can follow any status; GraphMgr attaches no behaviour to a status. A type may declare its
+    /// statuses; the core library then accepts only those and <c>""</c>, matched without regard to case and stored in
+    /// the declared spelling. A type that declares none accepts any text, as the built-in <see cref="Node"/> and
+    /// <see cref="Edge"/>.
     /// </remarks>
     string Status { get; }
 
@@ -68,8 +75,8 @@ public interface IEntity
 
     /// <summary>Gets the creation time, in UTC and whole milliseconds; set by GraphMgr, immutable.</summary>
     /// <remarks>
-    /// Stored as ISO 8601 with milliseconds and <c>Z</c>, for example <c>2026-12-28T22:44:01.123Z</c> (owner decision
-    /// of 2026-12-28, QA 0f5ed941, question 1.0010).
+    /// Stored as ISO 8601 with three millisecond digits and <c>Z</c>, for example <c>2026-12-28T22:44:01.123Z</c> or
+    /// <c>2026-12-28T22:44:01.000Z</c> (owner decisions of 2026-12-28 and 2026-12-30, QA 0f5ed941, question 1.0010).
     /// </remarks>
     DateTimeOffset Created { get; }
 
@@ -78,13 +85,14 @@ public interface IEntity
     DateTimeOffset Updated { get; }
 
     /// <summary>
-    /// Gets the entity tag: it changes with every change of the stored line; a write that carries an ETag is rejected
-    /// if the stored entity has another one (owner decision of 2026-12-28, QA 0f5ed941, question 1.0010).
+    /// Gets the entity tag: XXH3, 64 bits, as 16 hexadecimal characters, over the UTF-8 bytes of the stored line
+    /// without its line ending; computed by the core library, never stored (owner decisions of 2026-12-28 to
+    /// 2026-12-30, QA 0f5ed941, question 1.0010).
     /// </summary>
     /// <remarks>
-    /// A hash of the stored line, computed by the core library and never stored, so that it also changes when the
-    /// line is edited outside the API: XXH3, 64 bits, as 16 hexadecimal characters (owner decisions of 2026-12-28).
-    /// Empty until the core library sets it.
+    /// A write may carry an ETag; if it does not match the stored entity, the write is rejected. A write without an
+    /// ETag is allowed (the last write wins). A write that changes nothing changes neither the line nor the ETag. A
+    /// CRLF line ending is read as LF, so the ETag does not depend on it. Empty until the core library sets it.
     /// </remarks>
     string ETag { get; }
 }

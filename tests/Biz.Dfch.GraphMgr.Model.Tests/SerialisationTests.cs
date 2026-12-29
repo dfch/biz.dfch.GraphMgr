@@ -6,9 +6,15 @@ using System.Text.Json;
 namespace Biz.Dfch.GraphMgr.Model.Tests;
 
 /// <summary>
-/// Shows the shape of a line as System.Text.Json writes it with camelCase keys: flat, core attributes first in the
-/// pinned order, no ETag (QA 0f5ed941-4c05-498d-9330-e72c7e2f6194, questions 7.0010 and 7.0020).
+/// Shows what System.Text.Json writes with camelCase keys and otherwise default options: flat, core attributes first
+/// in the pinned order, no ETag (QA 0f5ed941-4c05-498d-9330-e72c7e2f6194, questions 7.0010 and 7.0020).
 /// </summary>
+/// <remarks>
+/// This is not yet the stored line: the core library also omits the core attributes that have their default value
+/// (<c>description</c>, <c>category</c> <c>none</c>, <c>status</c>, <c>labels</c>, <c>files</c>, <c>directed</c>
+/// <c>true</c>), writes timestamps with <c>Z</c> and three millisecond digits, and rejects <c>null</c> (question
+/// 7.0020). With default options every key is written, which is what these tests show.
+/// </remarks>
 public sealed class SerialisationTests
 {
     private static readonly JsonSerializerOptions _options = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
