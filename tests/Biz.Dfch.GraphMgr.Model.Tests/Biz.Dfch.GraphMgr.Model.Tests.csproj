@@ -1,0 +1,23 @@
+<!--
+  SPDX-License-Identifier: AGPL-3.0-only
+  SPDX-FileCopyrightText: 2026 Ronald Rink, d-fens GmbH, https://d-fens.ch
+-->
+<!-- Unit tests of the built-in types (xUnit v3; QA 0f5ed941-4c05-498d-9330-e72c7e2f6194, question 7.0030). -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Biz.Dfch.GraphMgr.Model.Tests</RootNamespace>
+    <!-- xUnit v3 test projects are executables (Microsoft.Testing.Platform). -->
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Biz.Dfch.GraphMgr.Model/Biz.Dfch.GraphMgr.Model.csproj" />
+  </ItemGroup>
+</Project>

@@ -3,6 +3,7 @@
 
 using ArchUnitNET.xUnitV3;
 using Biz.Dfch.GraphMgr.Core;
+using Biz.Dfch.GraphMgr.Model;
 
 namespace Biz.Dfch.GraphMgr.Architecture.Tests;
 
@@ -18,6 +19,20 @@ public sealed class LayerTests
     public void RestAndMcpWrappersDependOnCore()
     {
         LayerRules.WrappersMustDependOnCore(typeof(CoreAssembly).Assembly).Check(SolutionArchitecture.Solution);
+    }
+
+    [Fact]
+    public void ModelDoesNotDependOnOtherGraphMgrAssemblies()
+    {
+        LayerRules.ModelMustNotDependOnOtherGraphMgrAssemblies(typeof(Node).Assembly).Check(SolutionArchitecture.Solution);
+    }
+
+    [Fact]
+    public void SolutionArchitectureContainsModelAssembly()
+    {
+        Assert.Contains(
+            SolutionArchitecture.Solution.Assemblies,
+            assembly => assembly.Name == typeof(Node).Assembly.GetName().Name);
     }
 
     [Fact]
