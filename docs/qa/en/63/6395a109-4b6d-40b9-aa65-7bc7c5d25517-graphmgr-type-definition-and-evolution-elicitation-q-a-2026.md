@@ -4,7 +4,7 @@ created: '2026-12-28T06:20:06.537+01:00'
 id: 6395a109-4b6d-40b9-aa65-7bc7c5d25517
 status: draft
 type: qa
-updated: '2026-12-29T21:25:20.490+01:00'
+updated: '2026-12-30T00:51:38.269+01:00'
 version: 1.0.0
 ---
 
@@ -16,7 +16,7 @@ version: 1.0.0
 
 This Q&A record captures the design discussion of 2026-12-27 and 2026-12-28 between the project owner and an AI assistant about the GraphMgr type system: how an entity's type is identified, how type definitions evolve, and what happens to entities whose type no longer resolves. It was conducted in session ses_d4749d234ffe177CZMtaS2BxK1. It follows up QA 797b22c3-dd5d-4a66-ac74-64a1f1ce36ee question 7.0020 (type evolution), tracked as GitHub issue #29, and builds on the accepted DEC 39d5bf8d (Type Definitions: JSON Schema or C# Class per Type, Never Both; the envelope format beyond `allowedSrcTypes`/`allowedDstTypes` and the names of the C# attributes are decided at implementation) and REQ 2026f706 (Typed Entity).
 
-No decision was made in this session: the owner deferred all decisions on 2026-12-28 because the project is still in the design phase. Following the convention of QA 797b22c3, the recommendations below are suggestions to make answering easier, not decisions; recorded owner leanings are leanings, not decisions. The answers stay pending.
+No decision was made in this session: the owner deferred all decisions on 2026-12-28 because the project is still in the design phase. Later, in the session of QA 0f5ed941-4c05-498d-9330-e72c7e2f6194, the owner answered 7.0010, 7.0020 and 7.0030 (2026-12-29 and 2026-12-30); those answers are recorded under the questions. Following the convention of QA 797b22c3, the recommendations below are suggestions to make answering easier, not decisions; recorded owner leanings are leanings, not decisions. The answers stay pending.
 
 The questions sit under Maintainability: 7.0020, 7.0030, 7.0040 and 7.0070 fall within GitHub issue #29 (type evolution); the others refine the implementation-time decisions deferred by DEC 39d5bf8d. The other categories are intentionally empty: the discussion concerned the type system only. The raw input of the session is under Raw Requirements.
 
@@ -80,7 +80,7 @@ Key owner statements, verbatim (2026-12-27/28):
 
 Owner leaning (not a decision, 2026-12-27/28): option (b), with versioned namespaces (7.0020), and the duplicate-name check extended to enforce the namespace partition.
 
-TODO: answer pending (design phase; the owner deferred decisions on 2026-12-28).
+Owner answer (2026-12-30, after the review of QA 0f5ed941-4c05-498d-9330-e72c7e2f6194): option (b). The type string is the full .NET name of the type, also for the built-in and the unversioned types: `Biz.Dfch.GraphMgr.Model.Node`, `Biz.Dfch.GraphMgr.Model.Edge`, `Company.Product.Types.V1_0_0.MyNode`. User types use their own namespace, not `Biz.Dfch.GraphMgr.*`. The consequences recorded above for option (b) apply: renaming or moving a class changes the type of its stored entities, so a rename is a new type.
 
 > **7.0020**: How should type evolution work — what happens to existing entities when a type definition changes?
 >
@@ -92,7 +92,7 @@ TODO: answer pending (design phase; the owner deferred decisions on 2026-12-28).
 
 Owner rationale (not a decision, 2026-12-28): a changed custom type is analogous to a changed SQL schema — existing data stays, and the system reports what no longer resolves.
 
-Owner answer (2026-12-29, in the session of QA 0f5ed941-4c05-498d-9330-e72c7e2f6194): option (c) in the versioned-namespace shape. Every node type and every edge type uses a versioned namespace. The version is `V<major>_<minor>_<patch>` (for example `V1_0_0`) and is part of the `type` string, for example `Biz.Dfch.GraphMgr.Types.V1_0_0.MyNode`; there is no separate version attribute (`schema_version` is dropped, QA 0f5ed941, question 7.0020). A custom type that does not use a versioned namespace is also accepted; it only makes the type harder to maintain, which is the concern of the user who defined it, not of GraphMgr.
+Owner answer (2026-12-29, in the session of QA 0f5ed941-4c05-498d-9330-e72c7e2f6194): option (c) in the versioned-namespace shape. Every node type and every edge type should use a versioned namespace. The version is `V<major>_<minor>_<patch>` (for example `V1_0_0`) and is part of the `type` string, for example `Company.Product.Types.V1_0_0.MyNode` (a user type lives in its user's own namespace, not in `Biz.Dfch.GraphMgr.*`; owner answer of 2026-12-30); there is no separate version attribute (`schema_version` is dropped, QA 0f5ed941, question 7.0020). A custom type that does not use a versioned namespace is also accepted; it only makes the type harder to maintain, which is the concern of the user who defined it, not of GraphMgr.
 
 Consequences and recommendations (not decided):
 
@@ -120,7 +120,7 @@ Owner answer (2026-12-29, QA 0f5ed941-4c05-498d-9330-e72c7e2f6194, question 7.00
 >
 > *Options:* (a) missing type counts as a violation: the line is excluded and its shard read-only (the current REQ d20e1a61 treatment). Pros: maximally conservative; no new rule. Cons: a write outage whose bound is disproportionate to the failure — one missing type can make most or all shards read-only; it creates pressure to hand-edit shards, which is where type-specific attributes get lost. (b) render as the base type (Node/Edge), the row read-only, the shard writable, and warn — the dangling-edge pattern applied to missing types. Pros: no service disruption (blast radius is the affected rows); the stored line is never rewritten or dropped, so type-specific attributes stay intact; reversible — re-adding the type under the same name revives the entities, because the stored `type` string is a label. Cons: a new failure class; the spec must distinguish "type does not resolve" from "type resolves but the line violates it" (REQ d20e1a61); a degraded entity can be misread as a plain node unless it is visibly marked.
 >
-> *Guardrails recorded for option (b), all pending:* rendering shows the raw type string plus a missing marker; the row is read-only (updates rejected); delete is a sub-decision — the leaning is to allow delete (type-independent, unambiguous intent), because forbidding it leaves debris that only manual shard edits can remove; constrained edge writes fail closed (an edge type with `allowedSrcTypes`/`allowedDstTypes` cannot prove compliance against a node whose type does not resolve, so the write is rejected; unconstrained edge types may connect, because integrity is existence-based; existing edges to a missing-type node stay loaded and reported); status is re-evaluated on type restoration (restart or schema reload), mirroring dangling edges; the validate-all-before-ready policy (REQ 2d49ee21) then covers the base contract only. A missing type is always reported under both options — a per-row warning plus a batch scan over nodes and edges.
+> *Guardrails recorded for option (b), all pending:* rendering shows the raw type string plus a missing marker; the row is read-only (updates rejected); delete is a sub-decision — the leaning is to allow delete (type-independent, unambiguous intent), because forbidding it leaves debris that only manual shard edits can remove; constrained edge writes fail closed (an edge type with `allowedSrcTypes`/`allowedDstTypes` cannot prove compliance against a node whose type does not resolve, so the write is rejected; unconstrained edge types may connect, because integrity is existence-based; existing edges to a missing-type node stay loaded and reported); state is re-evaluated on type restoration (restart or schema reload), mirroring dangling edges (wording: derived states are not called "status", QA 0f5ed941, question 1.0090 (v)); the validate-all-before-ready policy (REQ 2d49ee21) then covers the base contract only. A missing type is always reported under both options — a per-row warning plus a batch scan over nodes and edges.
 >
 > *Recommendation:* (b), with the guardrails.
 
@@ -186,7 +186,7 @@ TODO: answer pending (design phase; the owner deferred decisions on 2026-12-28).
 
 ## More Information
 
-Source: the design discussion of 2026-12-27/28 between the project owner and an AI assistant, session ses_d4749d234ffe177CZMtaS2BxK1; started from the untracked scratch sketch tests/NodeAndEdgeScratch.cs (removed after this record was written). Follow-up of QA 797b22c3-dd5d-4a66-ac74-64a1f1ce36ee question 7.0020 and GitHub issue #29. No decisions: owner deferral of 2026-12-28; the outcomes are expected to become DECs and REQ amendments tracked via issue #29.
+Source: the design discussion of 2026-12-27/28 between the project owner and an AI assistant, session ses_d4749d234ffe177CZMtaS2BxK1; started from the untracked scratch sketch tests/NodeAndEdgeScratch.cs (removed after this record was written). Follow-up of QA 797b22c3-dd5d-4a66-ac74-64a1f1ce36ee question 7.0020 and GitHub issue #29. Decisions: none on 2026-12-28 (owner deferral); 7.0010, 7.0020 and 7.0030 were answered on 2026-12-29 and 2026-12-30 (QA 0f5ed941-4c05-498d-9330-e72c7e2f6194); the outcomes are expected to become DECs and REQ amendments tracked via issue #29.
 
 Related artifacts:
 
