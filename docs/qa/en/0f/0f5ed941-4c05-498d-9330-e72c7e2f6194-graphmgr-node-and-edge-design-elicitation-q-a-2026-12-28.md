@@ -5,7 +5,7 @@ id: 0f5ed941-4c05-498d-9330-e72c7e2f6194
 status: draft
 type: qa
 updated: '2026-12-30T00:51:21.493+01:00'
-version: 1.0.0
+version: 2.0.0
 ---
 
 # GraphMgr Node and Edge Design — Elicitation Q&A (2026-12-28)

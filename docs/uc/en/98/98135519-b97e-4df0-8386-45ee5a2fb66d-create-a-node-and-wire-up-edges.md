@@ -5,7 +5,7 @@ id: 98135519-b97e-4df0-8386-45ee5a2fb66d
 status: draft
 type: uc
 updated: '2026-12-25T00:28:09.985+01:00'
-version: 1.0.0
+version: 2.1.0
 ---
 
 # Create a Node and Wire Up Edges

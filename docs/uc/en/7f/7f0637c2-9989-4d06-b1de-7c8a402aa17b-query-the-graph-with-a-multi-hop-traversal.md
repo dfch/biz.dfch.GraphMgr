@@ -5,7 +5,7 @@ id: 7f0637c2-9989-4d06-b1de-7c8a402aa17b
 status: draft
 type: uc
 updated: '2026-12-25T00:28:10.188+01:00'
-version: 1.0.0
+version: 2.1.0
 ---
 
 # Query the Graph with a Multi-Hop Traversal

@@ -5,7 +5,7 @@ id: 6395a109-4b6d-40b9-aa65-7bc7c5d25517
 status: draft
 type: qa
 updated: '2026-12-30T00:51:38.269+01:00'
-version: 1.0.0
+version: 2.0.0
 ---
 
 # GraphMgr Type Definition and Evolution — Elicitation Q&A (2026-12-27/28)
