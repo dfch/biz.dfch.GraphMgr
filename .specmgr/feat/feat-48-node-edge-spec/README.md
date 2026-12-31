@@ -4,7 +4,7 @@ created: '2026-12-31T09:47:22.204+01:00'
 id: feat-48-node-edge-spec
 status: progress
 type: feat
-updated: '2026-12-31T11:37:26.233+01:00'
+updated: '2026-12-31T11:43:40.664+01:00'
 version: 1.0.0
 ---
 
@@ -85,9 +85,9 @@ Placement: decisions about what is stored and how (line format, type identity) g
 
 #### Phase 120: New REQs
 
-- [ ] Task 120.100: New REQ "category, status and labels", with its VCR (QA 0f5ed941 1.0020, 1.0030, 1.0040, 1.0050, 1.0090).
-- [ ] Task 120.110: New REQ "list changes and conditional writes": replace, add and remove for every list attribute, ETag on writes, writes that change no value (QA 0f5ed941 1.0060, 1.0010, 5.0010), with its VCR.
-- [ ] Task 120.120: New REQ "entity filters": labels any-of and all-of, category and status "is" and "one of", edge count by type, direction and edge filter (isolated node), `created`/`updated` absolute and relative, AND-combined, also in traversals; the in-memory inverted index and the values-in-use operation (QA 0f5ed941 4.0010, 2.0010), with its VCR.
+- [x] Task 120.100: New REQ "category, status and labels", with its VCR (REQ 87690a56-57c3-49ca-a1c5-5d344e6bb7f2, VCR 7cc7e93d-d59e-4454-ad80-bf3b656acbda) (QA 0f5ed941 1.0020, 1.0030, 1.0040, 1.0050, 1.0090).
+- [x] Task 120.110: New REQ "list changes and conditional writes" (REQ 90cf375e-6c62-4a48-a4b5-42b09bd97329, VCR d88bf73d-6208-4462-aeb6-344738bda0fd): replace, add and remove for every list attribute, ETag on writes, writes that change no value (QA 0f5ed941 1.0060, 1.0010, 5.0010), with its VCR.
+- [x] Task 120.120: New REQ "entity filters" (REQ c4c66e5e-51d6-4e4e-92d2-9f460ac70185, VCR 4035325c-3049-4ddf-a06c-fa4341a4872a): labels any-of and all-of, category and status "is" and "one of", edge count by type, direction and edge filter (isolated node), `created`/`updated` absolute and relative, AND-combined, also in traversals; the in-memory inverted index and the values-in-use operation (QA 0f5ed941 4.0010, 2.0010), with its VCR.
 
 #### Phase 130: Amend Existing REQs and Their VCRs
 
@@ -119,7 +119,7 @@ Placement: decisions about what is stored and how (line format, type identity) g
 
 ### Current Status
 
-**As of 2026-12-31**: Plan approved. Phase 110: DEC f7335480-5dcf-4d42-86e6-c3ba0f859c21 (line format) and DEC 3b3bb6f1-a637-4ab6-bc65-17518bc39105 (type identity and versions) are accepted (2026-12-31), and DEC 39d5bf8d has its Updates entry; Phase 110 is done. Next: Phase 120, the new REQs.
+**As of 2026-12-31**: Plan approved. Phase 110: DEC f7335480-5dcf-4d42-86e6-c3ba0f859c21 (line format) and DEC 3b3bb6f1-a637-4ab6-bc65-17518bc39105 (type identity and versions) are accepted (2026-12-31), and DEC 39d5bf8d has its Updates entry; Phase 110 is done. Phase 120 is done: three new REQs with their VCRs (category, status and labels; list changes and conditional writes; entity filters). Next: Phase 130, the amendments of existing REQs.
 
 ### Blockers
 
@@ -128,6 +128,10 @@ Placement: decisions about what is stored and how (line format, type identity) g
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-31 11:43:33.179+01:00 - Phase 120: new REQs
+
+Created REQ 87690a56-57c3-49ca-a1c5-5d344e6bb7f2 "Category, Status and Labels" with VCR 7cc7e93d-d59e-4454-ad80-bf3b656acbda, REQ 90cf375e-6c62-4a48-a4b5-42b09bd97329 "List Changes and Conditional Writes" with VCR d88bf73d-6208-4462-aeb6-344738bda0fd, and REQ c4c66e5e-51d6-4e4e-92d2-9f460ac70185 "Entity Filters" with VCR 4035325c-3049-4ddf-a06c-fa4341a4872a, all `draft`, from QA 0f5ed941 "Decisions in force". The filter REQ also holds the in-memory index and the values-in-use operation (refinement finding G1).
 
 #### 2026-12-31 11:05:30.508+01:00 - Phase 110: DECs drafted
 
