@@ -2,9 +2,9 @@
 classification: null
 created: '2026-12-31T09:47:22.204+01:00'
 id: feat-48-node-edge-spec
-status: planning
+status: progress
 type: feat
-updated: '2026-12-31T10:24:12.871+01:00'
+updated: '2026-12-31T11:05:42.038+01:00'
 version: 1.0.0
 ---
 
@@ -74,13 +74,13 @@ Placement: decisions about what is stored and how (line format, type identity) g
 
 #### Phase 100: Plan Review
 
-- [ ] Task 100.100: The owner approves this plan.
+- [x] Task 100.100: The owner approves this plan. Approved 2026-12-31.
 
 #### Phase 110: DECs
 
-- [ ] Task 110.100: New DEC "line format": flat; camelCase keys; pinned core order, type-specific attributes after it in declaration order; default values omitted, `null` rejected; reserved names (case-insensitive, frozen at the first release); timestamps in UTC with three millisecond digits and `Z`; ETag (XXH3 of the stored line without its line ending, never stored); no `schema_version`; non-canonical hand-edited lines accepted, other lines of a rewritten shard written back byte for byte (QA 0f5ed941 1.0010, 5.0010, 7.0010, 7.0020).
-- [ ] Task 110.110: New DEC "type identity and versions": the type string is the full .NET name; user types in their own namespace; a rename is a new type; versioned namespace `V<major>_<minor>_<patch>` (segment position open); unversioned types; a JSON type declares namespace and version in its envelope (QA 6395a109 7.0010 to 7.0030, 7.0060; QA 0f5ed941 7.0030).
-- [ ] Task 110.120: `## Updates` entry in DEC 39d5bf8d: the envelope now carries namespace and version, and type names are full .NET names; see the new DEC of Task 110.110.
+- [x] Task 110.100: New DEC "line format": flat; camelCase keys; pinned core order, type-specific attributes after it in declaration order; default values omitted, `null` rejected; reserved names (case-insensitive, frozen at the first release); timestamps in UTC with three millisecond digits and `Z`; ETag (XXH3 of the stored line without its line ending, never stored); no `schema_version`; non-canonical hand-edited lines accepted, other lines of a rewritten shard written back byte for byte (QA 0f5ed941 1.0010, 5.0010, 7.0010, 7.0020).
+- [x] Task 110.110: New DEC "type identity and versions": the type string is the full .NET name; user types in their own namespace; a rename is a new type; versioned namespace `V<major>_<minor>_<patch>` (segment position open); unversioned types; a JSON type declares namespace and version in its envelope (QA 6395a109 7.0010 to 7.0030, 7.0060; QA 0f5ed941 7.0030).
+- [x] Task 110.120: `## Updates` entry in DEC 39d5bf8d: the envelope now carries namespace and version, and type names are full .NET names; see the new DEC of Task 110.110.
 - [ ] Task 110.130: The owner accepts both new DECs.
 
 #### Phase 120: New REQs
@@ -119,7 +119,7 @@ Placement: decisions about what is stored and how (line format, type identity) g
 
 ### Current Status
 
-**As of 2026-12-31**: Plan simplified after the refinement review; waiting for the owner's approval (Task 100.100). No specification document has been changed yet.
+**As of 2026-12-31**: Plan approved. Phase 110: DEC f7335480-5dcf-4d42-86e6-c3ba0f859c21 (line format) and DEC 3b3bb6f1-a637-4ab6-bc65-17518bc39105 (type identity and versions) are drafted, and DEC 39d5bf8d has its Updates entry; waiting for the owner's acceptance of both DECs (Task 110.130).
 
 ### Blockers
 
@@ -128,6 +128,10 @@ Placement: decisions about what is stored and how (line format, type identity) g
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-31 11:05:30.508+01:00 - Phase 110: DECs drafted
+
+The owner approved the plan (Task 100.100); status `progress`. Created DEC f7335480-5dcf-4d42-86e6-c3ba0f859c21 "Stored Line Format of Nodes and Edges" (Task 110.100) and DEC 3b3bb6f1-a637-4ab6-bc65-17518bc39105 "Type Identity and Versions: Full .NET Name with Versioned Namespaces" (Task 110.110), both `draft`; added the Updates entry to DEC 39d5bf8d (Task 110.120). On this write specmgr 0.41.1 raised the frontmatter schema version of DEC 39d5bf8d from 1.0.0 to 1.1.0; its decision text is unchanged.
 
 #### 2026-12-31 10:23:28.286+01:00 - Plan simplified after the refinement review
 

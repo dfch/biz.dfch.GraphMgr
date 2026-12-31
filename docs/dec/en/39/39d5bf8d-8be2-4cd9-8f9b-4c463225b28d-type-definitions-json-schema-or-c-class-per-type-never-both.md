@@ -4,8 +4,8 @@ created: '2026-12-21T15:47:40.620+01:00'
 id: 39d5bf8d-8be2-4cd9-8f9b-4c463225b28d
 status: accepted
 type: dec
-updated: '2026-12-22T20:55:37.457+01:00'
-version: 1.0.0
+updated: '2026-12-31T11:04:54.278+01:00'
+version: 1.1.0
 ---
 
 # Type Definitions: JSON Schema or C# Class per Type, Never Both
@@ -142,6 +142,10 @@ Pros: data-driven types stay the default; behaviour is available where a type ne
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-31 11:04:44.547+01:00 - Refined by DEC 3b3bb6f1 (type identity and versions)
+
+DEC 3b3bb6f1-a637-4ab6-bc65-17518bc39105 ("Type Identity and Versions: Full .NET Name with Versioned Namespaces", draft as of this entry, FEAT feat-48-node-edge-spec) refines this DEC on two points, from the owner answers to QA 6395a109-4b6d-40b9-aa65-7bc7c5d25517 7.0010 and 7.0060: a type name is the full .NET name of the type, so "one definition per type name" compares full names; and the envelope of a JSON type, left to implementation in More Information above, carries the type's namespace and version in addition to `allowedSrcTypes` and `allowedDstTypes` (the field names are still decided at implementation). The body above is as of acceptance.
 
 ### 2026-12-22 20:54:03.814+01:00 - Load-time allow-list for C# type assemblies (owner decision)
 
