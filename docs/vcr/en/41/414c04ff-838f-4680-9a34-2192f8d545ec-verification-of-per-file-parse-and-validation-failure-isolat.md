@@ -4,8 +4,8 @@ created: '2026-10-13T04:18:55.982+02:00'
 id: 414c04ff-838f-4680-9a34-2192f8d545ec
 status: draft
 type: vcr
-updated: '2026-12-25T00:28:27.145+01:00'
-version: 1.0.0
+updated: '2026-12-31T14:50:56.928+01:00'
+version: 1.1.0
 ---
 
 # Verification of Per-Line Parse and Validation Failure Isolation
@@ -85,6 +85,14 @@ With validation policy P-c (REQ 2d49ee21-71f5-41a3-9c2a-08a3207b2a9c), a schema-
 
 Source inspection confirms that the shard loader catches parse, validation, shard and duplicate failures per line, records them as per-line conditions, marks the shard read-only, and continues with the next line and the next shard; endpoint failures of edges are not invalid lines (VCR 657d0942-365a-4472-bc77-a110b5949ac0, AC-009).
 
+### AC-008 (Test): Unknown properties, null values and an empty category are invalid; non-canonical lines are not
+
+#### Test Steps
+
+1. Write by hand into one shard: a node line with a top-level property that its type does not declare; a node line with `"name":null`; a node line with `"category":""`; and a valid node line in non-canonical form (other key order, extra white space, `"labels":[]`).
+2. Reload; assert that the first three lines are reported as invalid lines and excluded, that the shard is read-only, and that the fourth line is loaded.
+3. Fix the three invalid lines by hand; reload; assert that the shard is writable and that the non-canonical line is still byte-identical.
+
 ## More Information
 
 Deciding DEC: DEC 1aa08a7f-1dce-4b15-a1ba-ca2367ad2da5 (failure isolation per line, read-only shard until fixed, S7). Related REQs: REQ 2fdb2f37-bba8-479a-9bbb-50a2127e7132 (out-of-band edits), REQ 2d49ee21-71f5-41a3-9c2a-08a3207b2a9c (validation policy), REQ c7f59a15-31f8-4f10-adc4-becd73deb675 and REQ dbf313a2-9d40-4d7b-9938-2ebb4b43d816 (edge conditions at write time; out of band they make an edge dangling, REQ e3883e45-2df2-46c0-8a18-1178f86c3ae6), REQ c555b7c1-c3ab-4f28-a38c-ec1bb1003e53 (shard layout), REQ 8e0cf285-e2d4-4a31-b1e2-cdf55f7d36f7 (cascade delete on read-only shards). This behaviour is the mitigation for RSK 6342b261-1cd0-4cdb-8ceb-70c284b8e2dd.
@@ -92,6 +100,10 @@ Deciding DEC: DEC 1aa08a7f-1dce-4b15-a1ba-ca2367ad2da5 (failure isolation per li
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-31 14:50:51.764+01:00 - Unknown properties, null values, empty category (FEAT feat-48-node-edge-spec, Task 130.140)
+
+Updated for the changed description of REQ d20e1a61-7dad-4978-812b-53f35287acf4 (QA 0f5ed941-4c05-498d-9330-e72c7e2f6194 5.0010): new AC-008 tests that an unknown top-level property, a `null` core value and `"category":""` make a line invalid, and that a valid non-canonical line is loaded and kept.
 
 ### 2026-12-25 00:28:30.000+01:00 - Prepared data; id REQ (FEAT feat-22-spec-followup, Task 161.150)
 

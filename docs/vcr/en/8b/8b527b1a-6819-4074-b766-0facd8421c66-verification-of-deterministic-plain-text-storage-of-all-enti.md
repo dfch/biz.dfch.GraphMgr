@@ -4,8 +4,8 @@ created: '2026-12-22T19:08:36.488+01:00'
 id: 8b527b1a-6819-4074-b766-0facd8421c66
 status: draft
 type: vcr
-updated: '2026-12-22T20:55:30.288+01:00'
-version: 1.0.0
+updated: '2026-12-31T14:49:38.055+01:00'
+version: 1.1.0
 ---
 
 # Verification of Deterministic Plain-Text Storage of All Entities
@@ -14,7 +14,7 @@ version: 1.0.0
 
 REQ cbad3818-4c88-47ae-ba5b-2f5ae9125e86: Deterministic Plain-Text Storage of All Entities
 
-This record defines how deterministic plain-text storage is verified: every node and edge is one line of UTF-8 JSON in a plain-text shard file; the core attributes come in the fixed order id, type, schema_version, name, description, created, updated, then for edges src, dst, directed and for nodes attachments, followed by the type-specific attributes sorted by name; lines are sorted by id in ordinal order; line endings are LF with a final newline; rewriting an unchanged shard produces a byte-identical file; and no binary database is required for persistence.
+This record defines how deterministic plain-text storage is verified: every node and edge is one line of UTF-8 JSON in a plain-text shard file; the line format of DEC f7335480-5dcf-4d42-86e6-c3ba0f859c21 holds (flat, camelCase keys, the core attributes in their pinned order followed by the type-specific attributes in the order of their declaration, default values omitted); lines are sorted by id in ordinal order; line endings are LF with a final newline; rewriting an unchanged shard produces a byte-identical file; and no binary database is required for persistence.
 
 ## Coverage
 
@@ -34,13 +34,13 @@ Every line of every shard file is one complete JSON object that encodes exactly 
 
 ### AC-002 (Test): Attributes are written in a fixed order
 
-On every line, the core attributes come first in the fixed order of the REQ (id, type, schema_version, name, description, created, updated, then for edges src, dst, directed and for nodes attachments), then the type-specific attributes sorted by name in ordinal order, whatever order the caller used.
+On every line, the core attributes that are present come first in the pinned order (`id`, `type`, `name`, `description`, `category`, `status`, `labels`, then `files` for nodes or `src`, `dst` for edges, then `created`, `updated`), then the type-specific attributes in the order of their declaration, whatever order the caller used.
 
 #### Test Steps
 
-1. Create the same node, with one attachment URI, twice in two empty data directories with fixed ids and a fixed test clock, once with the attributes in one order and once in the reverse order, for a JSON type and for a C# type with at least three type-specific attributes whose names are not in ordinal order in the type definition (for example `zeta`, `Alpha`, `beta`).
+1. Create the same node, with a description, a configured category, a status, a label and a file URI (so that no core attribute has its default value), twice in two empty data directories with fixed ids and a fixed test clock, once with the attributes in one order and once in the reverse order, for a JSON type and for a C# type with three type-specific attributes declared in the order `zeta`, `Alpha`, `beta`.
 2. Do the same for an edge.
-3. Assert that the lines of the two data directories are byte-identical; that every node line starts with the keys `id`, `type`, `schema_version`, `name`, `description`, `created`, `updated`, `attachments` in this order and every edge line with `id`, `type`, `schema_version`, `name`, `description`, `created`, `updated`, `src`, `dst`, `directed` in this order; and that the type-specific attribute names follow in ordinal order (`Alpha`, `beta`, `zeta`).
+3. Assert that the lines of the two data directories are byte-identical; that every node line starts with the keys `id`, `type`, `name`, `description`, `category`, `status`, `labels`, `files`, `created`, `updated` in this order and every edge line with `id`, `type`, `name`, `description`, `category`, `status`, `labels`, `src`, `dst`, `created`, `updated` in this order; and that the type-specific attributes follow in their declaration order (`zeta`, `Alpha`, `beta`).
 
 ### AC-003 (Test): Lines are sorted by id; LF line endings; final newline
 
@@ -81,15 +81,28 @@ Inspection of the data directory and of the persistence code confirms that all p
 2. Assert that every file is a `.jsonl` shard under `nodes/` or `edges/` or a type definition file, and that no `.gitattributes` file was written by GraphMgr.
 3. Copy only these files into a new directory, start GraphMgr on it, and assert that all entities are served.
 
+### AC-007 (Test): Default values are omitted, and non-canonical lines are kept
+
+#### Test Steps
+
+1. Create a node and an edge with only the required attributes; assert that their lines hold no `description`, `category`, `status`, `labels` or `files` key, and no `null` value.
+2. Write by hand a valid node line in a non-canonical form (other key order, extra white space, `"labels":[]`) into a shard that also holds other entities; reload.
+3. Update another entity of the same shard; assert that the hand-written line is byte-identical to step 2.
+4. Change a value of the hand-written node; assert that its line is now in canonical form.
+
 ## More Information
 
-Deciding DEC: DEC 0256d6fe-e130-4d77-a48c-2201ef13b856 (sharded JSONL, one line per entity, deterministic writes). Related: DEC 2c4a32c5-c9a7-4ad7-8740-53288b3ff15b, DEC 9bfe464d-7e78-42f9-8a59-c8467cfcb92f (the user commits at stable states; GraphMgr runs no git); REQ c555b7c1-c3ab-4f28-a38c-ec1bb1003e53 (shard layout; VCR 36719e74-8826-423c-9fb8-eb6500ed3188 checks the file-level part of the format as well), REQ 18ddd689-0fac-49dc-acac-1e46bbb31c37 (operation without git; VCR f0ca818c-8881-4636-9e29-53ee746bc75b), REQ 48bb3b36-18a3-44b9-808d-057d9da561e6 (attachment content not in shards; VCR d4639566-8f57-4722-bfbc-7a59d010a9e2).
+Deciding DEC: DEC 0256d6fe-e130-4d77-a48c-2201ef13b856 (sharded JSONL, one line per entity, deterministic writes). Related: DEC 2c4a32c5-c9a7-4ad7-8740-53288b3ff15b, DEC 9bfe464d-7e78-42f9-8a59-c8467cfcb92f (the user commits at stable states; GraphMgr runs no git); REQ c555b7c1-c3ab-4f28-a38c-ec1bb1003e53 (shard layout; VCR 36719e74-8826-423c-9fb8-eb6500ed3188 checks the file-level part of the format as well), REQ 18ddd689-0fac-49dc-acac-1e46bbb31c37 (operation without git; VCR f0ca818c-8881-4636-9e29-53ee746bc75b), REQ 48bb3b36-18a3-44b9-808d-057d9da561e6 (Files by URI, content not in shards; VCR d4639566-8f57-4722-bfbc-7a59d010a9e2).
 
-The REQ names the fixed order of the core attributes (owner decision of 2026-12-22); AC-002 checks that exact order and that it is independent of the caller. `attachments` is optional (REQ 48bb3b36-18a3-44b9-808d-057d9da561e6); the node in AC-002 is created with one attachment URI, and for a node without attachments the same order applies to the keys that are present. The `.gitattributes` entry `*.jsonl text eol=lf` is documentation only; GraphMgr does not write it (AC-006). The REQ has no performance figure; single-write times are verified against T3 in VCR 36719e74-8826-423c-9fb8-eb6500ed3188.
+The line format, including the pinned order of the core attributes, is decided in DEC f7335480-5dcf-4d42-86e6-c3ba0f859c21; AC-002 checks that exact order and that it is independent of the caller; AC-007 checks the omitted default values and the byte-for-byte write-back of non-canonical lines. The `.gitattributes` entry `*.jsonl text eol=lf` is documentation only; GraphMgr does not write it (AC-006). The REQ has no performance figure; single-write times are verified against T3 in VCR 36719e74-8826-423c-9fb8-eb6500ed3188.
 
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-31 14:49:33.479+01:00 - Line format of DEC f7335480 (FEAT feat-48-node-edge-spec, Task 130.130)
+
+Updated for the changed statement of REQ cbad3818-4c88-47ae-ba5b-2f5ae9125e86: AC-002 checks the pinned core order of DEC f7335480-5dcf-4d42-86e6-c3ba0f859c21 (without `schema_version` and `directed`, with `category`, `status`, `labels` and `files`) and the declaration order of the type-specific attributes instead of the ordinal order; new AC-007 checks omitted default values and the byte-for-byte write-back of non-canonical lines.
 
 ### 2026-12-22 20:54:03.814+01:00 - Fixed order of core attributes (FEAT feat-4-spike-cmp, Task 135.130)
 

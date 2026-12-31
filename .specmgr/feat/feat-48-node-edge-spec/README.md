@@ -4,7 +4,7 @@ created: '2026-12-31T09:47:22.204+01:00'
 id: feat-48-node-edge-spec
 status: progress
 type: feat
-updated: '2026-12-31T11:43:40.664+01:00'
+updated: '2026-12-31T14:51:29.091+01:00'
 version: 1.0.0
 ---
 
@@ -91,11 +91,11 @@ Placement: decisions about what is stored and how (line format, type identity) g
 
 #### Phase 130: Amend Existing REQs and Their VCRs
 
-- [ ] Task 130.100: REQ 2026f706-e8cd-42c7-be67-db7746c16374 (Typed Entity): core set without `schema_version`, `created_by`, `updated_by`; `name` and `description` rules; text rules (UTF-8, code points, 4 096); `Node` and `Edge` not abstract, custom types derive from them; references to the new REQs and DECs.
-- [ ] Task 130.110: REQ 7eeb13d8-c1bd-45b8-8b24-bca94c2998f9 (Node) and REQ 48bb3b36-18a3-44b9-808d-057d9da561e6, retitled "Files by URI", with VCR d4639566-8f57-4722-bfbc-7a59d010a9e2 retitled accordingly: `files`.
-- [ ] Task 130.120: REQ 3d4b0381-c825-474b-acaf-3ada75a0ee56 (Edge): no `directed`; undirected edge types (`IUndirectedEdge`, an envelope flag with its name open); the rules of QA 0f5ed941 1.0070 and 1.0100; VCR 05aaee87-40b0-4d7e-b572-67337dbd2aaf.
-- [ ] Task 130.130: REQ cbad3818-4c88-47ae-ba5b-2f5ae9125e86 (deterministic storage) by reference to the line-format DEC; VCR 8b527b1a-6819-4074-b766-0facd8421c66.
-- [ ] Task 130.140: The remaining REQs and their VCRs: REQ 0bdb2cfa-6c79-41e7-988e-c973a2124cc8 (no `schema_version`), REQ d20e1a61-7dad-4978-812b-53f35287acf4 (non-canonical lines, unknown properties, `"category":""`), REQ 82eed120-84d0-4ae9-b9c3-f0bf4f6d05fa (undirected edges in traversals, filters), REQ 74be7451-2b4a-4173-827f-098ccf795fe4 (labels table), REQ 8500785d-3cc5-4e9b-ba0b-f4fd43f4d8ff (`Biz.Dfch.GraphMgr.Model` in the allow-list); REQ dbf313a2-9d40-4d7b-9938-2ebb4b43d816 and REQ c555b7c1-c3ab-4f28-a38c-ec1bb1003e53 checked and changed only if needed.
+- [x] Task 130.100: REQ 2026f706-e8cd-42c7-be67-db7746c16374 (Typed Entity): core set without `schema_version`, `created_by`, `updated_by`; `name` and `description` rules; text rules (UTF-8, code points, 4 096); `Node` and `Edge` not abstract, custom types derive from them; references to the new REQs and DECs.
+- [x] Task 130.110: REQ 7eeb13d8-c1bd-45b8-8b24-bca94c2998f9 (Node) and REQ 48bb3b36-18a3-44b9-808d-057d9da561e6, retitled "Files by URI", with VCR d4639566-8f57-4722-bfbc-7a59d010a9e2 retitled accordingly: `files`.
+- [x] Task 130.120: REQ 3d4b0381-c825-474b-acaf-3ada75a0ee56 (Edge): no `directed`; undirected edge types (`IUndirectedEdge`, an envelope flag with its name open); the rules of QA 0f5ed941 1.0070 and 1.0100; VCR 05aaee87-40b0-4d7e-b572-67337dbd2aaf.
+- [x] Task 130.130: REQ cbad3818-4c88-47ae-ba5b-2f5ae9125e86 (deterministic storage) by reference to the line-format DEC; VCR 8b527b1a-6819-4074-b766-0facd8421c66.
+- [x] Task 130.140: The remaining REQs and their VCRs: REQ 0bdb2cfa-6c79-41e7-988e-c973a2124cc8 (no `schema_version`), REQ d20e1a61-7dad-4978-812b-53f35287acf4 (non-canonical lines, unknown properties, `"category":""`), REQ 82eed120-84d0-4ae9-b9c3-f0bf4f6d05fa (undirected edges in traversals, filters), REQ 74be7451-2b4a-4173-827f-098ccf795fe4 (labels table), REQ 8500785d-3cc5-4e9b-ba0b-f4fd43f4d8ff (`Biz.Dfch.GraphMgr.Model` in the allow-list); REQ dbf313a2-9d40-4d7b-9938-2ebb4b43d816 and REQ c555b7c1-c3ab-4f28-a38c-ec1bb1003e53 checked and changed only if needed.
 
 #### Phase 140: Align the Rest
 
@@ -119,7 +119,7 @@ Placement: decisions about what is stored and how (line format, type identity) g
 
 ### Current Status
 
-**As of 2026-12-31**: Plan approved. Phase 110: DEC f7335480-5dcf-4d42-86e6-c3ba0f859c21 (line format) and DEC 3b3bb6f1-a637-4ab6-bc65-17518bc39105 (type identity and versions) are accepted (2026-12-31), and DEC 39d5bf8d has its Updates entry; Phase 110 is done. Phase 120 is done: three new REQs with their VCRs (category, status and labels; list changes and conditional writes; entity filters). Next: Phase 130, the amendments of existing REQs.
+**As of 2026-12-31**: Plan approved. Phase 110: DEC f7335480-5dcf-4d42-86e6-c3ba0f859c21 (line format) and DEC 3b3bb6f1-a637-4ab6-bc65-17518bc39105 (type identity and versions) are accepted (2026-12-31), and DEC 39d5bf8d has its Updates entry; Phase 110 is done. Phase 120 is done: three new REQs with their VCRs. Phase 130 is done: the existing REQs and their VCRs are amended. Next: Phase 140, the alignment of the rest.
 
 ### Blockers
 
@@ -128,6 +128,10 @@ Placement: decisions about what is stored and how (line format, type identity) g
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-31 14:51:18.320+01:00 - Phase 130: existing REQs amended
+
+Amended, each with a dated `## Notes` entry, and their VCRs with an `## Updates` entry: REQ 2026f706 (Typed Entity; VCR ff131e0d), REQ 7eeb13d8 (Node; VCR 1f3c66a5), REQ 48bb3b36 retitled "Files by URI" (VCR d4639566 retitled "Verification of Files by URI"), REQ 3d4b0381 (Edge, no `directed`; VCR 05aaee87), REQ cbad3818 (line format; VCR 8b527b1a), REQ 0bdb2cfa (Description only), REQ d20e1a61 (VCR 414c04ff), REQ 82eed120 (VCR a6559738), REQ 74be7451 (VCR 4e4ff198), REQ 8500785d (VCR b50dc3a7). Checked and unchanged: REQ dbf313a2 and VCR 5bd9544e (constraints are checked as stored, which holds for undirected edge types too), REQ c555b7c1 (the shard layout is not affected; its link title "Attachments by URI" is left to the search of Task 140.130), VCR 975c2f85 (it does not name `schema_version`).
 
 #### 2026-12-31 11:43:33.179+01:00 - Phase 120: new REQs
 
