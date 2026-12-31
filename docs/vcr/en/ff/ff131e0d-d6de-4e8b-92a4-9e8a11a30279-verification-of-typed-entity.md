@@ -4,7 +4,7 @@ created: '2026-12-22T18:47:37.626+01:00'
 id: ff131e0d-d6de-4e8b-92a4-9e8a11a30279
 status: draft
 type: vcr
-updated: '2026-12-31T14:47:01.000+01:00'
+updated: '2026-12-31T22:04:18.387+01:00'
 version: 1.1.0
 ---
 
@@ -88,8 +88,8 @@ name, description and type-specific attributes of a node and of an edge are upda
 
 #### Test Steps
 
-1. Create an entity of the built-in node type, one of a C# custom type in the namespace `Company.Product.Types.V1_0_0`, and one of a JSON type whose envelope declares that namespace and version.
-2. Assert that their types are `Biz.Dfch.GraphMgr.Model.Node`, `Company.Product.Types.V1_0_0.<class name>` and `Company.Product.Types.V1_0_0.<type name>`, in the entities and in the lines (DEC 3b3bb6f1-a637-4ab6-bc65-17518bc39105).
+1. Create an entity of the built-in node type, one of a C# custom type in the namespace `Company.Product.Types.V1`, and one of a JSON type whose envelope declares that namespace and version.
+2. Assert that their types are `Biz.Dfch.GraphMgr.Model.V1.Node`, `Company.Product.Types.V1.<class name>` and `Company.Product.Types.V1.<type name>`, in the entities and in the lines (DEC 3b3bb6f1-a637-4ab6-bc65-17518bc39105).
 
 ### AC-009 (Test): Rules of name and description
 
@@ -108,6 +108,10 @@ Deciding DEC: DEC 39d5bf8d-8be2-4cd9-8f9b-4c463225b28d (type definition by JSON 
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-31 21:37:07.208+01:00 - Versioned built-in types (GitHub issue #51)
+
+AC-008: the expected type of the built-in node is now `Biz.Dfch.GraphMgr.Model.V1.Node` (was `Biz.Dfch.GraphMgr.Model.Node`), and the custom types use the namespace `Company.Product.Types.V1` (was `Company.Product.Types.V1_0_0`), after the owner decisions of 2026-12-31 recorded in DEC 3b3bb6f1-a637-4ab6-bc65-17518bc39105: the version segment is the major version only (`V<major>`), the built-in types are versioned, and the version segment is the last segment of the namespace.
 
 ### 2026-12-31 14:46:49.365+01:00 - Amended for QA 0f5ed941 (FEAT feat-48-node-edge-spec, Task 130.100)
 

@@ -4,7 +4,7 @@ created: '2026-12-31T11:04:34.290+01:00'
 id: 3b3bb6f1-a637-4ab6-bc65-17518bc39105
 status: accepted
 type: dec
-updated: '2026-12-31T18:27:20.265+01:00'
+updated: '2026-12-31T23:07:08.550+01:00'
 version: 1.1.0
 ---
 
@@ -148,6 +148,18 @@ The details and the history of each point are in the questions of QA 6395a109-4b
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-31 21:37:07.208+01:00 - Owner decisions: major-only version segment, breaking changes, its position, versioned built-in types (GitHub issue #51)
+
+Owner decisions of 2026-12-31:
+
+- Version format: the version segment is the major version only, `V<major>` (for example `V1`, `V2`), matched by `^V\d+$`. This replaces `V<major>_<minor>_<patch>` (for example `V1_0_0`) everywhere in this DEC; the examples above read `Company.Product.Types.V1.MyNode`. Reasons: the underscores of `V<major>_<minor>_<patch>` violate the .NET naming rule CA1707 (no underscores in identifiers), which every project with types would have to suppress; and, as in semantic versioning, only a breaking change needs a new type identity, because two versions are two types and moving an entity to a new version is a delete and a create.
+- Breaking change (closes the open point "which changes of a type count as breaking" of the Review follow-up below; QA 6395a109-4b6d-40b9-aa65-7bc7c5d25517, 7.0020), following semantic versioning: a changed type keeps its major version as long as it still reads and writes every stored line of that type correctly, that is, every line that was valid before stays valid and keeps its meaning. Otherwise the change is breaking and ships as the next major version (`V2`) next to the old one. The author of the type applies this rule; GraphMgr does not compare versions of a type, and a stored line that no longer validates is handled like any other invalid line (REQ d20e1a61-7dad-4978-812b-53f35287acf4). For a JSON type, the envelope declares the major version, from which GraphMgr assembles the segment `V<major>`.
+- Position: the open point "whether the version segment must be the last segment of the namespace, directly before the type name" in Decision Outcome above is closed: in a versioned namespace, the version segment is the last segment of the namespace, for example `namespace Company.Product.Types.V1;` with the type string `Company.Product.Types.V1.MyNode`. For a nested type, the version is still the last segment of the namespace, but not the last part before the type's own name: the containing types follow it, joined with `+` as in the full .NET name, for example `Company.Product.Types.V1.Outer+Inner` for the class `Inner` nested in `Outer`. So the version segment is found in the namespace of the type (the part of the type string before the first type name), never as "the segment directly before the type name".
+- The built-in types are versioned too. They live in the namespace `Biz.Dfch.GraphMgr.Model.V1`, so their type strings are `Biz.Dfch.GraphMgr.Model.V1.Node` and `Biz.Dfch.GraphMgr.Model.V1.Edge`. This replaces the examples `Biz.Dfch.GraphMgr.Model.Node` and `Biz.Dfch.GraphMgr.Model.Edge` in Decision Outcome above, and the Decision Driver "the built-in types live in `Biz.Dfch.GraphMgr.Model`" now reads: the built-in types live in the assembly `Biz.Dfch.GraphMgr.Model`, in the namespace `Biz.Dfch.GraphMgr.Model.V1`. The base class and the interfaces of the built-in types (`Entity`, `IEntity`, `INode`, `IEdge`, `IUndirectedEdge`) are in the same versioned namespace; the helpers that are not entity types (`Categories`, `EntityValues`) stay in `Biz.Dfch.GraphMgr.Model`.
+- Unchanged: a user type should use a versioned namespace; a type without one is still accepted, and its type string has no version segment.
+- Dropping an old version (closes the open point of Consequences above, QA 6395a109-4b6d-40b9-aa65-7bc7c5d25517 7.0070): GraphMgr sets no rule; the type's author decides by the usual lifecycle and roadmap planning. Entities of a dropped version are entities whose type does not resolve.
+- A type that does not resolve (closes the open point of Consequences above, QA 6395a109-4b6d-40b9-aa65-7bc7c5d25517 7.0040): GraphMgr still reads the entity and shows it as the built-in `Node` or `Edge` of its kind, with the core attributes only; it can neither change nor delete the entity (the entity is read-only, not its shard); a cascade delete that would have to delete such an edge is rejected as a whole; an edge can still be created to or from such a node; the way out is to fix the type set or the data set. The details are in the owner answer to 7.0040.
 
 ### 2026-12-31 18:27:00.733+01:00 - Review follow-up (FEAT feat-48-node-edge-spec (Task 150.110))
 

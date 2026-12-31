@@ -4,7 +4,7 @@ created: '2026-12-28T19:05:25.084+01:00'
 id: 0f5ed941-4c05-498d-9330-e72c7e2f6194
 status: done
 type: qa
-updated: '2026-12-31T20:06:49.313+01:00'
+updated: '2026-12-31T22:18:18.150+01:00'
 version: 2.0.0
 ---
 
@@ -619,7 +619,7 @@ Source: the owner's request of 2026-12-28 to finalise the design of Node and Edg
 Decisions in force (as of 2026-12-31; one line per decision, the questions hold the details and the history; "open" marks what is not decided):
 
 - Core attributes of every entity: `id`, `type`, `name`, `description`, `category`, `status`, `labels`, `created`, `updated`; nodes add `files`; edges add `src`, `dst`. No `schema_version`, no `created_by`/`updated_by`, no `directed` (1.0010, 7.0020, 1.0100).
-- `type`: the full .NET name of the type, also for the built-in and the unversioned types (`Biz.Dfch.GraphMgr.Model.Node`, `Company.Product.Types.V1_0_0.MyNode`); user types use their own namespace, which must not start with `Biz.Dfch.GraphMgr` (plain prefix; a violation stops start-up); renaming or moving a type makes it a new type; versioned types carry `V<major>_<minor>_<patch>` in their namespace (open: whether it must be the last segment, directly before the type name); unversioned types are allowed; a JSON type declares its namespace and its version in its envelope, and GraphMgr assembles the type string from them (7.0030; QA 6395a109, 7.0010, 7.0020, 7.0060).
+- `type`: the full .NET name of the type, also for the built-in and the unversioned types (`Biz.Dfch.GraphMgr.Model.V1.Node`, `Company.Product.Types.V1.MyNode`); user types use their own namespace, which must not start with `Biz.Dfch.GraphMgr` (plain prefix; a violation stops start-up); renaming or moving a type makes it a new type; versioned types carry their major version `V<major>` (for example `V1`; no minor or patch part) as the last segment of their namespace, also for a nested type (`Some.Namespace.V1.Outer+Inner`); a changed type keeps its major version as long as it still reads and writes every stored line of that type correctly, otherwise the change is breaking and ships as the next major version (owner decisions of 2026-12-31, DEC 3b3bb6f1-a637-4ab6-bc65-17518bc39105; QA 6395a109 7.0020); user types should be versioned, unversioned types are allowed; a JSON type declares its namespace and its major version in its envelope, and GraphMgr assembles the type string from them (7.0030; QA 6395a109, 7.0010, 7.0020, 7.0060).
 - `name`: required, not blank, one line (no CR, LF, U+0085, U+2028, U+2029), not unique, at most 4 096 code points (1.0080).
 - `description`: required, default `""`, plain text (clients may render Markdown), line breaks allowed, at most 4 096 code points (1.0080).
 - `category`: exactly one, string, default `none`; built-in `none` and `system`, `system` without special meaning; further values from one JSON configuration for nodes and edges, no restriction per type; only a built-in or configured category can be assigned; duplicate keys (also by case) stop start-up; input matched case-insensitively and stored in the configured spelling; trimmed; at most 4 096 code points; a stored unknown value is displayed as it is, the entity stays writable; `""` makes the line invalid; `/` is an ordinary character, there is no hierarchy (1.0020, 1.0040, 1.0050).
@@ -636,7 +636,7 @@ Decisions in force (as of 2026-12-31; one line per decision, the questions hold 
 - Filters: labels any-of and all-of (input canonicalised like stored labels); category and status "is" and "one of", case-insensitive; edge count by type, direction and edge filter, dangling edges not counted (`edges = 0` finds an isolated node; "island" kept for a later component query); `created`/`updated` absolute and relative (ISO 8601 durations); AND-combined; the same filter in traversals, an entity that fails it is not walked through; "none of" later; date attributes of custom types only through the SQL index (4.0010).
 - Indexes and memory: interned strings and immutable sorted arrays with a shared empty array; an in-memory inverted index for labels and categories; a labels table in the SQL index (its name and columns decided at implementation); a values-in-use operation with counts; open: the memory budget per entity (2.0010, 4.0010).
 - Derived states, never stored and never called "status": `dangling`, `readOnly`, `missingType` (1.0090).
-- Built-in types in `Biz.Dfch.GraphMgr.Model`, BCL only, enforced by the architecture rule `ModelMustNotDependOnOtherGraphMgrAssemblies`; `Node` and `Edge` are not abstract; custom types derive from `Node` or `Edge` (7.0030).
+- Built-in types in the assembly `Biz.Dfch.GraphMgr.Model`, namespace `Biz.Dfch.GraphMgr.Model.V1` (versioned, owner decision of 2026-12-31, DEC 3b3bb6f1-a637-4ab6-bc65-17518bc39105; the helpers `Categories` and `EntityValues` stay in `Biz.Dfch.GraphMgr.Model`), BCL only, enforced by the architecture rule `ModelMustNotDependOnOtherGraphMgrAssemblies`; `Node` and `Edge` are not abstract; custom types derive from `Node` or `Edge` (7.0030).
 
 Related artifacts:
 

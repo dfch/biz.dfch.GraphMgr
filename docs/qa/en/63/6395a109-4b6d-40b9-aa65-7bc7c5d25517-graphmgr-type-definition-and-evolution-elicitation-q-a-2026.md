@@ -4,7 +4,7 @@ created: '2026-12-28T06:20:06.537+01:00'
 id: 6395a109-4b6d-40b9-aa65-7bc7c5d25517
 status: draft
 type: qa
-updated: '2026-12-31T18:29:43.200+01:00'
+updated: '2026-12-31T23:06:55.007+01:00'
 version: 2.0.0
 ---
 
@@ -88,19 +88,21 @@ Owner answer (2026-12-30, after the review of QA 0f5ed941-4c05-498d-9330-e72c7e2
 >
 > *Options:* (from issue #29) (a) types may only change in compatible ways (new optional fields); a breaking change needs a new type; (b) a breaking change raises the version and comes with a migration that rewrites the affected shards; (c) old versions of a type definition are kept, and each entity is validated against the version it declares. The 2026-12-27/28 discussion gave (c) a concrete shape — a **versioned namespace**: the version is part of the type identity, e.g. `Biz.Dfch.GraphMgr.Types.V1_0_0.MyNode` [example replaced 2026-12-30: user types use their own namespace, e.g. `Company.Product.Types.V1_0_0.MyNode`] (the semver segment uses underscores, so a dot stays the namespace separator). A breaking change ships as a new version segment; a compatible change (a new optional field) stays in the same version. Old entities keep their versioned type string and validate against the old schema while the old version stays loaded; nothing migrates. An entity never upgrades in place — `type` is immutable (REQ 2026f706), so a v2 entity is a delete plus a create. Edge endpoint constraints pin versions explicitly, which also allows constraining to a version.
 >
-> *Recommendation:* option (c) in the versioned-namespace shape. Open sub-points: the rule for what counts as a breaking change (candidates: removing or narrowing a field, adding a required field, changing endpoint constraints; the rule is not written); version cleanup (7.0070).
+> *Recommendation:* option (c) in the versioned-namespace shape. Open sub-points: the rule for what counts as a breaking change (candidates: removing or narrowing a field, adding a required field, changing endpoint constraints; the rule is not written) [Replaced 2026-12-31: the rule is answered; see the owner answer of 2026-12-31 below]; version cleanup (7.0070).
 
 Owner rationale (not a decision, 2026-12-28): a changed custom type is analogous to a changed SQL schema — existing data stays, and the system reports what no longer resolves.
 
-Owner answer (2026-12-29, in the session of QA 0f5ed941-4c05-498d-9330-e72c7e2f6194): option (c) in the versioned-namespace shape. Every node type and every edge type should use a versioned namespace. The version is `V<major>_<minor>_<patch>` (for example `V1_0_0`) and is part of the `type` string, for example `Company.Product.Types.V1_0_0.MyNode` (a user type lives in its user's own namespace, not in `Biz.Dfch.GraphMgr.*`; owner answer of 2026-12-30); there is no separate version attribute (`schema_version` is dropped, QA 0f5ed941, question 7.0020). A custom type that does not use a versioned namespace is also accepted; it only makes the type harder to maintain, which is the concern of the user who defined it, not of GraphMgr.
+Owner answer (2026-12-29, in the session of QA 0f5ed941-4c05-498d-9330-e72c7e2f6194): option (c) in the versioned-namespace shape. Every node type and every edge type should use a versioned namespace. The version is `V<major>_<minor>_<patch>` (for example `V1_0_0`) [Replaced 2026-12-31: the version is the major version only, `V<major>`, for example `V1`; see the owner answer below] and is part of the `type` string, for example `Company.Product.Types.V1_0_0.MyNode` (a user type lives in its user's own namespace, not in `Biz.Dfch.GraphMgr.*`; owner answer of 2026-12-30); there is no separate version attribute (`schema_version` is dropped, QA 0f5ed941, question 7.0020). A custom type that does not use a versioned namespace is also accepted; it only makes the type harder to maintain, which is the concern of the user who defined it, not of GraphMgr.
 
 Consequences and recommendations (not decided):
 
 - *Term for a type without a version:* "unversioned type". It says what it is; "legacy" or "classic" suggest that the type is old or deprecated, which it need not be.
-- *Where the version segment is:* the segment directly before the type name, matched by `^V\d+_\d+_\d+$`; any other segment is an ordinary part of the namespace. A type whose segment before the name does not match is unversioned.
-- *Built-in types:* `Node` and `Edge` (`Biz.Dfch.GraphMgr.Model`) are unversioned, because every type derives from them (QA 0f5ed941, question 7.0030).
+- *Where the version segment is [Replaced 2026-12-31: the last segment of the namespace, which for a nested type is not directly before the type name; see the owner answer below]:* the segment directly before the type name, matched by `^V\d+_\d+_\d+$`; any other segment is an ordinary part of the namespace. A type whose segment before the name does not match is unversioned.
+- *Built-in types [Replaced 2026-12-31: the built-in types are versioned; see the owner answer below]:* `Node` and `Edge` (`Biz.Dfch.GraphMgr.Model`) are unversioned, because every type derives from them (QA 0f5ed941, question 7.0030).
 - *JSON types:* the version comes from the envelope or the path (question 7.0060, answered on 2026-12-31: namespace and version are fields of the envelope) and is assembled into the type string.
 - *Two versions of a type* are two types for GraphMgr: an entity keeps the version it was created with (the type is immutable, REQ 2026f706-e8cd-42c7-be67-db7746c16374); a move to a new version is a delete plus a create.
+
+Owner answer (2026-12-31, GitHub issue #51): the version segment is the major version only, `V<major>` (for example `V1`), because the underscores of `V<major>_<minor>_<patch>` violate the .NET naming rule CA1707 and because only a breaking change needs a new type identity; a compatible change stays in the same major version, The rule for what counts as breaking follows semantic versioning: a changed type keeps its major version as long as it still reads and writes every stored line of that type correctly, that is, every line that was valid before stays valid and keeps its meaning; otherwise the change is breaking and ships as the next major version. The version segment is the last segment of the namespace (`namespace Biz.Dfch.GraphMgr.Model.V1;` gives the type string `Biz.Dfch.GraphMgr.Model.V1.<type name>`). For a nested type it is still the last segment of the namespace, but not the last part before the type's own name: `namespace Some.Namespace.V1;` with the class `Inner` nested in `Outer` gives `Some.Namespace.V1.Outer+Inner`. The built-in types are versioned too: they live in `Biz.Dfch.GraphMgr.Model.V1`, so their type strings are `Biz.Dfch.GraphMgr.Model.V1.Node` and `Biz.Dfch.GraphMgr.Model.V1.Edge`; the helpers `Categories` and `EntityValues` stay in `Biz.Dfch.GraphMgr.Model`. User types should use a versioned namespace; it is not mandatory. Recorded in DEC 3b3bb6f1-a637-4ab6-bc65-17518bc39105, Updates of 2026-12-31.
 
 > **7.0030**: What is `schema_version` for once the version lives in the type string?
 >
@@ -126,7 +128,13 @@ Owner answer (2026-12-29, QA 0f5ed941-4c05-498d-9330-e72c7e2f6194, question 7.00
 
 Owner leaning (not a decision, 2026-12-28): option (b), to avoid service disruption and data loss when a custom type is accidentally "converted" to a base type; missing-type entities stay read-only and cannot be changed.
 
-TODO: answer pending (design phase; the owner deferred decisions on 2026-12-28).
+Owner answer (2026-12-31, GitHub issue #51): option (b), with these rules.
+
+- *Fallback:* GraphMgr still reads an entity whose type does not resolve, and shows it as the built-in `Node` or `Edge` of its kind (a line in `nodes/` is a node, a line in `edges/` an edge), with their core attributes; its type-specific attributes are not shown. An edge whose type does not resolve is treated as directed. If the built-in type cannot read the line, the line is invalid and REQ d20e1a61-7dad-4978-812b-53f35287acf4 applies; there is no separate start-up rule.
+- *Read-only:* GraphMgr can neither change nor delete such an entity. This applies to the entity, not to its shard: the other entities of the shard stay writable, and the line of the entity is written back unchanged.
+- *Cascade delete:* deleting a node that has an edge whose type does not resolve is rejected as a whole, as for a read-only shard (REQ 8e0cf285-e2d4-4a31-b1e2-cdf55f7d36f7).
+- *New edges:* an edge can be created to or from a node whose type does not resolve, because creating an edge does not change its endpoint nodes; the endpoint constraints of the new edge's type are checked against the stored type string of the node.
+- *Way out:* the user fixes the type set (provides the type again) or the data set (edits or removes the lines).
 
 > **7.0050**: How are edge endpoint constraints expressed for C# types?
 >
@@ -148,7 +156,7 @@ TODO: answer pending (design phase; the owner deferred decisions on 2026-12-28).
 >
 > *Recommendation:* open; (a) is the smallest change to the deferred envelope decision.
 
-Owner answer (2026-12-31, after the second review of QA 0f5ed941-4c05-498d-9330-e72c7e2f6194): option (a), extended. The envelope of a JSON type declares a required `namespace` (for example `Company.Product.Types`) and its `version`; GraphMgr assembles the type string from namespace, version segment and type name, for example `Company.Product.Types.V1_0_0.MyNode`. A JSON type without a version is an unversioned type (`Company.Product.Types.MyNode`). The namespace must not start with `Biz.Dfch.GraphMgr`. The exact names of the envelope fields are decided at implementation (DEC 39d5bf8d-8be2-4cd9-8f9b-4c463225b28d). As recorded for 7.0010, renaming or moving a type makes it a new type.
+Owner answer (2026-12-31, after the second review of QA 0f5ed941-4c05-498d-9330-e72c7e2f6194): option (a), extended. The envelope of a JSON type declares a required `namespace` (for example `Company.Product.Types`) and its `version`; GraphMgr assembles the type string from namespace, version segment and type name, for example `Company.Product.Types.V1_0_0.MyNode` [Replaced 2026-12-31: the envelope declares the major version, and the type string is `Company.Product.Types.V1.MyNode`; see the owner answer of 2026-12-31 under 7.0020]. A JSON type without a version is an unversioned type (`Company.Product.Types.MyNode`). The namespace must not start with `Biz.Dfch.GraphMgr`. The exact names of the envelope fields are decided at implementation (DEC 39d5bf8d-8be2-4cd9-8f9b-4c463225b28d). As recorded for 7.0010, renaming or moving a type makes it a new type.
 
 Owner answer (2026-12-31, final review of FEAT feat-48-node-edge-spec), finding B2: the namespace rule holds for every user type, JSON or C#: it must not start with `Biz.Dfch.GraphMgr` (a plain prefix), and a user type whose namespace does is an error that stops start-up, like a type name defined twice (DEC 3b3bb6f1-a637-4ab6-bc65-17518bc39105, Updates of 2026-12-31).
 
@@ -160,7 +168,7 @@ Owner answer (2026-12-31, final review of FEAT feat-48-node-edge-spec), finding 
 >
 > *Recommendation:* (b), with (c)'s report.
 
-TODO: answer pending (design phase; the owner deferred decisions on 2026-12-28).
+Owner answer (2026-12-31, GitHub issue #51): GraphMgr sets no rule. When an old version of a type is dropped is the decision of the type's author, by the usual lifecycle and roadmap planning. If a version is dropped while stored entities still use it, those entities are entities whose type does not resolve (7.0040).
 
 > **7.0080**: What is the in-memory contract for typed entities — an interface, an abstract base class, or both?
 >
@@ -170,7 +178,7 @@ TODO: answer pending (design phase; the owner deferred decisions on 2026-12-28).
 >
 > *Recommendation:* open. An interface keeps inheritance freedom for generated and user classes and fits both mechanisms; base classes give ready-made core-attribute implementation; (c) combines both. No owner leaning recorded.
 
-TODO: answer pending (design phase; the owner deferred decisions on 2026-12-28).
+Owner answer (2026-12-31, GitHub issue #51): option (c), both, with separate roles. Since every custom type derives from `Node` or `Edge` (QA 0f5ed941-4c05-498d-9330-e72c7e2f6194, 7.0030), the base classes are the definition contract: type authors derive from them, and they hold the setters and the checks. The interfaces `IEntity`, `INode`, `IEdge` and `IUndirectedEdge` are the read contract: getters only; the core library hands entities to readers through them. Consequence for the implementation: reads do not take the write lock (REQ 6d237d5a-0bab-4bce-b331-51d4a2c008c2), so the writer never changes an object that readers can see; it builds a new object and replaces the reference.
 
 > **7.0090**: Are type-specific attributes of behaviourful C# types persisted in the stored row, or derived at runtime?
 >
@@ -180,7 +188,7 @@ TODO: answer pending (design phase; the owner deferred decisions on 2026-12-28).
 >
 > *Recommendation:* open; the BaseDto pattern is a candidate mechanism for (a) or (c) if the repo can be located. No owner leaning recorded.
 
-TODO: answer pending (design phase; the owner deferred decisions on 2026-12-28).
+Owner answer (2026-12-31, GitHub issue #51): every public property of a C# type is serialised, computed properties included, unless the type's author marks it as excluded from serialisation (`[JsonIgnore]`, as `Entity.ETag`). A stored computed value is not read back; the type computes it. Consequences: a serialised computed property must depend only on the attributes of the entity, so that the stored line stays deterministic and a write that changes nothing changes neither the line nor the ETag (REQ cbad3818-4c88-47ae-ba5b-2f5ae9125e86, DEC f7335480-5dcf-4d42-86e6-c3ba0f859c21); its name must not be a reserved name. JSON types have no code and so no computed attributes.
 
 ## Flexibility
 

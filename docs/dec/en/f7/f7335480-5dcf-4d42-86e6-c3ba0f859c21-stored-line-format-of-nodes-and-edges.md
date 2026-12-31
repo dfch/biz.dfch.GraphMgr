@@ -4,7 +4,7 @@ created: '2026-12-31T11:03:36.666+01:00'
 id: f7335480-5dcf-4d42-86e6-c3ba0f859c21
 status: accepted
 type: dec
-updated: '2026-12-31T18:27:21.812+01:00'
+updated: '2026-12-31T23:07:09.074+01:00'
 version: 1.1.0
 ---
 
@@ -144,6 +144,10 @@ The details and the history of each point are in the questions of QA 0f5ed941-4c
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-31 23:07:00.000+01:00 - Owner decision: computed attributes (GitHub issue #51)
+
+Owner decision of 2026-12-31 (QA 6395a109-4b6d-40b9-aa65-7bc7c5d25517, 7.0090): every public property of a C# type is written to the line, computed properties included, unless the type's author marks it as excluded from serialisation (`[JsonIgnore]`). A stored computed value is not read back. A written computed property must depend only on the attributes of the entity, so that the line stays deterministic and a write that changes nothing changes neither the line nor the ETag; its name must not be a reserved name. JSON types have no computed attributes.
 
 ### 2026-12-31 18:27:00.733+01:00 - Rewrite of a shard with hand-edited lines (FEAT feat-48-node-edge-spec (Task 150.110))
 
