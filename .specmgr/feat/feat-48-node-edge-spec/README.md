@@ -2,9 +2,9 @@
 classification: null
 created: '2026-12-31T09:47:22.204+01:00'
 id: feat-48-node-edge-spec
-status: progress
+status: review
 type: feat
-updated: '2026-12-31T18:29:48.431+01:00'
+updated: '2026-12-31T19:44:11.050+01:00'
 version: 1.0.0
 ---
 
@@ -28,7 +28,7 @@ Goal: unambiguous, complete and consistent REQs and DECs that capture these deci
 
 - [x] ACC-001: The final review (Phase 150) confirms REQ-001 and REQ-002: each decision is traced to the document that captures it, no contradiction and no added decision is found, and every finding is resolved.
 - [x] ACC-002: The two new DECs are accepted by the owner. Met on 2026-12-31.
-- [ ] ACC-003: `just validate` and `just diagrams` pass (REQ-003).
+- [x] ACC-003: `just validate` and `just diagrams` pass (REQ-003). Met on 2026-12-31.
 
 ### Scope
 
@@ -119,7 +119,7 @@ Placement: decisions about what is stored and how (line format, type identity) g
 
 ### Current Status
 
-**As of 2026-12-31**: Plan approved. Phase 110: DEC f7335480-5dcf-4d42-86e6-c3ba0f859c21 (line format) and DEC 3b3bb6f1-a637-4ab6-bc65-17518bc39105 (type identity and versions) are accepted (2026-12-31), and DEC 39d5bf8d has its Updates entry; Phase 110 is done. Phase 120 is done: three new REQs with their VCRs. Phase 130 is done: the existing REQs and their VCRs are amended. Phase 140 is done: the rest of the specification is aligned. Phase 150 is done: the final review's findings are resolved. Next: Phase 160, the pull request.
+**As of 2026-12-31**: Plan approved. Phase 110: DEC f7335480-5dcf-4d42-86e6-c3ba0f859c21 (line format) and DEC 3b3bb6f1-a637-4ab6-bc65-17518bc39105 (type identity and versions) are accepted (2026-12-31), and DEC 39d5bf8d has its Updates entry; Phase 110 is done. Phase 120 is done: three new REQs with their VCRs. Phase 130 is done: the existing REQs and their VCRs are amended. Phase 140 is done: the rest of the specification is aligned. Phase 150 is done: the final review's findings are resolved. Status `review`: all acceptance criteria are met; the pull request into `dev` is open and waits for the owner's merge (Task 160.100); after the merge, the close-out (Task 160.110).
 
 ### Blockers
 
@@ -128,6 +128,10 @@ Placement: decisions about what is stored and how (line format, type identity) g
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-31 19:44:04.714+01:00 - Phase 160: pull request
+
+ACC-003 is met (`just validate` and `just diagrams` pass); status `review`; the pull request from `feat-48-node-edge-spec` into `dev` is opened.
 
 #### 2026-12-31 18:28:22.245+01:00 - Phase 150: final review and its findings resolved
 
