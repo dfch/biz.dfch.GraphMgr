@@ -4,7 +4,7 @@ created: '2026-12-31T11:42:40.714+01:00'
 id: d88bf73d-6208-4462-aeb6-344738bda0fd
 status: draft
 type: vcr
-updated: '2026-12-31T11:43:05.361+01:00'
+updated: '2026-12-31T18:27:26.792+01:00'
 version: 1.1.0
 ---
 
@@ -73,6 +73,14 @@ full
 2. Update the node with the values it already has; assert that the shard is byte-identical and `updated` and the ETag are unchanged.
 3. Update the node with a changed name; assert that its line is now in canonical form and every other line of the shard is byte-identical.
 
+### AC-007 (Test): ETag form and sensitivity
+
+#### Test Steps
+
+1. Create a node; read its ETag; assert that it is 16 lowercase or uppercase hexadecimal characters and equals the XXH3 64-bit hash of the UTF-8 bytes of the node's line without its line ending.
+2. Convert the shard to CRLF line endings; reload; assert that the ETag is unchanged.
+3. Change one character of the node's line by hand (for example the name); reload; assert that the ETag changed, and that a write with the old ETag is rejected.
+
 ## Related Artifacts
 
 ### Requirements
@@ -91,6 +99,10 @@ full
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-31 18:27:00.733+01:00 - ETag form (FEAT feat-48-node-edge-spec (Task 150.110))
+
+Final review finding B3: new AC-007 tests the ETag form (XXH3, 16 hexadecimal characters), that it does not depend on the line ending, and that it changes after a hand edit (DEC f7335480-5dcf-4d42-86e6-c3ba0f859c21).
 
 ### 2026-12-31 11:42:40.714+01:00 - Created
 

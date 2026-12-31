@@ -4,7 +4,7 @@ created: '2026-12-31T11:42:40.971+01:00'
 id: 4035325c-3049-4ddf-a06c-fa4341a4872a
 status: draft
 type: vcr
-updated: '2026-12-31T11:43:18.304+01:00'
+updated: '2026-12-31T18:27:41.188+01:00'
 version: 1.1.0
 ---
 
@@ -44,7 +44,7 @@ full
 
 1. Create nodes p, q, r, s and t; a directed edge of type `RunsOn` from p to q with the label `prod`; an edge of an undirected type `Connector` between q and r; and an edge from t to a node y, then delete y outside the API, so that the edge of t is dangling.
 2. Filter "edges = 0"; assert that s and t are returned: s has no edge, and the only edge of t is dangling and is not counted.
-3. Filter "edges(outgoing, type RunsOn) >= 1"; assert that only p is returned; filter "edges(incoming, type RunsOn) >= 1"; assert that only q is returned.
+3. Filter "edges(outgoing, type RunsOn) >= 1"; assert that only p is returned; filter "edges(incoming, type RunsOn) >= 1"; assert that only q is returned; filter "edges(incoming, type one of RunsOn, Connector) >= 1"; assert that q and r are returned.
 4. Filter "edges(outgoing) >= 1" and "edges(incoming) >= 1"; assert that q and r match both filters through the undirected connector, and that p matches only the outgoing filter.
 5. Filter "edges(outgoing, edge filter labels any of `prod`) >= 1"; assert that only p is returned.
 
@@ -98,6 +98,10 @@ The in-memory representation holds labels and categories as interned strings, th
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-31 18:27:00.733+01:00 - One of several edge types (FEAT feat-48-node-edge-spec (Task 150.110))
+
+Final review finding B11: AC-003 step 3 also filters by one of several edge types.
 
 ### 2026-12-31 11:42:40.971+01:00 - Created
 

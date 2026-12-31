@@ -4,7 +4,7 @@ created: '2026-12-31T11:04:34.290+01:00'
 id: 3b3bb6f1-a637-4ab6-bc65-17518bc39105
 status: accepted
 type: dec
-updated: '2026-12-31T11:37:22.414+01:00'
+updated: '2026-12-31T18:27:20.265+01:00'
 version: 1.1.0
 ---
 
@@ -148,6 +148,16 @@ The details and the history of each point are in the questions of QA 6395a109-4b
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-31 18:27:00.733+01:00 - Review follow-up (FEAT feat-48-node-edge-spec (Task 150.110))
+
+Owner decision of 2026-12-31 (final review finding B2): the namespace of every user type, JSON or C#, must not start with `Biz.Dfch.GraphMgr` (a plain prefix, so `Biz.Dfch.GraphMgrX` is excluded too); a user type whose namespace does is an error that stops start-up, like a type name defined twice. This replaces the Confirmation wording "a user type in `Biz.Dfch.GraphMgr.*` is rejected" above, which named neither the C# case nor the reaction.
+
+Clarifications from the final review, no new decision:
+
+- Open, as in QA 6395a109-4b6d-40b9-aa65-7bc7c5d25517: when an old version of a type may be dropped (7.0070); the sentence "the old version stays loaded as long as entities use it" in Consequences above is not a retention rule. Also open: which changes of a type count as breaking (7.0020).
+- Decision Drivers above cite DEC 9bfe464d-7e78-42f9-8a59-c8467cfcb92f for "runs no migrations and no git commands"; that DEC covers only that GraphMgr runs no git commands. That nothing is migrated is the owner answer to QA 6395a109-4b6d-40b9-aa65-7bc7c5d25517 7.0020.
+- Because the type string is the full .NET name, the allowed endpoint types of an edge type (`allowedSrcTypes`, `allowedDstTypes`, REQ dbf313a2-9d40-4d7b-9938-2ebb4b43d816) and the type names compared by the duplicate check are full type strings.
 
 ### 2026-12-31 11:37:01.285+01:00 - Accepted
 

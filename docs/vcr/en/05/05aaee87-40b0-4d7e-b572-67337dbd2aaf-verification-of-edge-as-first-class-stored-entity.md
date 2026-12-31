@@ -4,7 +4,7 @@ created: '2026-12-22T19:07:52.805+01:00'
 id: 05aaee87-40b0-4d7e-b572-67337dbd2aaf
 status: draft
 type: vcr
-updated: '2026-12-31T14:48:52.669+01:00'
+updated: '2026-12-31T18:27:35.841+01:00'
 version: 1.1.0
 ---
 
@@ -74,7 +74,7 @@ An edge is directed from src to dst, unless its type is undirected: a C# type th
 1. Define a directed C# edge type D, a C# edge type U that implements `IUndirectedEdge`, a C# type U2 that derives from U, and an undirected JSON edge type J; create nodes p1, p2 and p3.
 2. Create an edge of each type from p1 to p2.
 3. Traverse from p2 following outgoing edges; assert that the edges of U, U2 and J are followed to p1, and the edge of D is not.
-4. Write by hand an edge line of a type that no longer resolves, from p2 to p3; reload; assert that a traversal from p3 following outgoing edges does not reach p2.
+4. (To be detailed when QA 6395a109-4b6d-40b9-aa65-7bc7c5d25517 7.0040, missing types, is decided.) An edge whose type does not resolve is treated as directed; this step can only be tested once it is decided whether such an edge is loaded at all.
 5. Assert that no edge line holds the key `directed`.
 
 ### AC-006 (Test): Self-loops and parallel edges are allowed
@@ -94,6 +94,10 @@ There is no `directed` attribute since 2026-12-31 (QA 0f5ed941-4c05-498d-9330-e7
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-31 18:27:00.733+01:00 - Missing-type step deferred (FEAT feat-48-node-edge-spec (Task 150.110))
+
+Final review finding B7: AC-005 step 4 passed whether an edge of a missing type is excluded or loaded as directed, so it proved nothing; it is deferred until QA 6395a109-4b6d-40b9-aa65-7bc7c5d25517 7.0040 is decided.
 
 ### 2026-12-31 14:48:47.896+01:00 - No `directed` attribute (FEAT feat-48-node-edge-spec, Task 130.120)
 

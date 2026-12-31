@@ -4,7 +4,7 @@ created: '2026-12-22T18:50:18.725+01:00'
 id: 4e4ff198-784c-4cc0-ac52-46b72663d7f8
 status: draft
 type: vcr
-updated: '2026-12-31T14:51:02.414+01:00'
+updated: '2026-12-31T18:27:30.307+01:00'
 version: 1.1.0
 ---
 
@@ -94,8 +94,8 @@ Inspection confirms that the only connection with write access to the database b
 #### Test Steps
 
 1. Enable the index; create nodes and edges with categories and labels.
-2. Assert that `nodes` and `edges` have a column `category` with an SQL index, and that `entity_labels` has one row per label of each entity, with an SQL index on the label.
-3. Change a label and delete an entity; assert that `entity_labels` follows; assert with `EXPLAIN QUERY PLAN` that a query by label uses the index.
+2. Assert that `nodes` and `edges` have a column `category` with an SQL index, and that the labels table has one row per label of each entity, with an SQL index on the label.
+3. Change a label and delete an entity; assert that the labels table follows; assert with `EXPLAIN QUERY PLAN` that a query by label uses the index.
 
 ## More Information
 
@@ -106,6 +106,10 @@ The REQ sets the default run-time limit (10 s) but no fill time; the fill time i
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-31 18:27:00.733+01:00 - Labels table name open (FEAT feat-48-node-edge-spec (Task 150.110))
+
+Owner decision on final review finding B9: AC-008 no longer names the table `entity_labels`; its name and columns are decided at implementation.
 
 ### 2026-12-31 14:50:51.764+01:00 - Category column and labels table (FEAT feat-48-node-edge-spec, Task 130.140)
 

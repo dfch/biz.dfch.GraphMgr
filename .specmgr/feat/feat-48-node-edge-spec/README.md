@@ -4,7 +4,7 @@ created: '2026-12-31T09:47:22.204+01:00'
 id: feat-48-node-edge-spec
 status: progress
 type: feat
-updated: '2026-12-31T16:11:14.314+01:00'
+updated: '2026-12-31T18:29:48.431+01:00'
 version: 1.0.0
 ---
 
@@ -26,7 +26,7 @@ Goal: unambiguous, complete and consistent REQs and DECs that capture these deci
 
 ### Acceptance Criteria
 
-- [ ] ACC-001: The final review (Phase 150) confirms REQ-001 and REQ-002: each decision is traced to the document that captures it, no contradiction and no added decision is found, and every finding is resolved.
+- [x] ACC-001: The final review (Phase 150) confirms REQ-001 and REQ-002: each decision is traced to the document that captures it, no contradiction and no added decision is found, and every finding is resolved.
 - [x] ACC-002: The two new DECs are accepted by the owner. Met on 2026-12-31.
 - [ ] ACC-003: `just validate` and `just diagrams` pass (REQ-003).
 
@@ -107,8 +107,8 @@ Placement: decisions about what is stored and how (line format, type identity) g
 
 #### Phase 150: Final Review
 
-- [ ] Task 150.100: Independent read-only review: every decision of QA 0f5ed941 "Decisions in force" and of the answered QA 6395a109 questions is captured in a REQ or DEC; the REQs and DECs are unambiguous, complete and consistent and do not contradict each other or any other current document; nothing open is stated as decided, and nothing is added.
-- [ ] Task 150.110: Resolve every finding; record the outcome in Updates.
+- [x] Task 150.100: Independent read-only review: every decision of QA 0f5ed941 "Decisions in force" and of the answered QA 6395a109 questions is captured in a REQ or DEC; the REQs and DECs are unambiguous, complete and consistent and do not contradict each other or any other current document; nothing open is stated as decided, and nothing is added.
+- [x] Task 150.110: Resolve every finding; record the outcome in Updates.
 
 #### Phase 160: Close
 
@@ -119,7 +119,7 @@ Placement: decisions about what is stored and how (line format, type identity) g
 
 ### Current Status
 
-**As of 2026-12-31**: Plan approved. Phase 110: DEC f7335480-5dcf-4d42-86e6-c3ba0f859c21 (line format) and DEC 3b3bb6f1-a637-4ab6-bc65-17518bc39105 (type identity and versions) are accepted (2026-12-31), and DEC 39d5bf8d has its Updates entry; Phase 110 is done. Phase 120 is done: three new REQs with their VCRs. Phase 130 is done: the existing REQs and their VCRs are amended. Phase 140 is done: the rest of the specification is aligned. Next: Phase 150, the final review.
+**As of 2026-12-31**: Plan approved. Phase 110: DEC f7335480-5dcf-4d42-86e6-c3ba0f859c21 (line format) and DEC 3b3bb6f1-a637-4ab6-bc65-17518bc39105 (type identity and versions) are accepted (2026-12-31), and DEC 39d5bf8d has its Updates entry; Phase 110 is done. Phase 120 is done: three new REQs with their VCRs. Phase 130 is done: the existing REQs and their VCRs are amended. Phase 140 is done: the rest of the specification is aligned. Phase 150 is done: the final review's findings are resolved. Next: Phase 160, the pull request.
 
 ### Blockers
 
@@ -128,6 +128,10 @@ Placement: decisions about what is stored and how (line format, type identity) g
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-31 18:28:22.245+01:00 - Phase 150: final review and its findings resolved
+
+An independent read-only review (Task 150.100) traced every decision of QA 0f5ed941 "Decisions in force", question 1.0100 and the answered questions of QA 6395a109 to a REQ or DEC, found no contradiction with an accepted DEC, no stale term in a current document and no unresolved reference, and reported twelve findings (B1 to B12). Resolved (Task 150.110): B1, the dependency rule of `Biz.Dfch.GraphMgr.Model`, in REQ 8500785d and VCR b50dc3a7; B2, B5 and B9 by owner decisions (see Decisions Made), in DEC 3b3bb6f1 and DEC f7335480 (Updates), REQ cbad3818, REQ 74be7451, VCR 4e4ff198 and both QAs; B3, tests for timestamps, reserved names, line rewrite and the ETag, in VCR 8b527b1a and VCR d88bf73d; B4, `files` duplicates on replace, in REQ 90cf375e; B6, full names and namespaces, in VCR 5935cd24 and VCR b50dc3a7; B7, the missing-type step, deferred in VCR 05aaee87; B8 and B12, status trimming and built-in category case, in REQ 87690a56 and VCR 7cc7e93d; B10 and B12, open retention and breaking-change rule and the DEC 9bfe464d citation, in DEC 3b3bb6f1 (Updates); B11, further test steps, in VCR 7cc7e93d and VCR 4035325c. ACC-001 met.
 
 #### 2026-12-31 16:09:04.545+01:00 - Phase 140: the rest aligned
 
@@ -158,6 +162,12 @@ The plan was created after PR #47 was merged, from QA 0f5ed941 question 0.0010 a
 ### Decisions Made
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-31 18:28:22.245+01:00 - Owner decisions on the final review
+
+- B2: the namespace of every user type, JSON or C#, must not start with `Biz.Dfch.GraphMgr` (plain prefix); a violation is an error that stops start-up.
+- B5: "written back byte for byte" covers the content of each line; a rewrite of a shard writes LF line endings and sorts the lines by id.
+- B9: the name and columns of the labels table in the SQL index are an example, decided at implementation.
 
 #### 2026-12-31 10:23:28.286+01:00 - Owner decisions on the refinement review
 

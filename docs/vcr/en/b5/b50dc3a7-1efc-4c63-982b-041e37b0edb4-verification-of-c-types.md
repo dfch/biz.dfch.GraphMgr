@@ -4,7 +4,7 @@ created: '2026-12-22T18:48:28.958+01:00'
 id: b50dc3a7-1efc-4c63-982b-041e37b0edb4
 status: draft
 type: vcr
-updated: '2026-12-31T14:51:05.537+01:00'
+updated: '2026-12-31T18:27:33.865+01:00'
 version: 1.1.0
 ---
 
@@ -71,7 +71,7 @@ IF a type name is defined both by a JSON Schema and by a C# class, THEN GraphMgr
 
 #### Test Steps
 
-1. Add a JSON Schema type named P next to the C# type P; record the bytes of the data directory.
+1. Add a JSON Schema type whose envelope gives it the same full .NET name as the C# type P (the same namespace, version and name); record the bytes of the data directory.
 2. Start GraphMgr.
 3. Assert that it exits with a non-zero code before ready, that the error names P and both definitions, and that the data directory is byte-identical to step 1.
 
@@ -85,6 +85,10 @@ An assembly that references `System.IO.File`, and an assembly that uses reflecti
 2. Start GraphMgr.
 3. Assert that A and B are rejected at load with an error that names the assembly and the referenced type or member (`System.IO.File`, `System.Type.GetType`), that PA and PB are not listed as types, and that PC is listed and an entity of type PC can be created.
 
+### AC-008 (Inspection): The type API depends only on the base class library
+
+The assembly `Biz.Dfch.GraphMgr.Model` references only assemblies of the .NET base class library, and the architecture test `ModelMustNotDependOnOtherGraphMgrAssemblies` passes in `just test-architecture`.
+
 ## More Information
 
 Deciding DEC: DEC 39d5bf8d-8be2-4cd9-8f9b-4c463225b28d (JSON Schema or C# class per type, never both; C# types for behaviour; no Native AOT; load-time allow-list as defence in depth, `## Updates` of 2026-12-22). Related risk: RSK 21afb15d-ff8d-487f-b3ea-ac11977e0db7 (untrusted code in C# type assemblies). Related: DEC ad34e8d1-ba76-4176-affc-31f843d94961 (hooks run under the single write lock), DEC 1b5181b9-4156-49a3-9b55-92d25b6348ff; REQ 7875b04d-3141-4c52-a613-78c4dcf952ed, REQ 2026f706-e8cd-42c7-be67-db7746c16374, REQ dbf313a2-9d40-4d7b-9938-2ebb4b43d816 (endpoint attributes), REQ 1676df3d-7581-406f-8367-df24cb780bb6, REQ 6d237d5a-0bab-4bce-b331-51d4a2c008c2, REQ 236762c5-58b5-4546-ae8c-b35fa6c2918b, REQ cf5e9eaf-f960-46e2-8cb2-525fdb7986d9.
@@ -92,6 +96,10 @@ Deciding DEC: DEC 39d5bf8d-8be2-4cd9-8f9b-4c463225b28d (JSON Schema or C# class 
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-31 18:27:00.733+01:00 - Type API dependencies, full names (FEAT feat-48-node-edge-spec (Task 150.110))
+
+Final review findings B1 and B6: new AC-008 inspects that `Biz.Dfch.GraphMgr.Model` depends only on the base class library (architecture rule `ModelMustNotDependOnOtherGraphMgrAssemblies`); AC-005 compares full .NET names (DEC 3b3bb6f1-a637-4ab6-bc65-17518bc39105).
 
 ### 2026-12-31 14:50:51.764+01:00 - Type API named (FEAT feat-48-node-edge-spec, Task 130.140)
 

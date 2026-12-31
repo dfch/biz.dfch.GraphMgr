@@ -4,7 +4,7 @@ created: '2026-12-31T11:42:06.059+01:00'
 id: 7cc7e93d-d59e-4454-ad80-bf3b656acbda
 status: draft
 type: vcr
-updated: '2026-12-31T11:43:04.324+01:00'
+updated: '2026-12-31T18:27:38.809+01:00'
 version: 1.1.0
 ---
 
@@ -61,7 +61,7 @@ A node and an edge created without category, status and labels have the category
 #### Test Steps
 
 1. Define a node type A without declared statuses and a C# node type B that declares `Open` and `Closed`, and a C# type C that derives from B without declaring statuses.
-2. Create an entity of A with the status `anything`; assert that it is accepted.
+2. Create entities of A with the statuses `anything` and ` x `; assert that both are accepted and that the second is stored as `x`.
 3. Create entities of B with ` open ` and with `""`; assert that both are accepted and stored as `Open` and `""`.
 4. Create an entity of B with `Done`; assert that the write is rejected.
 5. Create an entity of C with `Closed`; assert that it is accepted, and with `Done`, that it is rejected.
@@ -83,6 +83,20 @@ A node and an edge created without category, status and labels have the category
 2. For each of them with 4 097 code points after trimming, assert that the write is rejected.
 3. For each of them with a lone UTF-16 surrogate, assert that the write is rejected.
 
+### AC-008 (Test): Declared statuses of JSON types and of C# subtypes
+
+#### Test Steps
+
+1. Define a JSON node type whose envelope declares the statuses `Draft` and `Final`; create entities with `draft` and with `Other`; assert that the first is stored as `Draft` and the second is rejected.
+2. Define a C# type D that derives from B (AC-005) and declares its own statuses `New` and `Old`; assert that `New` is accepted and `Open`, which only B declares, is rejected.
+
+### AC-009 (Test): A slash in a category is an ordinary character
+
+#### Test Steps
+
+1. Configure the categories `infrastructure/compute` and `infrastructure`.
+2. Create nodes with each; assert that both are accepted and stored unchanged, and that no rule treats `infrastructure/compute` as a child of `infrastructure`.
+
 ## Related Artifacts
 
 ### Requirements
@@ -102,6 +116,10 @@ A node and an edge created without category, status and labels have the category
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-31 18:27:00.733+01:00 - Review follow-up (FEAT feat-48-node-edge-spec (Task 150.110))
+
+Final review findings B8 and B11: AC-005 step 2 tests that the status of a type without declared statuses is trimmed; new AC-008 tests declared statuses of JSON types and of C# subtypes that declare their own; new AC-009 tests `/` in a category.
 
 ### 2026-12-31 11:42:06.059+01:00 - Created
 

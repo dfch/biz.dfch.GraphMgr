@@ -4,7 +4,7 @@ created: '2026-12-31T11:40:26.753+01:00'
 id: 90cf375e-6c62-4a48-a4b5-42b09bd97329
 status: draft
 type: req
-updated: '2026-12-31T11:40:26.753+01:00'
+updated: '2026-12-31T18:27:27.795+01:00'
 version: 1.1.0
 ---
 
@@ -18,7 +18,7 @@ List changes (QA 0f5ed941-4c05-498d-9330-e72c7e2f6194 1.0060):
 
 - The rule holds for every list attribute: `labels`, `files` and every list attribute of a custom type. A list attribute of a JSON type is recognised by `type: array` in its JSON Schema, of a C# type by its property type.
 - A caller can replace the whole list, or add or remove single values. GraphMgr applies an add or a remove to the list as it is stored at that moment, under the single write lock (REQ 6d237d5a-0bab-4bce-b331-51d4a2c008c2), so two callers that add different values do not lose one of them.
-- Each list keeps its own rules: labels stay in canonical form (REQ 87690a56-57c3-49ca-a1c5-5d344e6bb7f2). In `files`, an added URI goes to the end, the list holds no duplicates (ordinal comparison of the URI text), adding a URI that is already in the list changes nothing, and removing a URI that is not in the list changes nothing and is not an error. A remove on a list of objects of a custom type compares JSON values.
+- Each list keeps its own rules: labels stay in canonical form (REQ 87690a56-57c3-49ca-a1c5-5d344e6bb7f2). In `files`, an added URI goes to the end, the list holds no duplicates (ordinal comparison of the URI text), also after a replace of the whole list, where a duplicate is removed and its first occurrence keeps its place, adding a URI that is already in the list changes nothing, and removing a URI that is not in the list changes nothing and is not an error. A remove on a list of objects of a custom type compares JSON values.
 - Operations that change many entities in one call (bulk operations) are not part of this requirement.
 
 Conditional writes (QA 0f5ed941 1.0010):
@@ -80,3 +80,4 @@ The ETag answers the lost-update part of GitHub issue #35 for all attributes: a 
 ## Notes
 
 - 2026-12-31, FEAT feat-48-node-edge-spec (Task 120.110): created from QA 0f5ed941 "Decisions in force (as of 2026-12-31)".
+- 2026-12-31, FEAT feat-48-node-edge-spec (Task 150.110), final review finding B4: Description: duplicates in `files` are removed also on a replace of the whole list, and the first occurrence keeps its place (QA 0f5ed941-4c05-498d-9330-e72c7e2f6194 1.0060, owner answer of 2026-12-30).

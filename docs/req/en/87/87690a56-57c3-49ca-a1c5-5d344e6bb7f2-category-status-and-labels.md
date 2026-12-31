@@ -4,7 +4,7 @@ created: '2026-12-31T11:39:58.572+01:00'
 id: 87690a56-57c3-49ca-a1c5-5d344e6bb7f2
 status: draft
 type: req
-updated: '2026-12-31T11:41:35.561+01:00'
+updated: '2026-12-31T18:27:36.673+01:00'
 version: 1.1.0
 ---
 
@@ -19,14 +19,14 @@ These three core attributes classify an entity (QA 0f5ed941-4c05-498d-9330-e72c7
 Category (QA 0f5ed941 1.0020, 1.0040):
 
 - Exactly one string; the default is `none`. The built-in categories are `none` and `system`; `system` has no special meaning.
-- Further categories come from one JSON configuration that serves nodes and edges. A category defined twice, also when the two keys differ only in case, stops start-up.
+- Further categories come from one JSON configuration that serves nodes and edges. A category defined twice, also when the two keys differ only in case, stops start-up; so does a configured category that differs from a built-in one only in case.
 - A write accepts only a built-in or configured category. The input is trimmed and matched without regard to case, and the category is stored in its built-in or configured spelling.
 - A category read from a stored line that is neither built in nor configured is kept and displayed as it is; the entity stays writable, and a write that keeps the category is accepted. A stored `"category":""` makes the line an invalid line (REQ d20e1a61-7dad-4978-812b-53f35287acf4).
 - A `/` in a category is an ordinary character; there is no hierarchy of categories.
 
 Status (QA 0f5ed941 1.0090):
 
-- Exactly one string; the default is `""`. Any status can follow any status, and GraphMgr attaches no behaviour to a status.
+- Exactly one string; the default is `""`. Every status is trimmed on write. Any status can follow any status, and GraphMgr attaches no behaviour to a status.
 - A type may declare its statuses; then a write accepts only a declared status or `""`, the input is trimmed and matched without regard to case, and the status is stored in its declared spelling. A type that declares no statuses accepts any text; this holds for the built-in `Node` and `Edge`. A C# type inherits the declared statuses of its base type unless it declares its own; a JSON type declares its statuses in its envelope, and the name of that field is decided at implementation. A change of a type's declared statuses is a change of the type definition (DEC 3b3bb6f1-a637-4ab6-bc65-17518bc39105).
 - A status read from a stored line that the type does not (or no longer) declare is kept and displayed as it is; the entity stays writable, and a write that keeps the status is accepted.
 
@@ -90,3 +90,4 @@ QA 0f5ed941-4c05-498d-9330-e72c7e2f6194, owner answers of 2026-12-28 to 2026-12-
 ## Notes
 
 - 2026-12-31, FEAT feat-48-node-edge-spec (Task 120.100): created from QA 0f5ed941 "Decisions in force (as of 2026-12-31)".
+- 2026-12-31, FEAT feat-48-node-edge-spec (Task 150.110), final review findings B8 and B12: Description: every status is trimmed, not only the status of a type with declared statuses; a configured category that differs from a built-in one only in case stops start-up.

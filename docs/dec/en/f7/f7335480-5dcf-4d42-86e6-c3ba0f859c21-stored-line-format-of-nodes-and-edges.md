@@ -4,7 +4,7 @@ created: '2026-12-31T11:03:36.666+01:00'
 id: f7335480-5dcf-4d42-86e6-c3ba0f859c21
 status: accepted
 type: dec
-updated: '2026-12-31T11:37:20.591+01:00'
+updated: '2026-12-31T18:27:21.812+01:00'
 version: 1.1.0
 ---
 
@@ -144,6 +144,10 @@ The details and the history of each point are in the questions of QA 0f5ed941-4c
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-31 18:27:00.733+01:00 - Rewrite of a shard with hand-edited lines (FEAT feat-48-node-edge-spec (Task 150.110))
+
+Owner decision of 2026-12-31 (final review finding B5): "written back byte for byte" in Decision Outcome above covers the content of each line that the write does not change. When GraphMgr rewrites a shard, it writes LF line endings and sorts the lines by id in ordinal order, so a shard checked out with CRLF line endings, or with lines out of order, changes only in its line endings and line order. A line ending does not change the ETag (it is read as LF).
 
 ### 2026-12-31 11:37:01.213+01:00 - Accepted
 

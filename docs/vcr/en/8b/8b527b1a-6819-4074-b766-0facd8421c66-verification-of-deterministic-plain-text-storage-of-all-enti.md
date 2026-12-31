@@ -4,7 +4,7 @@ created: '2026-12-22T19:08:36.488+01:00'
 id: 8b527b1a-6819-4074-b766-0facd8421c66
 status: draft
 type: vcr
-updated: '2026-12-31T14:49:38.055+01:00'
+updated: '2026-12-31T18:27:25.648+01:00'
 version: 1.1.0
 ---
 
@@ -90,6 +90,28 @@ Inspection of the data directory and of the persistence code confirms that all p
 3. Update another entity of the same shard; assert that the hand-written line is byte-identical to step 2.
 4. Change a value of the hand-written node; assert that its line is now in canonical form.
 
+### AC-008 (Test): Timestamps in UTC with three millisecond digits and Z
+
+#### Test Steps
+
+1. With a test clock at a time with zero milliseconds and at one with 7 milliseconds, create two nodes.
+2. Assert that their lines hold `created` and `updated` as `YYYY-MM-DDTHH:MM:SS.000Z` and `….007Z`: always three millisecond digits, always `Z`, never `+00:00`.
+
+### AC-009 (Test): A reserved property name stops start-up
+
+#### Test Steps
+
+1. Define a C# node type with a property `Status` and, separately, a JSON node type whose schema declares the property `LABELS`.
+2. Start GraphMgr with each; assert that start-up stops with an error that names the type and the reserved name (the comparison ignores case), and that no data file changes.
+
+### AC-010 (Test): A rewrite writes LF line endings and sorts the lines
+
+#### Test Steps
+
+1. Convert a shard to CRLF line endings and swap two of its lines; reload.
+2. Update one entity of that shard.
+3. Assert that the shard has LF line endings only, its lines are sorted by id, and every line except the updated one has the same content as before.
+
 ## More Information
 
 Deciding DEC: DEC 0256d6fe-e130-4d77-a48c-2201ef13b856 (sharded JSONL, one line per entity, deterministic writes). Related: DEC 2c4a32c5-c9a7-4ad7-8740-53288b3ff15b, DEC 9bfe464d-7e78-42f9-8a59-c8467cfcb92f (the user commits at stable states; GraphMgr runs no git); REQ c555b7c1-c3ab-4f28-a38c-ec1bb1003e53 (shard layout; VCR 36719e74-8826-423c-9fb8-eb6500ed3188 checks the file-level part of the format as well), REQ 18ddd689-0fac-49dc-acac-1e46bbb31c37 (operation without git; VCR f0ca818c-8881-4636-9e29-53ee746bc75b), REQ 48bb3b36-18a3-44b9-808d-057d9da561e6 (Files by URI, content not in shards; VCR d4639566-8f57-4722-bfbc-7a59d010a9e2).
@@ -99,6 +121,10 @@ The line format, including the pinned order of the core attributes, is decided i
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-31 18:27:00.733+01:00 - Timestamps, reserved names, rewrite (FEAT feat-48-node-edge-spec (Task 150.110))
+
+Final review findings B3 and B5: new AC-008 tests the timestamp form, AC-009 that a reserved property name stops start-up (DEC f7335480-5dcf-4d42-86e6-c3ba0f859c21), AC-010 that a rewrite writes LF line endings and sorts the lines while keeping the content of unchanged lines (owner decision of 2026-12-31).
 
 ### 2026-12-31 14:49:33.479+01:00 - Line format of DEC f7335480 (FEAT feat-48-node-edge-spec, Task 130.130)
 

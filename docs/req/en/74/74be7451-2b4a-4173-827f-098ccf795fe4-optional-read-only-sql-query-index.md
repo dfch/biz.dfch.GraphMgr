@@ -4,7 +4,7 @@ created: '2026-12-21T15:51:18.721+01:00'
 id: 74be7451-2b4a-4173-827f-098ccf795fe4
 status: draft
 type: req
-updated: '2026-12-31T14:51:00.955+01:00'
+updated: '2026-12-31T18:27:28.934+01:00'
 version: 1.1.0
 ---
 
@@ -18,7 +18,7 @@ This is option B of DEC d44f7a55-6234-47ba-b0b8-a7fcae1b06b9: an optional, switc
 
 Figures (TXT 477c41a8-79fb-4fb5-8334-fbe3e7ea702d, comparison 5.5 and 6.2; inferred): the fill after ready takes about 49 to 74 s at s12m on one thread; the index adds up to about 6.0 to 6.3 GiB at s12m (an upper bound), so objects plus index need up to about 11.9 to 13.0 GiB. On small hosts the index can be switched off.
 
-Categories and labels (QA 0f5ed941-4c05-498d-9330-e72c7e2f6194 4.0010): the `category` of an entity is a column with an SQL index in `nodes` and `edges`; the labels are rows of a separate table `entity_labels` (entity id, kind, label) with an SQL index on the label, so that a query by label is a join that uses the index. Date or duration attributes of custom types are queried here, through the JSON column, not through the entity filters of REQ c4c66e5e-51d6-4e4e-92d2-9f460ac70185.
+Categories and labels (QA 0f5ed941-4c05-498d-9330-e72c7e2f6194 4.0010): the `category` of an entity is a column with an SQL index in `nodes` and `edges`; the labels are rows of a separate table (for example `entity_labels` with the entity id, its kind and the label; name and columns are decided at implementation) with an SQL index on the label, so that a query by label is a join that uses the index. Date or duration attributes of custom types are queried here, through the JSON column, not through the entity filters of REQ c4c66e5e-51d6-4e4e-92d2-9f460ac70185.
 
 ## Characteristics
 
@@ -77,3 +77,4 @@ FEAT feat-4-spike-cmp, REQ walkthrough with the owner on 2026-12-21
 - 2026-12-24 (FEAT feat-22-spec-followup, Task 169.150): Description only, statement unchanged. A dangling edge keeps its row in `edges` with the column `dangling` set (REQ e3883e45-2df2-46c0-8a18-1178f86c3ae6).
 - 2026-12-25 (FEAT feat-22-spec-followup, Task 161.140; fourth review D3): Description only. `dangling` is a status column (a derived status), not a core column.
 - 2026-12-31, FEAT feat-48-node-edge-spec (Task 130.140), from QA 0f5ed941-4c05-498d-9330-e72c7e2f6194 1.0090 and 4.0010: Description: the category column and the table `entity_labels` with their SQL indexes; custom date attributes are queried here; the column `dangling` is a derived state, no longer called "status". The statement is unchanged.
+- 2026-12-31, FEAT feat-48-node-edge-spec (Task 150.110), owner decision on final review finding B9: the name and the columns of the labels table are an example, decided at implementation; that labels are in a separate table with an SQL index is decided (QA 0f5ed941-4c05-498d-9330-e72c7e2f6194 4.0010).

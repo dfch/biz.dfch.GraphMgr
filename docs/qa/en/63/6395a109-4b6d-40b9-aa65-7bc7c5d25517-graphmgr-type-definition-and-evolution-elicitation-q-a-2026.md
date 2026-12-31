@@ -4,7 +4,7 @@ created: '2026-12-28T06:20:06.537+01:00'
 id: 6395a109-4b6d-40b9-aa65-7bc7c5d25517
 status: draft
 type: qa
-updated: '2026-12-31T16:07:31.731+01:00'
+updated: '2026-12-31T18:29:43.200+01:00'
 version: 2.0.0
 ---
 
@@ -149,6 +149,8 @@ TODO: answer pending (design phase; the owner deferred decisions on 2026-12-28).
 > *Recommendation:* open; (a) is the smallest change to the deferred envelope decision.
 
 Owner answer (2026-12-31, after the second review of QA 0f5ed941-4c05-498d-9330-e72c7e2f6194): option (a), extended. The envelope of a JSON type declares a required `namespace` (for example `Company.Product.Types`) and its `version`; GraphMgr assembles the type string from namespace, version segment and type name, for example `Company.Product.Types.V1_0_0.MyNode`. A JSON type without a version is an unversioned type (`Company.Product.Types.MyNode`). The namespace must not start with `Biz.Dfch.GraphMgr`. The exact names of the envelope fields are decided at implementation (DEC 39d5bf8d-8be2-4cd9-8f9b-4c463225b28d). As recorded for 7.0010, renaming or moving a type makes it a new type.
+
+Owner answer (2026-12-31, final review of FEAT feat-48-node-edge-spec), finding B2: the namespace rule holds for every user type, JSON or C#: it must not start with `Biz.Dfch.GraphMgr` (a plain prefix), and a user type whose namespace does is an error that stops start-up, like a type name defined twice (DEC 3b3bb6f1-a637-4ab6-bc65-17518bc39105, Updates of 2026-12-31).
 
 > **7.0070**: How do old type versions accumulate, and when may one be dropped?
 >
