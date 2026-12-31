@@ -4,7 +4,7 @@ created: '2026-12-31T11:42:06.059+01:00'
 id: 7cc7e93d-d59e-4454-ad80-bf3b656acbda
 status: draft
 type: vcr
-updated: '2026-12-31T18:27:38.809+01:00'
+updated: '2026-12-31T23:31:18.483+01:00'
 version: 1.1.0
 ---
 
@@ -107,7 +107,7 @@ A node and an edge created without category, status and labels have the category
 ### Decisions
 
 - DEC f7335480-5dcf-4d42-86e6-c3ba0f859c21: Stored Line Format of Nodes and Edges
-- DEC 3b3bb6f1-a637-4ab6-bc65-17518bc39105: Type Identity and Versions: Full .NET Name with Versioned Namespaces
+- DEC 5402a723-e5b3-470e-898a-cd19d35ca777: Type Identity and Versions: Full .NET Name with Major-Version Namespaces
 
 ### Other Artifacts
 

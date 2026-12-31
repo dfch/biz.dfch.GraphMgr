@@ -30,7 +30,7 @@ public interface IEntity
     /// carries its major version <c>V&lt;major&gt;</c> as the last segment of its namespace, also when it is
     /// nested: the class <c>Inner</c> nested in <c>Outer</c> has the type string
     /// <c>Some.Namespace.V1.Outer+Inner</c> (owner decisions of 2026-12-29 to 2026-12-31, QA 6395a109, questions
-    /// 7.0010 and 7.0020; DEC 3b3bb6f1-a637-4ab6-bc65-17518bc39105). The built-in types are versioned; a user type
+    /// 7.0010 and 7.0020; DEC 5402a723-e5b3-470e-898a-cd19d35ca777). The built-in types are versioned; a user type
     /// should be.
     /// </remarks>
     string Type { get; }

@@ -4,7 +4,7 @@ created: '2026-12-22T18:47:37.626+01:00'
 id: ff131e0d-d6de-4e8b-92a4-9e8a11a30279
 status: draft
 type: vcr
-updated: '2026-12-31T22:04:18.387+01:00'
+updated: '2026-12-31T23:31:18.811+01:00'
 version: 1.1.0
 ---
 
@@ -89,7 +89,7 @@ name, description and type-specific attributes of a node and of an edge are upda
 #### Test Steps
 
 1. Create an entity of the built-in node type, one of a C# custom type in the namespace `Company.Product.Types.V1`, and one of a JSON type whose envelope declares that namespace and version.
-2. Assert that their types are `Biz.Dfch.GraphMgr.Model.V1.Node`, `Company.Product.Types.V1.<class name>` and `Company.Product.Types.V1.<type name>`, in the entities and in the lines (DEC 3b3bb6f1-a637-4ab6-bc65-17518bc39105).
+2. Assert that their types are `Biz.Dfch.GraphMgr.Model.V1.Node`, `Company.Product.Types.V1.<class name>` and `Company.Product.Types.V1.<type name>`, in the entities and in the lines (DEC 5402a723-e5b3-470e-898a-cd19d35ca777).
 
 ### AC-009 (Test): Rules of name and description
 

@@ -4,7 +4,7 @@ created: '2026-12-31T11:03:36.666+01:00'
 id: f7335480-5dcf-4d42-86e6-c3ba0f859c21
 status: accepted
 type: dec
-updated: '2026-12-31T23:07:09.074+01:00'
+updated: '2026-12-31T23:31:48.164+01:00'
 version: 1.1.0
 ---
 
@@ -36,6 +36,7 @@ The owner decided options 2, 4 and 7 and the following line format for every nod
 - Order: the core attributes are written in the order `id`, `type`, `name`, `description`, `category`, `status`, `labels`, then `files` (node) or `src`, `dst` (edge), then `created`, `updated`; the order is pinned in the C# model with `[JsonPropertyOrder]`, so that a change of the serialiser cannot reorder lines. The type-specific attributes follow in the order of their declaration (QA 0f5ed941 7.0020).
 - Default values: a core attribute that has its default value is not written, and a missing key is read as its default: `description` `""`, `status` `""`, `labels` `[]`, `files` `[]`, `category` `none`. Always written: `id`, `type`, `name`, `created`, `updated`, and for edges `src` and `dst`. `null` is rejected on read and never written (QA 0f5ed941 7.0020).
 - Reserved names: a property of a custom type must not have a reserved name; names are compared without regard to case. The list holds the core attributes and names kept for later core attributes (`etag`, `version`, `schemaVersion`, `revision`, `owner`, `createdBy`, `updatedBy`, `deleted`, `links`, `tags`, `directed`); it can be extended until the first release and is frozen then. A type that uses a reserved name stops start-up (QA 0f5ed941 7.0010).
+- Computed attributes: every public property of a C# type is written, computed properties included, unless the type's author marks it as excluded from serialisation (`[JsonIgnore]`). A written computed value is not read back. A written computed property must depend only on the attributes of the entity, so that the line stays deterministic and a write that changes nothing changes neither the line nor the ETag. JSON types have no computed attributes (QA 6395a109-4b6d-40b9-aa65-7bc7c5d25517 7.0090; owner decision of 2026-12-31).
 - Timestamps: `created` and `updated` in UTC, ISO 8601 with three millisecond digits and `Z`, for example `2026-12-28T22:44:01.000Z` (QA 0f5ed941 1.0010).
 - ETag: XXH3, 64 bits, written as 16 hexadecimal characters, computed over the UTF-8 bytes of the stored line without its line ending; a CRLF line ending is read as LF. The ETag is computed, never stored in the line (QA 0f5ed941 1.0010).
 - Hand-edited lines: a line that is valid but not in canonical form is accepted. An API write stores the written entity in canonical form and writes every other line of the shard back byte for byte. A write that changes no value of the entity does not rewrite its line, even when the line is not canonical. A top-level property that is neither a core attribute nor declared by the entity's type makes the line an invalid line (REQ d20e1a61-7dad-4978-812b-53f35287acf4); for an entity whose type does not resolve, the properties cannot be checked and the line is kept as it is (QA 0f5ed941 5.0010).
@@ -147,7 +148,7 @@ The details and the history of each point are in the questions of QA 0f5ed941-4c
 
 ### 2026-12-31 23:07:00.000+01:00 - Owner decision: computed attributes (GitHub issue #51)
 
-Owner decision of 2026-12-31 (QA 6395a109-4b6d-40b9-aa65-7bc7c5d25517, 7.0090): every public property of a C# type is written to the line, computed properties included, unless the type's author marks it as excluded from serialisation (`[JsonIgnore]`). A stored computed value is not read back. A written computed property must depend only on the attributes of the entity, so that the line stays deterministic and a write that changes nothing changes neither the line nor the ETag; its name must not be a reserved name. JSON types have no computed attributes.
+Owner decision of 2026-12-31 (QA 6395a109-4b6d-40b9-aa65-7bc7c5d25517, 7.0090): computed attributes of C# types are written unless marked with `[JsonIgnore]`. Added to Decision Outcome above as the bullet "Computed attributes".
 
 ### 2026-12-31 18:27:00.733+01:00 - Rewrite of a shard with hand-edited lines (FEAT feat-48-node-edge-spec (Task 150.110))
 

@@ -4,7 +4,7 @@ created: '2026-12-21T15:47:40.620+01:00'
 id: 39d5bf8d-8be2-4cd9-8f9b-4c463225b28d
 status: accepted
 type: dec
-updated: '2026-12-31T11:04:54.278+01:00'
+updated: '2026-12-31T23:31:48.461+01:00'
 version: 1.1.0
 ---
 
@@ -142,6 +142,10 @@ Pros: data-driven types stay the default; behaviour is available where a type ne
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-31 23:35:00.000+01:00 - Refined by DEC 5402a723 (supersedes DEC 3b3bb6f1)
+
+DEC 3b3bb6f1-a637-4ab6-bc65-17518bc39105, named in the entry below, is superseded by DEC 5402a723-e5b3-470e-898a-cd19d35ca777 ("Type Identity and Versions: Full .NET Name with Major-Version Namespaces", GitHub issue #51), which refines this DEC on the same two points; the version in the envelope of a JSON type is now the major version only.
 
 ### 2026-12-31 11:04:44.547+01:00 - Refined by DEC 3b3bb6f1 (type identity and versions)
 

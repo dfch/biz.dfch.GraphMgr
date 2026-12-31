@@ -2,9 +2,9 @@
 classification: null
 created: '2026-12-31T11:04:34.290+01:00'
 id: 3b3bb6f1-a637-4ab6-bc65-17518bc39105
-status: accepted
+status: superseded
 type: dec
-updated: '2026-12-31T23:07:08.550+01:00'
+updated: '2026-12-31T23:30:21.482+01:00'
 version: 1.1.0
 ---
 
@@ -91,6 +91,10 @@ QA 6395a109-4b6d-40b9-aa65-7bc7c5d25517 (7.0010, 7.0020, 7.0030, 7.0060) and QA 
 
 ### Decisions
 
+- DEC 5402a723-e5b3-470e-898a-cd19d35ca777: Type Identity and Versions: Full .NET Name with Major-Version Namespaces
+
+  Supersedes this DEC as of 2026-12-31.
+
 - DEC 39d5bf8d-8be2-4cd9-8f9b-4c463225b28d: Type Definitions: JSON Schema or C# Class per Type, Never Both
 
   Refined by this DEC: type names are full .NET names, and the envelope of a JSON type carries its namespace and version.
@@ -148,6 +152,10 @@ The details and the history of each point are in the questions of QA 6395a109-4b
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-31 23:30:11.166+01:00 - Superseded
+
+Superseded by DEC 5402a723-e5b3-470e-898a-cd19d35ca777: Type Identity and Versions: Full .NET Name with Major-Version Namespaces (owner request of 2026-12-31, GitHub issue #51). The owner decisions of 2026-12-31 below changed the core of this DEC, so its decision text no longer stated the decision in force; the new DEC states the whole decision in its own text.
 
 ### 2026-12-31 21:37:07.208+01:00 - Owner decisions: major-only version segment, breaking changes, its position, versioned built-in types (GitHub issue #51)
 
