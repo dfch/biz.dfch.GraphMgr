@@ -2,9 +2,9 @@
 classification: null
 created: '2026-12-31T11:03:36.666+01:00'
 id: f7335480-5dcf-4d42-86e6-c3ba0f859c21
-status: draft
+status: accepted
 type: dec
-updated: '2026-12-31T11:03:46.752+01:00'
+updated: '2026-12-31T11:37:20.591+01:00'
 version: 1.1.0
 ---
 
@@ -144,6 +144,10 @@ The details and the history of each point are in the questions of QA 0f5ed941-4c
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-31 11:37:01.213+01:00 - Accepted
+
+Accepted by the owner on 2026-12-31 (FEAT feat-48-node-edge-spec, Task 110.130); status draft -> proposed -> accepted.
 
 ### 2026-12-31 11:03:36.666+01:00 - Created
 

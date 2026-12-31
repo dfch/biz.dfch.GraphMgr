@@ -4,7 +4,7 @@ created: '2026-12-31T09:47:22.204+01:00'
 id: feat-48-node-edge-spec
 status: progress
 type: feat
-updated: '2026-12-31T11:05:42.038+01:00'
+updated: '2026-12-31T11:37:26.233+01:00'
 version: 1.0.0
 ---
 
@@ -27,7 +27,7 @@ Goal: unambiguous, complete and consistent REQs and DECs that capture these deci
 ### Acceptance Criteria
 
 - [ ] ACC-001: The final review (Phase 150) confirms REQ-001 and REQ-002: each decision is traced to the document that captures it, no contradiction and no added decision is found, and every finding is resolved.
-- [ ] ACC-002: The two new DECs are accepted by the owner.
+- [x] ACC-002: The two new DECs are accepted by the owner. Met on 2026-12-31.
 - [ ] ACC-003: `just validate` and `just diagrams` pass (REQ-003).
 
 ### Scope
@@ -81,7 +81,7 @@ Placement: decisions about what is stored and how (line format, type identity) g
 - [x] Task 110.100: New DEC "line format": flat; camelCase keys; pinned core order, type-specific attributes after it in declaration order; default values omitted, `null` rejected; reserved names (case-insensitive, frozen at the first release); timestamps in UTC with three millisecond digits and `Z`; ETag (XXH3 of the stored line without its line ending, never stored); no `schema_version`; non-canonical hand-edited lines accepted, other lines of a rewritten shard written back byte for byte (QA 0f5ed941 1.0010, 5.0010, 7.0010, 7.0020).
 - [x] Task 110.110: New DEC "type identity and versions": the type string is the full .NET name; user types in their own namespace; a rename is a new type; versioned namespace `V<major>_<minor>_<patch>` (segment position open); unversioned types; a JSON type declares namespace and version in its envelope (QA 6395a109 7.0010 to 7.0030, 7.0060; QA 0f5ed941 7.0030).
 - [x] Task 110.120: `## Updates` entry in DEC 39d5bf8d: the envelope now carries namespace and version, and type names are full .NET names; see the new DEC of Task 110.110.
-- [ ] Task 110.130: The owner accepts both new DECs.
+- [x] Task 110.130: The owner accepts both new DECs. Accepted 2026-12-31.
 
 #### Phase 120: New REQs
 
@@ -119,7 +119,7 @@ Placement: decisions about what is stored and how (line format, type identity) g
 
 ### Current Status
 
-**As of 2026-12-31**: Plan approved. Phase 110: DEC f7335480-5dcf-4d42-86e6-c3ba0f859c21 (line format) and DEC 3b3bb6f1-a637-4ab6-bc65-17518bc39105 (type identity and versions) are drafted, and DEC 39d5bf8d has its Updates entry; waiting for the owner's acceptance of both DECs (Task 110.130).
+**As of 2026-12-31**: Plan approved. Phase 110: DEC f7335480-5dcf-4d42-86e6-c3ba0f859c21 (line format) and DEC 3b3bb6f1-a637-4ab6-bc65-17518bc39105 (type identity and versions) are accepted (2026-12-31), and DEC 39d5bf8d has its Updates entry; Phase 110 is done. Next: Phase 120, the new REQs.
 
 ### Blockers
 
