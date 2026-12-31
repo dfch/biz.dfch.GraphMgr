@@ -4,8 +4,8 @@ created: '2026-12-24T23:27:57.402+01:00'
 id: 657d0942-365a-4472-bc77-a110b5949ac0
 status: draft
 type: vcr
-updated: '2026-12-25T00:46:07.234+01:00'
-version: 1.0.0
+updated: '2026-12-31T16:05:41.332+01:00'
+version: 1.1.0
 ---
 
 # Verification of Dangling Edges
@@ -14,7 +14,7 @@ version: 1.0.0
 
 REQ e3883e45-2df2-46c0-8a18-1178f86c3ae6: Dangling Edges
 
-This record defines how dangling edges are verified: an otherwise valid edge whose `src` or `dst` does not resolve to a valid node, or whose endpoint node type is not allowed, stays in the in-memory graph with its line kept in its shard file (not changed or dropped because it is dangling), is marked and reported as dangling, is not followed by traversals, and does not make its shard read-only; it is active again as soon as the condition no longer holds; the status is evaluated at start after all node shards are loaded, and re-evaluated as part of the reload of a node shard and of an exclusion by background validation; and an edge line with a local failure stays an invalid line. Data that must lie in particular shards is prepared outside the API before start, because ids cannot be chosen through the API (REQ 0bdb2cfa-6c79-41e7-988e-c973a2124cc8).
+This record defines how dangling edges are verified: an otherwise valid edge whose `src` or `dst` does not resolve to a valid node, or whose endpoint node type is not allowed, stays in the in-memory graph with its line kept in its shard file (not changed or dropped because it is dangling), is marked and reported as dangling, is not followed by traversals, and does not make its shard read-only; it is active again as soon as the condition no longer holds; the dangling state is evaluated at start after all node shards are loaded, and re-evaluated as part of the reload of a node shard and of an exclusion by background validation; and an edge line with a local failure stays an invalid line. Data that must lie in particular shards is prepared outside the API before start, because ids cannot be chosen through the API (REQ 0bdb2cfa-6c79-41e7-988e-c973a2124cc8).
 
 ## Coverage
 
@@ -103,11 +103,11 @@ A query that runs while a node shard is reloaded never sees N absent while some 
 2. While eight reader threads run three kinds of single calls in a loop, remove N's line outside the API, wait for detection, then restore it: (a) a neighbour query from N; (b) the list of dangling edges, filtered on N; (c) a neighbour query from the other end of one of N's edges.
 3. Assert for each single call: (a) returned either "N not found" or exactly 1 000 neighbours; (b) returned either 0 or 1 000 edges; (c) returned N as an existing neighbour, or did not follow the edge, never an edge to a missing N. Assert that the trace shows no API write and no other reload inside the reload of N's shard.
 
-### AC-009 (Inspection): Dangling status is a flag on loaded edges, evaluated on load and on node-shard reloads
+### AC-009 (Inspection): The dangling state is a flag on loaded edges, evaluated on load and on node-shard reloads
 
 Source inspection confirms that an edge whose endpoints do not resolve or are not allowed is loaded as an object with a dangling flag (not excluded), that the flag is evaluated at start after all node shards are loaded and when the edge line is loaded, and re-evaluated for the edges of every changed node as part of a node-shard reload and of an exclusion by background validation, under the single write lock, that traversals skip edges with the flag set, and that the flag does not mark the shard read-only.
 
-### AC-010 (Test): At start, the dangling status does not depend on the load order of the shards
+### AC-010 (Test): At start, the dangling state does not depend on the load order of the shards
 
 #### Test Steps
 
@@ -144,6 +144,10 @@ Deciding: owner decisions of 2026-12-24 (FEAT feat-22-spec-followup, Tasks 167.1
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-31 16:05:26.457+01:00 - Wording of the dangling state (FEAT feat-48-node-edge-spec (Task 140.100))
+
+Wording only: "dangling status" becomes "dangling state" in Verifies and in the titles of AC-009 and AC-010; derived states are named, never called "status" (QA 0f5ed941-4c05-498d-9330-e72c7e2f6194 1.0090 (v)). The criteria are unchanged.
 
 ### 2026-12-25 00:25:00.000+01:00 - Fourth review (FEAT feat-22-spec-followup, Task 161.110)
 

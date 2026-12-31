@@ -4,7 +4,7 @@ created: '2026-10-13T04:25:07.686+02:00'
 id: 0b1ae5ce-bc8e-4e11-beb8-3b75455dfec8
 status: draft
 type: uc
-updated: '2026-12-25T00:27:41.604+01:00'
+updated: '2026-12-31T16:05:43.650+01:00'
 version: 2.1.0
 ---
 
@@ -90,7 +90,7 @@ Supported path, used for manual fixes and bulk operations; most day-to-day write
 
 ### Extension 4b. The changed shard removes, restores, changes or invalidates a node that has edges in other shards
 
-1. As part of the reload, under the single write lock, GraphMgr re-evaluates the dangling status of every edge in any shard whose `src` or `dst` is that node.
+1. As part of the reload, under the single write lock, GraphMgr re-evaluates the dangling state of every edge in any shard whose `src` or `dst` is that node.
 2. If the node was removed, made invalid, or changed so that an edge type no longer allows it, each such edge is now dangling: it stays in the in-memory graph and unchanged in its shard file, is reported to the developer, is not followed by traversals, and has the `dangling` flag set in its SQL index row; its shard stays writable.
 3. If the node was restored or fixed (its line put back or corrected outside the API), each such edge is active again and its `dangling` flag is cleared. The developer can also delete dangling edges, outside the API or through the API. (A node deletion through the API cascades to its edges instead.)
 4. Return to step 5.
@@ -128,6 +128,7 @@ Supported path, used for manual fixes and bulk operations; most day-to-day write
 - Revised on 2026-12-24 after the follow-up review (FEAT feat-22-spec-followup, Task 168.140): the former Extension 5a is now Extension 4b (it is handled at step 4) and follows REQ e3883e45-2df2-46c0-8a18-1178f86c3ae6 (reload path only, SQL index rows, writer lock, node changed or invalidated too); restoring means putting the node line back outside the API (API callers cannot choose node ids); deleting the edge lines is outside the API.
 - Revised on 2026-12-24, option B (FEAT feat-22-spec-followup, Task 169.160): an edge with a missing or disallowed endpoint is a dangling edge (REQ e3883e45-2df2-46c0-8a18-1178f86c3ae6), not an invalid line; Extension 4a lists local failures only; Extension 4b re-evaluates the dangling status and no longer locks or releases edge shards; reports go to the developer (third review I3).
 - Revised on 2026-12-25 (FEAT feat-22-spec-followup, Task 161.150; fourth review D6, G4): new Extension 4c for an edge line that is itself changed outside the API with a missing or disallowed endpoint; Extension 4a returns to step 5; the Success End Condition includes the wait for the single write lock (REQ 0acf8b18-5a02-4a84-a210-c5f634f91fc7).
+- Revised on 2026-12-31 (FEAT feat-48-node-edge-spec (Task 140.100)): wording only: "dangling status" becomes "dangling state"; derived states are named, never called "status" (QA 0f5ed941-4c05-498d-9330-e72c7e2f6194 1.0090 (v)).
 
 ### Assumptions
 

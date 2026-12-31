@@ -4,7 +4,7 @@ created: '2026-12-31T09:47:22.204+01:00'
 id: feat-48-node-edge-spec
 status: progress
 type: feat
-updated: '2026-12-31T14:51:29.091+01:00'
+updated: '2026-12-31T16:11:14.314+01:00'
 version: 1.0.0
 ---
 
@@ -99,11 +99,11 @@ Placement: decisions about what is stored and how (line format, type identity) g
 
 #### Phase 140: Align the Rest
 
-- [ ] Task 140.100: Derived states named `dangling`, `readOnly`, `missingType`, never "status": REQ e3883e45-2df2-46c0-8a18-1178f86c3ae6, REQ 6d237d5a-0bab-4bce-b331-51d4a2c008c2, REQ 0acf8b18-5a02-4a84-a210-c5f634f91fc7, VCR 657d0942-365a-4472-bc77-a110b5949ac0, RSK 6342b261-1cd0-4cdb-8ceb-70c284b8e2dd, and the wording in QA 6395a109 7.0040 (its answer stays open; the stale "7.0060, open" in its 7.0020 answer is corrected too).
-- [ ] Task 140.110: `## Updates` entries in DEC ad34e8d1 (derived-state wording) and DEC 2c4a32c5 (`schema_version` in the core set).
-- [ ] Task 140.120: GOL 86b457d9-58b0-4c9c-8c53-cf7849a72e75 (`directed`), the UCs 0b1ae5ce-bc8e-4e11-beb8-3b75455dfec8, 247fe425-e8d7-4eea-b8aa-1740da4ed943, 98135519-b97e-4df0-8386-45ee5a2fb66d and 7f0637c2-9989-4d06-b1de-7c8a402aa17b with their diagrams, and the VCRs ff131e0d-d6de-4e8b-92a4-9e8a11a30279, 1f3c66a5-8bf0-4ffd-930f-6b4a51cdbc21, 36719e74-8826-423c-9fb8-eb6500ed3188 and 076c5618-38d7-47b4-a2e5-5c419f6479ec.
-- [ ] Task 140.130: Search the current documents (QA history, `## Notes` and `## Updates` excluded) for `schema_version`, `attachments`, `directed` as an attribute, and derived states called "status"; fix every remaining hit.
-- [ ] Task 140.140: Comments on issue #27 (filters), #29 (type identity DEC) and #35 (ETag).
+- [x] Task 140.100: Derived states named `dangling`, `readOnly`, `missingType`, never "status": REQ e3883e45-2df2-46c0-8a18-1178f86c3ae6, REQ 6d237d5a-0bab-4bce-b331-51d4a2c008c2, REQ 0acf8b18-5a02-4a84-a210-c5f634f91fc7, VCR 657d0942-365a-4472-bc77-a110b5949ac0, RSK 6342b261-1cd0-4cdb-8ceb-70c284b8e2dd, and the wording in QA 6395a109 7.0040 (its answer stays open; the stale "7.0060, open" in its 7.0020 answer is corrected too).
+- [x] Task 140.110: `## Updates` entries in DEC ad34e8d1 (derived-state wording) and DEC 2c4a32c5 (`schema_version` in the core set).
+- [x] Task 140.120: GOL 86b457d9-58b0-4c9c-8c53-cf7849a72e75 (`directed`), the UCs 0b1ae5ce-bc8e-4e11-beb8-3b75455dfec8, 247fe425-e8d7-4eea-b8aa-1740da4ed943, 98135519-b97e-4df0-8386-45ee5a2fb66d and 7f0637c2-9989-4d06-b1de-7c8a402aa17b with their diagrams, and the VCRs ff131e0d-d6de-4e8b-92a4-9e8a11a30279, 1f3c66a5-8bf0-4ffd-930f-6b4a51cdbc21, 36719e74-8826-423c-9fb8-eb6500ed3188 and 076c5618-38d7-47b4-a2e5-5c419f6479ec.
+- [x] Task 140.130: Search the current documents (QA history, `## Notes` and `## Updates` excluded) for `schema_version`, `attachments`, `directed` as an attribute, and derived states called "status"; fix every remaining hit.
+- [x] Task 140.140: Comments on issue #27 (filters), #29 (type identity DEC) and #35 (ETag).
 
 #### Phase 150: Final Review
 
@@ -119,7 +119,7 @@ Placement: decisions about what is stored and how (line format, type identity) g
 
 ### Current Status
 
-**As of 2026-12-31**: Plan approved. Phase 110: DEC f7335480-5dcf-4d42-86e6-c3ba0f859c21 (line format) and DEC 3b3bb6f1-a637-4ab6-bc65-17518bc39105 (type identity and versions) are accepted (2026-12-31), and DEC 39d5bf8d has its Updates entry; Phase 110 is done. Phase 120 is done: three new REQs with their VCRs. Phase 130 is done: the existing REQs and their VCRs are amended. Next: Phase 140, the alignment of the rest.
+**As of 2026-12-31**: Plan approved. Phase 110: DEC f7335480-5dcf-4d42-86e6-c3ba0f859c21 (line format) and DEC 3b3bb6f1-a637-4ab6-bc65-17518bc39105 (type identity and versions) are accepted (2026-12-31), and DEC 39d5bf8d has its Updates entry; Phase 110 is done. Phase 120 is done: three new REQs with their VCRs. Phase 130 is done: the existing REQs and their VCRs are amended. Phase 140 is done: the rest of the specification is aligned. Next: Phase 150, the final review.
 
 ### Blockers
 
@@ -128,6 +128,12 @@ Placement: decisions about what is stored and how (line format, type identity) g
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-31 16:09:04.545+01:00 - Phase 140: the rest aligned
+
+Derived states are no longer called "status" in REQ e3883e45, REQ 6d237d5a, REQ 0acf8b18, VCR 657d0942, RSK 6342b261, UC 0b1ae5ce and UC 7f0637c2 (with their sequence diagrams), and QA 6395a109 7.0040; DEC ad34e8d1 and DEC 2c4a32c5 got `## Updates` entries (Task 140.110). `files` instead of `attachments`, and no `schema_version`, in UC 98135519 (with its sequence diagram) and UC 247fe425; no `directed` in GOL 86b457d9, UC 98135519 and VCR a6559738; "Files by URI" in VCR 36719e74, VCR 076c5618, REQ c555b7c1 and QA 0f5ed941; the stale "7.0060, open" in QA 6395a109 is corrected. The sequence diagrams of UC 0b1ae5ce, UC 7f0637c2 and UC 98135519 are rendered again (SVG and PNG); the generated diagrams are unchanged; `just diagrams` reports no finding. Comments with pointers on issues #27, #29 and #35 (Task 140.140).
+
+Search (Task 140.130) checked and left unchanged: the accepted DECs 0256d6fe, 1aa08a7f, 1b5181b9, 9bfe464d and d44f7a55 speak of "attachments in separate storage providers"; that names the concept of content stored outside the shards, not the attribute, and their bodies stay as of acceptance. References to the superseded REQ 41498f3b ("Node Folder Layout with Attachments"), the QA history, the done TSK 066a53fa, the perf-spike TXTs, and documents that state that `schema_version` or `directed` no longer exist are correct as they are.
 
 #### 2026-12-31 14:51:18.320+01:00 - Phase 130: existing REQs amended
 

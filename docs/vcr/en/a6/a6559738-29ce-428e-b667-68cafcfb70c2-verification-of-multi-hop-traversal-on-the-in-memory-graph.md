@@ -4,7 +4,7 @@ created: '2026-12-22T18:50:18.490+01:00'
 id: a6559738-29ce-428e-b667-68cafcfb70c2
 status: draft
 type: vcr
-updated: '2026-12-31T14:50:59.912+01:00'
+updated: '2026-12-31T16:05:51.077+01:00'
 version: 1.1.0
 ---
 
@@ -101,13 +101,17 @@ The p99 of the 2-hop query (distance 1 to 2 over the edge types of the `spike/pe
 
 ## More Information
 
-Deciding DEC: DEC d44f7a55-6234-47ba-b0b8-a7fcae1b06b9 (API queries run on the in-memory objects; hard graph algorithms are an open question). Related REQs: REQ 74be7451-2b4a-4173-827f-098ccf795fe4 (optional SQL query index for ad-hoc queries), REQ 3d4b0381-c825-474b-acaf-3ada75a0ee56 (edges with `directed`). This record replaces the deleted verification record with id 33cbec49-263d-4dbf-981d-3a52836100e9 of the superseded REQ 4d76e656-e36b-4b3a-9ce6-bc016f5f2f0f (deleted on 2026-12-22); its chain and planted-path criteria are carried over in AC-001 and AC-004.
+Deciding DEC: DEC d44f7a55-6234-47ba-b0b8-a7fcae1b06b9 (API queries run on the in-memory objects; hard graph algorithms are an open question). Related REQs: REQ 74be7451-2b4a-4173-827f-098ccf795fe4 (optional SQL query index for ad-hoc queries), REQ 3d4b0381-c825-474b-acaf-3ada75a0ee56 (edges, directed unless their type is undirected). This record replaces the deleted verification record with id 33cbec49-263d-4dbf-981d-3a52836100e9 of the superseded REQ 4d76e656-e36b-4b3a-9ce6-bc016f5f2f0f (deleted on 2026-12-22); its chain and planted-path criteria are carried over in AC-001 and AC-004.
 
 Reference figures (TXT 477c41a8-79fb-4fb5-8334-fbe3e7ea702d, comparison 6.2, C#, objects model (a), width 3): T4 worst value / limit 0.09 to 0.27 at s1m and 0.16 to 0.18 at s12m; T5 0.19 to 0.26 at s1m and 0.25 to 0.28 at s12m; no cell failed. 3-hop queries have no threshold.
 
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-31 16:05:26.457+01:00 - Reference text (FEAT feat-48-node-edge-spec (Task 140.120))
+
+Wording only: the reference to REQ 3d4b0381-c825-474b-acaf-3ada75a0ee56 no longer names a `directed` attribute (QA 0f5ed941-4c05-498d-9330-e72c7e2f6194 1.0100).
 
 ### 2026-12-31 14:50:51.764+01:00 - Undirected edges and entity filters (FEAT feat-48-node-edge-spec, Task 130.140)
 

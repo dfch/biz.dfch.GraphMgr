@@ -4,7 +4,7 @@ created: '2026-12-28T06:20:06.537+01:00'
 id: 6395a109-4b6d-40b9-aa65-7bc7c5d25517
 status: draft
 type: qa
-updated: '2026-12-31T08:54:11.820+01:00'
+updated: '2026-12-31T16:07:31.731+01:00'
 version: 2.0.0
 ---
 
@@ -99,7 +99,7 @@ Consequences and recommendations (not decided):
 - *Term for a type without a version:* "unversioned type". It says what it is; "legacy" or "classic" suggest that the type is old or deprecated, which it need not be.
 - *Where the version segment is:* the segment directly before the type name, matched by `^V\d+_\d+_\d+$`; any other segment is an ordinary part of the namespace. A type whose segment before the name does not match is unversioned.
 - *Built-in types:* `Node` and `Edge` (`Biz.Dfch.GraphMgr.Model`) are unversioned, because every type derives from them (QA 0f5ed941, question 7.0030).
-- *JSON types:* the version comes from the envelope or the path (question 7.0060, open) and is assembled into the type string.
+- *JSON types:* the version comes from the envelope or the path (question 7.0060, answered on 2026-12-31: namespace and version are fields of the envelope) and is assembled into the type string.
 - *Two versions of a type* are two types for GraphMgr: an entity keeps the version it was created with (the type is immutable, REQ 2026f706-e8cd-42c7-be67-db7746c16374); a move to a new version is a delete plus a create.
 
 > **7.0030**: What is `schema_version` for once the version lives in the type string?

@@ -4,8 +4,8 @@ created: '2026-10-13T03:52:04.972+02:00'
 id: 2c4a32c5-c9a7-4ad7-8740-53288b3ff15b
 status: accepted
 type: dec
-updated: '2026-12-24T23:28:19.571+01:00'
-version: 1.0.0
+updated: '2026-12-31T16:07:53.709+01:00'
+version: 1.1.0
 ---
 
 # Overall Approach: Bespoke System Following the specmgr Pattern
@@ -93,6 +93,10 @@ Pros: typed elements plus typed, directed relationships in pure text in git, off
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-31 16:07:27.411+01:00 - Core attributes refined (FEAT feat-48-node-edge-spec, Task 140.110)
+
+The core attribute set named in Context and Problem Statement above is refined by the owner answers to QA 0f5ed941-4c05-498d-9330-e72c7e2f6194 (2026-12-28 to 2026-12-31): there is no `schema_version` (the version of a type is in its type string, DEC 3b3bb6f1-a637-4ab6-bc65-17518bc39105), and edges have no `directed` attribute (an edge is directed from src to dst unless its type is undirected, REQ 3d4b0381-c825-474b-acaf-3ada75a0ee56). The current core set is in REQ 2026f706-e8cd-42c7-be67-db7746c16374: `id`, `type`, `name`, `description`, `category`, `status`, `labels`, `created`, `updated`, plus `files` for nodes and `src`, `dst` for edges; the line format is DEC f7335480-5dcf-4d42-86e6-c3ba0f859c21. The decision of this DEC (bespoke system, first-class edges, data-driven types) is unchanged; the body above is as of acceptance.
 
 ### 2026-12-23 13:20:14.218+01:00 - Current title of the PRB (FEAT feat-22-spec-followup)
 

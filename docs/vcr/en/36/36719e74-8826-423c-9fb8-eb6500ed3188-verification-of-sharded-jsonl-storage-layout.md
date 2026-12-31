@@ -4,8 +4,8 @@ created: '2026-12-22T18:50:18.097+01:00'
 id: 36719e74-8826-423c-9fb8-eb6500ed3188
 status: draft
 type: vcr
-updated: '2026-12-23T13:25:16.868+01:00'
-version: 1.0.0
+updated: '2026-12-31T16:05:52.982+01:00'
+version: 1.1.0
 ---
 
 # Verification of Sharded JSONL Storage Layout
@@ -77,7 +77,7 @@ With a prefix of three lowercase hexadecimal characters there are at most 16^3 =
 
 ## More Information
 
-Deciding DEC: DEC 0256d6fe-e130-4d77-a48c-2201ef13b856 (sharded JSONL, width 3, shard key = the entity's own id). Related: DEC 1aa08a7f-1dce-4b15-a1ba-ca2367ad2da5; REQ 2026f706-e8cd-42c7-be67-db7746c16374 (lowercase id), REQ cbad3818-4c88-47ae-ba5b-2f5ae9125e86 (deterministic line format; AC-004 checks its file-level part), REQ 48bb3b36-18a3-44b9-808d-057d9da561e6 (attachments not in shards), REQ 3595f46a-0f4e-4a7e-b64b-4c21f0fb460a (reload before a write). This record replaces the verification scope of the superseded REQ 41498f3b-3061-43d1-b910-44cc5d859409 and REQ e40ca5ca-23be-4d13-b0dc-2012548312b5, which had no VCR.
+Deciding DEC: DEC 0256d6fe-e130-4d77-a48c-2201ef13b856 (sharded JSONL, width 3, shard key = the entity's own id). Related: DEC 1aa08a7f-1dce-4b15-a1ba-ca2367ad2da5; REQ 2026f706-e8cd-42c7-be67-db7746c16374 (lowercase id), REQ cbad3818-4c88-47ae-ba5b-2f5ae9125e86 (deterministic line format; AC-004 checks its file-level part), REQ 48bb3b36-18a3-44b9-808d-057d9da561e6 (Files by URI: their content is not in shards), REQ 3595f46a-0f4e-4a7e-b64b-4c21f0fb460a (reload before a write). This record replaces the verification scope of the superseded REQ 41498f3b-3061-43d1-b910-44cc5d859409 and REQ e40ca5ca-23be-4d13-b0dc-2012548312b5, which had no VCR.
 
 Reference figures (TXT 477c41a8-79fb-4fb5-8334-fbe3e7ea702d, comparison 3.1 and 6.3): at width 3 the C# single write passed T3 on every host run except `jsys1` at s12m, where 2 of 3 cells failed with up to 1.26 of the limit (unexplained finding U1); all other cells were at most 0.09 of the limit. The C# edge write p50 at s12m was 0.627 to 1.20 ms. AC-005 is therefore expected to fail on `jsys1` at s12m until U1 is explained or the owner decides otherwise.
 
@@ -86,6 +86,10 @@ By owner decision of 2026-12-22, AC-005 keeps T3 for all five host runs, includi
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-31 16:05:26.457+01:00 - Reference text (FEAT feat-48-node-edge-spec (Task 140.120))
+
+Wording only: REQ 48bb3b36-18a3-44b9-808d-057d9da561e6 is now "Files by URI" (QA 0f5ed941-4c05-498d-9330-e72c7e2f6194 1.0080).
 
 ### 2026-12-22 19:04:14.992+01:00 - T3 kept for all host runs; `jsys1` failure is a known finding (FEAT feat-4-spike-cmp, Task 135.120 follow-up)
 

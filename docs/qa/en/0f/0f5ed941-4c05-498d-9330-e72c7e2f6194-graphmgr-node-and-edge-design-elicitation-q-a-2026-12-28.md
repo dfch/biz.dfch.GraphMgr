@@ -4,7 +4,7 @@ created: '2026-12-28T19:05:25.084+01:00'
 id: 0f5ed941-4c05-498d-9330-e72c7e2f6194
 status: draft
 type: qa
-updated: '2026-12-31T09:21:52.566+01:00'
+updated: '2026-12-31T16:07:42.767+01:00'
 version: 2.0.0
 ---
 
@@ -641,7 +641,7 @@ Related artifacts:
 - REQ 7eeb13d8-c1bd-45b8-8b24-bca94c2998f9: Node Entity with Core and Type-Specific Attributes
 - REQ 3d4b0381-c825-474b-acaf-3ada75a0ee56: Edge as First-Class Stored Entity
 - REQ 0bdb2cfa-6c79-41e7-988e-c973a2124cc8: Id Allocation
-- REQ 48bb3b36-18a3-44b9-808d-057d9da561e6: Attachments by URI
+- REQ 48bb3b36-18a3-44b9-808d-057d9da561e6: Files by URI
 - REQ c7f59a15-31f8-4f10-adc4-becd73deb675: Referential Integrity at Edge Write Time
 - REQ dbf313a2-9d40-4d7b-9938-2ebb4b43d816: Edge Type Endpoint Constraints
 - REQ e3883e45-2df2-46c0-8a18-1178f86c3ae6: Dangling Edges
