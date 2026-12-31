@@ -4,7 +4,7 @@ created: '2026-12-28T19:05:25.084+01:00'
 id: 0f5ed941-4c05-498d-9330-e72c7e2f6194
 status: draft
 type: qa
-updated: '2026-12-31T09:21:52.566+01:00'
+updated: '2026-12-31T18:29:33.615+01:00'
 version: 2.0.0
 ---
 
@@ -485,6 +485,7 @@ Owner answer (2026-12-29): "none of" comes later, not in the first set of filter
 Owner answers (2026-12-29):
 
 - *Edge-based node filters:* confirmed in general. In addition, finding a node that has no edge at all is required ("should"); the owner asked whether the proposal covers it, or whether it needs "none of".
+- *Owner answer (2026-12-31, final review of FEAT feat-48-node-edge-spec), finding B9:* the labels table of part 3 is decided; its name (`entity_labels` in the walk-through) and its columns are an example, decided at implementation.
 - *Duration filters:* confirmed as described: absolute and relative (ISO 8601 duration) filters on `created` and `updated`. Date or duration attributes of custom types are not filters of the core library; they are queried through the SQL index (REQ 74be7451-2b4a-4173-827f-098ccf795fe4).
 
 Answer on nodes without edges: the proposal as written does not cover it, because "has an edge" can only require an edge, and its negation was to come from "none of". It does not need the general "none of" over values, though. Recommendation (not decided): an edge count instead of a yes/no test. The edge part of a node filter compares the number of the node's edges with a number, with the same optional type, direction and edge filter as before:
@@ -518,6 +519,8 @@ Owner answers (2026-12-30, after the independent review): status filters use the
 > *Recommendation:* (b) and (x). (b) keeps the git diff to the entity that was written. It requires that GraphMgr keeps the raw line of every entity not written, or that serialisation reproduces the stored line exactly; this has a memory cost (2.0010) to check at implementation. (x) stops a misspelt core attribute from being stored without any warning.
 
 Owner answer (2026-12-29): (b) and (x), as recommended. A line written outside the API that is valid but not in canonical form is accepted; an API write stores the written entity in canonical form and writes every other line of the shard back byte for byte. A top-level property that is neither a core attribute nor declared by the entity's type makes the line an invalid line (REQ d20e1a61-7dad-4978-812b-53f35287acf4). Consequence with the flat layout of 7.0010 (decided 2026-12-29): the check needs the type definition; for an entity whose type does not resolve (missing type, QA 6395a109, question 7.0040), the properties cannot be checked, so the line is kept as it is.
+
+Owner answer (2026-12-31, final review of FEAT feat-48-node-edge-spec), finding B5: "written back byte for byte" covers the content of each line that a write does not change; when GraphMgr rewrites a shard, it writes LF line endings and sorts the lines by id, so a shard with CRLF line endings or lines out of order changes only in its line endings and line order.
 
 Owner answers (2026-12-31, after the second review), a write that changes nothing: GraphMgr first checks the ETag, if the write carries one (a mismatch rejects the write). Then, if the values of the entity do not change, the line is not rewritten, even if its stored form is not canonical; `updated` and the ETag stay the same. A hand-edited, non-canonical line is therefore brought into canonical form only by a write that changes a value.
 
@@ -616,7 +619,7 @@ Source: the owner's request of 2026-12-28 to finalise the design of Node and Edg
 Decisions in force (as of 2026-12-31; one line per decision, the questions hold the details and the history; "open" marks what is not decided):
 
 - Core attributes of every entity: `id`, `type`, `name`, `description`, `category`, `status`, `labels`, `created`, `updated`; nodes add `files`; edges add `src`, `dst`. No `schema_version`, no `created_by`/`updated_by`, no `directed` (1.0010, 7.0020, 1.0100).
-- `type`: the full .NET name of the type, also for the built-in and the unversioned types (`Biz.Dfch.GraphMgr.Model.Node`, `Company.Product.Types.V1_0_0.MyNode`); user types use their own namespace, never `Biz.Dfch.GraphMgr.*`; renaming or moving a type makes it a new type; versioned types carry `V<major>_<minor>_<patch>` in their namespace (open: whether it must be the last segment, directly before the type name); unversioned types are allowed; a JSON type declares its namespace and its version in its envelope, and GraphMgr assembles the type string from them (7.0030; QA 6395a109, 7.0010, 7.0020, 7.0060).
+- `type`: the full .NET name of the type, also for the built-in and the unversioned types (`Biz.Dfch.GraphMgr.Model.Node`, `Company.Product.Types.V1_0_0.MyNode`); user types use their own namespace, which must not start with `Biz.Dfch.GraphMgr` (plain prefix; a violation stops start-up); renaming or moving a type makes it a new type; versioned types carry `V<major>_<minor>_<patch>` in their namespace (open: whether it must be the last segment, directly before the type name); unversioned types are allowed; a JSON type declares its namespace and its version in its envelope, and GraphMgr assembles the type string from them (7.0030; QA 6395a109, 7.0010, 7.0020, 7.0060).
 - `name`: required, not blank, one line (no CR, LF, U+0085, U+2028, U+2029), not unique, at most 4 096 code points (1.0080).
 - `description`: required, default `""`, plain text (clients may render Markdown), line breaks allowed, at most 4 096 code points (1.0080).
 - `category`: exactly one, string, default `none`; built-in `none` and `system`, `system` without special meaning; further values from one JSON configuration for nodes and edges, no restriction per type; only a built-in or configured category can be assigned; duplicate keys (also by case) stop start-up; input matched case-insensitively and stored in the configured spelling; trimmed; at most 4 096 code points; a stored unknown value is displayed as it is, the entity stays writable; `""` makes the line invalid; `/` is an ordinary character, there is no hierarchy (1.0020, 1.0040, 1.0050).
@@ -629,9 +632,9 @@ Decisions in force (as of 2026-12-31; one line per decision, the questions hold 
 - Lists: replace the whole list, or add and remove single values under the write lock, for every list attribute; a remove on a type-specific list of objects compares JSON values; list attributes are recognised from `type: array` or the C# property type; bulk operations later (1.0060).
 - Edges: every edge is directed from `src` to `dst` unless its type is undirected; a C# edge type is undirected by implementing the marker interface `IUndirectedEdge` (inherited by subtypes), a JSON edge type by a flag in its envelope (name decided at implementation); an edge whose type does not resolve is treated as directed; self-loops and parallel edges allowed; an undirected edge is followed from both ends and counted as incoming and outgoing, its constraints are checked as stored, undirected A–B and B–A are parallel edges (1.0070, 1.0100).
 - Line format: flat; camelCase keys; core order pinned (`id`, `type`, `name`, `description`, `category`, `status`, `labels`, `files` or `src`/`dst`, `created`, `updated`), type-specific attributes after them in declaration order; default values omitted (`description`, `status` `""`, `labels`, `files` `[]`, `category` `none`), `null` rejected; reserved names, compared without case, frozen at the first release (7.0010, 7.0020).
-- Hand-edited lines: valid but non-canonical lines accepted; an unknown top-level property makes the line invalid (not checkable for a missing type, then the line is kept); other lines of a rewritten shard are written back byte for byte (5.0010).
+- Hand-edited lines: valid but non-canonical lines accepted; an unknown top-level property makes the line invalid (not checkable for a missing type, then the line is kept); the content of the other lines of a rewritten shard is written back byte for byte, and a rewrite writes LF line endings and sorts the lines by id (5.0010).
 - Filters: labels any-of and all-of (input canonicalised like stored labels); category and status "is" and "one of", case-insensitive; edge count by type, direction and edge filter, dangling edges not counted (`edges = 0` finds an isolated node; "island" kept for a later component query); `created`/`updated` absolute and relative (ISO 8601 durations); AND-combined; the same filter in traversals, an entity that fails it is not walked through; "none of" later; date attributes of custom types only through the SQL index (4.0010).
-- Indexes and memory: interned strings and immutable sorted arrays with a shared empty array; an in-memory inverted index for labels and categories; a labels table in the SQL index; a values-in-use operation with counts; open: the memory budget per entity (2.0010, 4.0010).
+- Indexes and memory: interned strings and immutable sorted arrays with a shared empty array; an in-memory inverted index for labels and categories; a labels table in the SQL index (its name and columns decided at implementation); a values-in-use operation with counts; open: the memory budget per entity (2.0010, 4.0010).
 - Derived states, never stored and never called "status": `dangling`, `readOnly`, `missingType` (1.0090).
 - Built-in types in `Biz.Dfch.GraphMgr.Model`, BCL only, enforced by the architecture rule `ModelMustNotDependOnOtherGraphMgrAssemblies`; `Node` and `Edge` are not abstract; custom types derive from `Node` or `Edge` (7.0030).
 
@@ -641,7 +644,7 @@ Related artifacts:
 - REQ 7eeb13d8-c1bd-45b8-8b24-bca94c2998f9: Node Entity with Core and Type-Specific Attributes
 - REQ 3d4b0381-c825-474b-acaf-3ada75a0ee56: Edge as First-Class Stored Entity
 - REQ 0bdb2cfa-6c79-41e7-988e-c973a2124cc8: Id Allocation
-- REQ 48bb3b36-18a3-44b9-808d-057d9da561e6: Attachments by URI
+- REQ 48bb3b36-18a3-44b9-808d-057d9da561e6: Files by URI
 - REQ c7f59a15-31f8-4f10-adc4-becd73deb675: Referential Integrity at Edge Write Time
 - REQ dbf313a2-9d40-4d7b-9938-2ebb4b43d816: Edge Type Endpoint Constraints
 - REQ e3883e45-2df2-46c0-8a18-1178f86c3ae6: Dangling Edges

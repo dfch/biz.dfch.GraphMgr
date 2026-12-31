@@ -4,8 +4,8 @@ created: '2026-12-22T18:48:28.958+01:00'
 id: b50dc3a7-1efc-4c63-982b-041e37b0edb4
 status: draft
 type: vcr
-updated: '2026-12-22T20:55:20.452+01:00'
-version: 1.0.0
+updated: '2026-12-31T18:27:33.865+01:00'
+version: 1.1.0
 ---
 
 # Verification of C# Types
@@ -71,19 +71,23 @@ IF a type name is defined both by a JSON Schema and by a C# class, THEN GraphMgr
 
 #### Test Steps
 
-1. Add a JSON Schema type named P next to the C# type P; record the bytes of the data directory.
+1. Add a JSON Schema type whose envelope gives it the same full .NET name as the C# type P (the same namespace, version and name); record the bytes of the data directory.
 2. Start GraphMgr.
 3. Assert that it exits with a non-zero code before ready, that the error names P and both definitions, and that the data directory is byte-identical to step 1.
 
 ### AC-006 (Test): An assembly that references anything outside the allow-list is not loaded
 
-An assembly that references `System.IO.File`, and an assembly that uses reflection, are rejected at load with an error that names the assembly and the referenced type or member; their types are not available. An assembly that uses only allowed types (primitive types, `System.Collections.*`, `System.Text.*`, `System.Linq` and the GraphMgr type API) is loaded.
+An assembly that references `System.IO.File`, and an assembly that uses reflection, are rejected at load with an error that names the assembly and the referenced type or member; their types are not available. An assembly that uses only allowed types (primitive types, `System.Collections.*`, `System.Text.*`, `System.Linq` and the GraphMgr type API, the assembly `Biz.Dfch.GraphMgr.Model`) is loaded.
 
 #### Test Steps
 
-1. Put three assemblies into the configured directory: A with node type PA whose hook calls `System.IO.File.ReadAllText`; B with node type PB whose hook calls `Type.GetType` with a type name; C with node type PC whose hook uses only `System.Collections.Generic`, `System.Text.StringBuilder`, `System.Linq` and the GraphMgr type API.
+1. Put three assemblies into the configured directory: A with node type PA whose hook calls `System.IO.File.ReadAllText`; B with node type PB whose hook calls `Type.GetType` with a type name; C with node type PC whose hook uses only `System.Collections.Generic`, `System.Text.StringBuilder`, `System.Linq` and the types of `Biz.Dfch.GraphMgr.Model` (PC derives from `Node`).
 2. Start GraphMgr.
 3. Assert that A and B are rejected at load with an error that names the assembly and the referenced type or member (`System.IO.File`, `System.Type.GetType`), that PA and PB are not listed as types, and that PC is listed and an entity of type PC can be created.
+
+### AC-008 (Inspection): The type API depends only on the base class library
+
+The assembly `Biz.Dfch.GraphMgr.Model` references only assemblies of the .NET base class library, and the architecture test `ModelMustNotDependOnOtherGraphMgrAssemblies` passes in `just test-architecture`.
 
 ## More Information
 
@@ -92,6 +96,14 @@ Deciding DEC: DEC 39d5bf8d-8be2-4cd9-8f9b-4c463225b28d (JSON Schema or C# class 
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-31 18:27:00.733+01:00 - Type API dependencies, full names (FEAT feat-48-node-edge-spec (Task 150.110))
+
+Final review findings B1 and B6: new AC-008 inspects that `Biz.Dfch.GraphMgr.Model` depends only on the base class library (architecture rule `ModelMustNotDependOnOtherGraphMgrAssemblies`); AC-005 compares full .NET names (DEC 3b3bb6f1-a637-4ab6-bc65-17518bc39105).
+
+### 2026-12-31 14:50:51.764+01:00 - Type API named (FEAT feat-48-node-edge-spec, Task 130.140)
+
+Updated for the changed description of REQ 8500785d-3cc5-4e9b-ba0b-f4fd43f4d8ff (QA 0f5ed941-4c05-498d-9330-e72c7e2f6194 7.0030): AC-006 names the GraphMgr type API as the assembly `Biz.Dfch.GraphMgr.Model`.
 
 ### 2026-12-22 20:54:03.814+01:00 - Load-time allow-list (FEAT feat-4-spike-cmp, Task 135.130)
 

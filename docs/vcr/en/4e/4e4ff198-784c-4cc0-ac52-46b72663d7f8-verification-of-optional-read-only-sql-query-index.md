@@ -4,8 +4,8 @@ created: '2026-12-22T18:50:18.725+01:00'
 id: 4e4ff198-784c-4cc0-ac52-46b72663d7f8
 status: draft
 type: vcr
-updated: '2026-12-23T13:25:17.665+01:00'
-version: 1.0.0
+updated: '2026-12-31T18:27:30.307+01:00'
+version: 1.1.0
 ---
 
 # Verification of Optional Read-Only SQL Query Index
@@ -89,6 +89,14 @@ With the index disabled, SQL queries are answered with "disabled", no SQLite dat
 
 Inspection confirms that the only connection with write access to the database belongs to the core library's write and reload paths, and that client SQL runs on a separate connection with `PRAGMA query_only`, an authorizer that denies writes, `PRAGMA` and `ATTACH`, and a progress handler or timeout.
 
+### AC-008 (Test): Category column and labels table
+
+#### Test Steps
+
+1. Enable the index; create nodes and edges with categories and labels.
+2. Assert that `nodes` and `edges` have a column `category` with an SQL index, and that the labels table has one row per label of each entity, with an SQL index on the label.
+3. Change a label and delete an entity; assert that the labels table follows; assert with `EXPLAIN QUERY PLAN` that a query by label uses the index.
+
 ## More Information
 
 Deciding DEC: DEC d44f7a55-6234-47ba-b0b8-a7fcae1b06b9 (option B: optional, switchable, read-only SQLite `:memory:` index next to the objects). Related REQs: REQ 82eed120-84d0-4ae9-b9c3-f0bf4f6d05fa (multi-hop API queries run on the objects), REQ 06f32855-c050-4fcd-8538-a3550ccff070, REQ 0acf8b18-5a02-4a84-a210-c5f634f91fc7, REQ 1676df3d-7581-406f-8367-df24cb780bb6. This record replaces the index part of the deleted verification record with id 33cbec49-263d-4dbf-981d-3a52836100e9 of the superseded REQ 4d76e656-e36b-4b3a-9ce6-bc016f5f2f0f (deleted on 2026-12-22).
@@ -98,6 +106,14 @@ The REQ sets the default run-time limit (10 s) but no fill time; the fill time i
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-31 18:27:00.733+01:00 - Labels table name open (FEAT feat-48-node-edge-spec (Task 150.110))
+
+Owner decision on final review finding B9: AC-008 no longer names the table `entity_labels`; its name and columns are decided at implementation.
+
+### 2026-12-31 14:50:51.764+01:00 - Category column and labels table (FEAT feat-48-node-edge-spec, Task 130.140)
+
+Updated for the changed description of REQ 74be7451-2b4a-4173-827f-098ccf795fe4 (QA 0f5ed941-4c05-498d-9330-e72c7e2f6194 4.0010): new AC-008 tests the category column and the table `entity_labels` with their indexes.
 
 ### 2026-12-22 19:04:14.992+01:00 - Run-time limit with default (FEAT feat-4-spike-cmp, Task 135.120 follow-up)
 

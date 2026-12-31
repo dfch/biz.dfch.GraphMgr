@@ -4,8 +4,8 @@ created: '2026-10-13T04:14:06.574+02:00'
 id: d20e1a61-7dad-4978-812b-53f35287acf4
 status: draft
 type: req
-updated: '2026-12-24T23:48:58.013+01:00'
-version: 1.0.0
+updated: '2026-12-31T14:50:55.743+01:00'
+version: 1.1.0
 ---
 
 # Per-Line Parse and Validation Failure Isolation
@@ -14,7 +14,7 @@ IF a line of a shard file fails to parse, fails validation against its type, lie
 
 ## Description
 
-Hand edits and git operations outside the API can leave invalid lines (REQ 2fdb2f37-bba8-479a-9bbb-50a2127e7132); merge-conflict markers are invalid lines. Failure isolation is per line, and a shard that contains invalid lines is read-only for the API until it is fixed (DEC 1aa08a7f-1dce-4b15-a1ba-ca2367ad2da5, S7), so that an API rewrite of the shard cannot silently drop the invalid lines. No process crash results. Under the validation policy P-c (REQ 2d49ee21-71f5-41a3-9c2a-08a3207b2a9c) an entity can be excluded after ready, when the background validation finds it invalid; the owner accepted this on 2026-12-21. A delete of a node whose cascade touches a read-only shard is rejected as a whole (REQ 8e0cf285-e2d4-4a31-b1e2-cdf55f7d36f7). These are local failures: each can be decided from the line and its own shard. An otherwise valid edge whose `src` or `dst` does not resolve to a valid node, or whose endpoint node type is not allowed, depends on node lines in other shards; it is not an invalid line but a dangling edge, which stays loaded and does not make its shard read-only (REQ e3883e45-2df2-46c0-8a18-1178f86c3ae6).
+Hand edits and git operations outside the API can leave invalid lines (REQ 2fdb2f37-bba8-479a-9bbb-50a2127e7132); merge-conflict markers are invalid lines. A line also fails validation when it has a top-level property that is neither a core attribute nor declared by the entity's type, when it holds a `null` value for a core attribute, or when it holds `"category":""` (DEC f7335480-5dcf-4d42-86e6-c3ba0f859c21, REQ 87690a56-57c3-49ca-a1c5-5d344e6bb7f2); for an entity whose type does not resolve, its properties cannot be checked. A line that is valid but not in the canonical form of DEC f7335480-5dcf-4d42-86e6-c3ba0f859c21 (other key order, white space, a default value written out) is not an invalid line; it is loaded and kept as it is. Failure isolation is per line, and a shard that contains invalid lines is read-only for the API until it is fixed (DEC 1aa08a7f-1dce-4b15-a1ba-ca2367ad2da5, S7), so that an API rewrite of the shard cannot silently drop the invalid lines. No process crash results. Under the validation policy P-c (REQ 2d49ee21-71f5-41a3-9c2a-08a3207b2a9c) an entity can be excluded after ready, when the background validation finds it invalid; the owner accepted this on 2026-12-21. A delete of a node whose cascade touches a read-only shard is rejected as a whole (REQ 8e0cf285-e2d4-4a31-b1e2-cdf55f7d36f7). These are local failures: each can be decided from the line and its own shard. An otherwise valid edge whose `src` or `dst` does not resolve to a valid node, or whose endpoint node type is not allowed, depends on node lines in other shards; it is not an invalid line but a dangling edge, which stays loaded and does not make its shard read-only (REQ e3883e45-2df2-46c0-8a18-1178f86c3ae6).
 
 ## Characteristics
 
@@ -52,6 +52,7 @@ First design discussion 2026-10-10/11 (`docs/history/first-conversation.md` sect
 
 ### Decisions
 
+- DEC f7335480-5dcf-4d42-86e6-c3ba0f859c21: Stored Line Format of Nodes and Edges
 - DEC 1aa08a7f-1dce-4b15-a1ba-ca2367ad2da5: Change Detection: Throttled Stat Sweep plus Filesystem Watcher, Failure Isolation per Line
 - DEC d44f7a55-6234-47ba-b0b8-a7fcae1b06b9: In-Memory Model and Cold Start: Objects with an Optional Read-Only SQLite Index, Full Rebuild on Every Start
 
@@ -65,3 +66,4 @@ First design discussion 2026-10-10/11 (`docs/history/first-conversation.md` sect
 - 2026-12-24, owner decision (FEAT feat-22-spec-followup, Task 167.100; review finding D4): statement extended. A node change, through the API or by a shard reload, re-validates the edge lines that reference that node in any shard, and the re-validation can release an edge shard. Reason: without it, an edge to a node deleted out of band was found only when its own shard was next reloaded, and restoring the node did not release the edge shard until that shard changed. Deciding: owner decision of 2026-12-24; consistent with DEC 1aa08a7f-1dce-4b15-a1ba-ca2367ad2da5 (failure isolation per line).
 - 2026-12-24, owner decision (FEAT feat-22-spec-followup, Task 168.110; review findings S1 and E2): the WHEN clause of the entry above was moved into its own REQ e3883e45-2df2-46c0-8a18-1178f86c3ae6 (Cross-Shard Edge Re-Validation on Node Change), limited to the reload path; this statement keeps only the release by re-validation. Reason: one requirement per statement, and API callers cannot choose node ids, so the API path needs no re-validation.
 - 2026-12-24, owner decision (FEAT feat-22-spec-followup, Task 169.110; option B): statement limited to local failures; the edge conditions (missing endpoint node, endpoint constraint violated) and the release by re-validation are removed. Such edges are dangling edges (REQ e3883e45-2df2-46c0-8a18-1178f86c3ae6): they stay loaded, and their shards stay writable. This reverses the part of the owner decision of 2026-12-22 (RSK 6342b261-1cd0-4cdb-8ceb-70c284b8e2dd) that made them invalid lines. Reason: a failure that depends on other files should not lock a shard that nobody touched.
+- 2026-12-31, FEAT feat-48-node-edge-spec (Task 130.140), from QA 0f5ed941-4c05-498d-9330-e72c7e2f6194 5.0010 and 1.0020: Description: an unknown top-level property, a `null` value for a core attribute and `"category":""` are validation failures; a valid but non-canonical line is not an invalid line. The statement is unchanged. Deciding DEC: DEC f7335480-5dcf-4d42-86e6-c3ba0f859c21.

@@ -44,7 +44,7 @@ note right
 end note
 end
 alt The changed shard removes, restores, changes or invalidates a node that has edges in other shards
-p4 -> p4: As part of the reload, under the single write lock, GraphMgr re-evaluates the dangling status of every edge in any shard whose `src` or `dst` is that node.
+p4 -> p4: As part of the reload, under the single write lock, GraphMgr re-evaluates the dangling state of every edge in any shard whose `src` or `dst` is that node.
 p4 -> Developer: If the node was removed, made invalid, or changed so that an edge type no longer allows it, each such edge is now dangling: it stays in the in-memory graph and unchanged in its shard file, is reported to the developer, is not followed by traversals, and has the `dangling` flag set in its SQL index row; its shard stays writable.
 p4 -> p3: If the node was restored or fixed (its line put back or corrected outside the API), each such edge is active again and its `dangling` flag is cleared. The developer can also delete dangling edges, outside the API or through the API. (A node deletion through the API cascades to its edges instead.)
 note right

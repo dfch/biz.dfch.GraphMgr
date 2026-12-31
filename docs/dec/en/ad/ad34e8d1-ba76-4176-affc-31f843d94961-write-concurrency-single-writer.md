@@ -4,8 +4,8 @@ created: '2026-12-21T15:48:02.367+01:00'
 id: ad34e8d1-ba76-4176-affc-31f843d94961
 status: accepted
 type: dec
-updated: '2026-12-24T23:50:12.685+01:00'
-version: 1.0.0
+updated: '2026-12-31T16:07:52.444+01:00'
+version: 1.1.0
 ---
 
 # Write Concurrency: Single Writer
@@ -116,6 +116,10 @@ Rejected: a shard holds entities of many types (DEC 0256d6fe-e130-4d77-a48c-2201
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-31 16:07:27.411+01:00 - Wording of the derived states (FEAT feat-48-node-edge-spec, Task 140.110)
+
+The derived states of entities and shards are named `dangling`, `readOnly` and `missingType` and are never called "status" (QA 0f5ed941-4c05-498d-9330-e72c7e2f6194 1.0090 (v)): "status" now means only the stored core attribute of REQ 87690a56-57c3-49ca-a1c5-5d344e6bb7f2. Where the text above and its earlier Updates entries say "dangling status", read "dangling state". The body above is as of acceptance.
 
 ### 2026-12-24 23:50:10.000+01:00 - Shard reloads under the same lock (FEAT feat-22-spec-followup)
 

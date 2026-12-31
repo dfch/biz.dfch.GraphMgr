@@ -4,8 +4,8 @@ created: '2026-12-22T19:09:14.278+01:00'
 id: 5935cd24-3ab2-4c5f-8c1e-17b1932450c7
 status: draft
 type: vcr
-updated: '2026-12-22T19:09:38.843+01:00'
-version: 1.0.0
+updated: '2026-12-31T18:27:34.701+01:00'
+version: 1.1.0
 ---
 
 # Verification of Type Extension without Code Deployment
@@ -30,7 +30,7 @@ On an installed GraphMgr whose binaries are not changed, adding a JSON Schema fi
 
 1. Install GraphMgr from its release artifact; record a SHA-256 hash of every installed file.
 2. Start GraphMgr; attempt to create a node of type `Machine`; assert that it is rejected as an unknown type. Stop GraphMgr.
-3. Add `schemas/node/Machine.json` with one required string attribute `serial`.
+3. Add `schemas/node/Machine.json`, whose envelope declares the namespace `Company.Product.Types` and the version `1.0.0`, with one required string attribute `serial`.
 4. Start GraphMgr; create a node of type `Machine` with `serial`; assert that it is accepted. Create one without `serial`; assert that it is rejected.
 5. Assert that type discovery lists `Machine` with the added schema (REQ cf5e9eaf-f960-46e2-8cb2-525fdb7986d9).
 6. Assert that every installed file has the hash of step 1 and that no file was added to the installation directory.
@@ -41,7 +41,7 @@ The same holds for an edge type added under `schemas/edge/`, including the endpo
 
 #### Test Steps
 
-1. With the installation of AC-001, stop GraphMgr, add the node type `schemas/node/Service.json` and `schemas/edge/RunsOn.json` with an envelope that allows src type `Service` and dst type `Machine`, and one optional attribute `since`.
+1. With the installation of AC-001, stop GraphMgr, add the node type `schemas/node/Service.json` and `schemas/edge/RunsOn.json` with envelopes that declare the namespace `Company.Product.Types` and the version `1.0.0`, the edge type's allowing src type `Company.Product.Types.V1_0_0.Service` and dst type `Company.Product.Types.V1_0_0.Machine`, and one optional attribute `since`.
 2. Restart GraphMgr; create an edge of type `RunsOn` from a `Service` node to a `Machine` node; assert that it is accepted.
 3. Attempt an edge of type `RunsOn` from a `Machine` node to a `Service` node; assert that it is rejected (REQ dbf313a2-9d40-4d7b-9938-2ebb4b43d816).
 4. Assert that every installed file has the hash of step 1 of AC-001.
@@ -59,6 +59,10 @@ The REQ does not require that a type added while GraphMgr runs is enabled withou
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-31 18:27:00.733+01:00 - Namespaces in envelopes (FEAT feat-48-node-edge-spec (Task 150.110))
+
+Final review finding B6: since DEC 3b3bb6f1-a637-4ab6-bc65-17518bc39105 the envelope of a JSON type declares its namespace and version, and type names are full .NET names; the envelopes in the test steps declare `Company.Product.Types` and `1.0.0`, and the allowed endpoint types are full type strings.
 
 ### 2026-12-22 19:07:01.834+01:00 - Created
 

@@ -4,8 +4,8 @@ created: '2026-12-22T18:47:37.626+01:00'
 id: ff131e0d-d6de-4e8b-92a4-9e8a11a30279
 status: draft
 type: vcr
-updated: '2026-12-25T00:23:53.103+01:00'
-version: 1.0.0
+updated: '2026-12-31T14:47:01.000+01:00'
+version: 1.1.0
 ---
 
 # Verification of Typed Entity
@@ -14,7 +14,7 @@ version: 1.0.0
 
 REQ 2026f706-e8cd-42c7-be67-db7746c16374: Typed Entity
 
-This record defines how the common core of nodes and edges is verified: every entity carries the core attributes id (lowercase canonical UUID), type, schema_version, name, optional description, created and updated, plus type-specific attributes validated against its type definition; id, type and created are immutable; created, updated and schema_version are set by GraphMgr, which ignores caller-supplied values for them; all other attributes are updatable in place.
+This record defines how the common core of nodes and edges is verified: every entity carries the core attributes id (lowercase canonical UUID), type, name, description, category, status, labels, created and updated, plus type-specific attributes validated against its type definition; id, type and created are immutable; created and updated are set by GraphMgr, which ignores caller-supplied values for them; all other attributes are updatable in place. Category, status and labels are verified in VCR 7cc7e93d-d59e-4454-ad80-bf3b656acbda, the ETag and writes that change no value in VCR d88bf73d-6208-4462-aeb6-344738bda0fd.
 
 ## Coverage
 
@@ -24,13 +24,13 @@ full
 
 ### AC-001 (Test): A created node and a created edge carry all core attributes
 
-Each entity created through the core library has id, type, schema_version, name, created and updated, and description when one is given; the id is a lowercase canonical UUID.
+Each entity created through the core library has id, type, name, description, category, status, labels, created and updated; a description that is not given is `""`; the id is a lowercase canonical UUID; there is no `schema_version`, no `createdBy` and no `updatedBy`.
 
 #### Test Steps
 
 1. Create a node with a name and no description, and a node and an edge with a name and a description.
 2. Read each entity and its shard line.
-3. Assert that each holds id, type, schema_version, name, created and updated, that the description is present only where it was given, and that the id matches `^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`.
+3. Assert that each holds id, type, name, created and updated, that the description is `""` where none was given and the given text otherwise, that no entity and no line holds `schema_version`, `createdBy` or `updatedBy`, and that the id matches `^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`.
 4. Attempt to create a node and an edge without a name; assert that both are rejected (name is required, owner decision K1).
 
 ### AC-002 (Test): A line whose id is not a lowercase canonical UUID is not loaded as an entity
@@ -63,16 +63,16 @@ An update that tries to change the id or the type is rejected, and the stored en
 3. Assert that each update is rejected and that the shard line of the entity is byte-identical to its state before the update.
 4. For each, submit an update that changes only created; assert that the stored created is unchanged.
 
-### AC-005 (Test): Caller-supplied created, updated and schema_version are ignored and overwritten by GraphMgr
+### AC-005 (Test): Caller-supplied created and updated are ignored and overwritten by GraphMgr
 
-Whatever values a caller sends for created, updated and schema_version, the write is accepted, the caller's values are ignored, and the stored values are the ones GraphMgr sets: created is the time of the create, updated is the time of the last write, and schema_version is the version of the type definition used for validation. A client can therefore send back an entity it has read.
+Whatever values a caller sends for created and updated, the write is accepted, the caller's values are ignored, and the stored values are the ones GraphMgr sets: created is the time of the create and updated is the time of the last write, both in UTC with millisecond precision. A client can therefore send back an entity it has read.
 
 #### Test Steps
 
-1. Create a node and an edge with a fixed test clock, sending created, updated and schema_version values that differ from GraphMgr's.
-2. Assert that both creates are accepted, that the stored created and updated equal the clock time, and that schema_version equals the version of the type definition; no caller value is stored.
-3. Read the node, advance the clock, change its name in the read entity, and send the whole entity back as an update with its created, updated and schema_version unchanged from the read; assert that the update is accepted, that created is unchanged, and that updated equals the new clock time.
-4. Send an update of the edge with created, updated and schema_version values that differ from the stored ones (but with the stored id and type); assert that the update is accepted, that created and schema_version keep their stored values, and that updated equals the clock time.
+1. Create a node and an edge with a fixed test clock, sending created and updated values that differ from GraphMgr's.
+2. Assert that both creates are accepted and that the stored created and updated equal the clock time; no caller value is stored.
+3. Read the node, advance the clock, change its name in the read entity, and send the whole entity back as an update with its created and updated unchanged from the read; assert that the update is accepted, that created is unchanged, and that updated equals the new clock time.
+4. Send an update of the edge with created and updated values that differ from the stored ones (but with the stored id and type); assert that the update is accepted, that created keeps its stored value, and that updated equals the clock time.
 
 ### AC-006 (Test): All other attributes are updated in place
 
@@ -84,6 +84,23 @@ name, description and type-specific attributes of a node and of an edge are upda
 2. Update the name, the description and one type-specific attribute of each.
 3. Assert that each entity keeps its id, returns the new values, and that only the shards that hold the two entities changed.
 
+### AC-008 (Test): The type is the full .NET name of the entity's type
+
+#### Test Steps
+
+1. Create an entity of the built-in node type, one of a C# custom type in the namespace `Company.Product.Types.V1_0_0`, and one of a JSON type whose envelope declares that namespace and version.
+2. Assert that their types are `Biz.Dfch.GraphMgr.Model.Node`, `Company.Product.Types.V1_0_0.<class name>` and `Company.Product.Types.V1_0_0.<type name>`, in the entities and in the lines (DEC 3b3bb6f1-a637-4ab6-bc65-17518bc39105).
+
+### AC-009 (Test): Rules of name and description
+
+#### Test Steps
+
+1. Create nodes whose names contain CR, LF, U+0085, U+2028 or U+2029; assert that each write is rejected.
+2. Create two nodes with the same name; assert that both are accepted.
+3. Create a node whose description has several lines; assert that it is accepted unchanged.
+4. Create a node with a name and with a description of 4 096 Unicode code points each (also made of emoji); assert that it is accepted; with 4 097, assert that each write is rejected.
+5. Create a node whose name or description contains a lone UTF-16 surrogate; assert that the write is rejected.
+
 ## More Information
 
 Deciding DEC: DEC 39d5bf8d-8be2-4cd9-8f9b-4c463225b28d (type definition by JSON Schema or C# class); DEC 2c4a32c5-c9a7-4ad7-8740-53288b3ff15b (typed nodes and first-class edges); DEC 0256d6fe-e130-4d77-a48c-2201ef13b856 (lowercase id prefix selects the shard). Related REQs: REQ 7eeb13d8-c1bd-45b8-8b24-bca94c2998f9 (node; VCR 1f3c66a5-8bf0-4ffd-930f-6b4a51cdbc21), REQ 3d4b0381-c825-474b-acaf-3ada75a0ee56 (edge; the immutability of src and dst is verified in VCR 05aaee87-40b0-4d7e-b572-67337dbd2aaf), REQ c555b7c1-c3ab-4f28-a38c-ec1bb1003e53, REQ 236762c5-58b5-4546-ae8c-b35fa6c2918b, REQ 8500785d-3cc5-4e9b-ba0b-f4fd43f4d8ff. This record replaces the verification scope of the superseded REQ 427c23c8-e353-43f2-bb06-b361de9e1e1d and REQ aa717653-f7a0-49cb-a992-051fd93f3ac3, which had no VCR.
@@ -91,6 +108,10 @@ Deciding DEC: DEC 39d5bf8d-8be2-4cd9-8f9b-4c463225b28d (type definition by JSON 
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-31 14:46:49.365+01:00 - Amended for QA 0f5ed941 (FEAT feat-48-node-edge-spec, Task 130.100)
+
+Updated for the changed statement of REQ 2026f706-e8cd-42c7-be67-db7746c16374: `schema_version` is removed from Verifies, AC-001 and AC-005; the description is required with the default `""` (AC-001); category, status and labels are core attributes, verified in VCR 7cc7e93d-d59e-4454-ad80-bf3b656acbda. New AC-008 tests the type string (DEC 3b3bb6f1-a637-4ab6-bc65-17518bc39105), new AC-009 the rules of name and description (QA 0f5ed941-4c05-498d-9330-e72c7e2f6194 1.0080). AC-007 stays unused; it moved to VCR 975c2f85-799d-4ddd-bfec-53d2ec2d908d on 2026-12-25.
 
 ### 2026-12-25 00:24:00.000+01:00 - AC-007 moved to VCR 975c2f85 (FEAT feat-22-spec-followup, Task 161.100)
 
