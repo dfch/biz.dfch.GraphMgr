@@ -4,7 +4,7 @@ created: '2026-12-30T07:20:29.642+01:00'
 id: 4bc8e055-f857-4eda-a2c6-8cf53e0141fb
 status: draft
 type: txt
-updated: '2026-12-30T07:20:35.460+01:00'
+updated: '2026-12-31T08:57:35.890+01:00'
 version: 1.0.0
 ---
 
@@ -50,6 +50,10 @@ This note hands the work of the session of 2026-12-28 to 2026-12-30 over to the 
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-31 08:57:22.939+01:00 - Second review done
+
+The branch was pushed on 2026-12-30. A second independent review (2026-12-31) verified the cleanup of QA 0f5ed941 and found the summary not yet safe as the only source. The owner then decided six further points (status trimming, length and declared-list rules; the namespace of JSON types from a required envelope field, QA 6395a109 7.0060; no limit on the number of labels; `files` add and remove details; case-insensitive status filters; a write that changes no value does not rewrite the line). Both QAs were corrected, "Decisions in force (as of 2026-12-31)" was rewritten, the 0.0010 list was extended (UC 7f0637c2, UC 0b1ae5ce, REQ 74be7451, VCR 076c5618, DEC 2c4a32c5), and the tests use full .NET type names. Next step unchanged: open the pull request after the owner's approval, then the REQ and DEC work of 0.0010.
 
 ### 2026-12-30 07:20:29.642+01:00 - Created
 

@@ -4,7 +4,7 @@ created: '2026-12-28T06:20:06.537+01:00'
 id: 6395a109-4b6d-40b9-aa65-7bc7c5d25517
 status: draft
 type: qa
-updated: '2026-12-30T00:51:38.269+01:00'
+updated: '2026-12-31T08:54:11.820+01:00'
 version: 2.0.0
 ---
 
@@ -16,7 +16,7 @@ version: 2.0.0
 
 This Q&A record captures the design discussion of 2026-12-27 and 2026-12-28 between the project owner and an AI assistant about the GraphMgr type system: how an entity's type is identified, how type definitions evolve, and what happens to entities whose type no longer resolves. It was conducted in session ses_d4749d234ffe177CZMtaS2BxK1. It follows up QA 797b22c3-dd5d-4a66-ac74-64a1f1ce36ee question 7.0020 (type evolution), tracked as GitHub issue #29, and builds on the accepted DEC 39d5bf8d (Type Definitions: JSON Schema or C# Class per Type, Never Both; the envelope format beyond `allowedSrcTypes`/`allowedDstTypes` and the names of the C# attributes are decided at implementation) and REQ 2026f706 (Typed Entity).
 
-No decision was made in this session: the owner deferred all decisions on 2026-12-28 because the project is still in the design phase. Later, in the session of QA 0f5ed941-4c05-498d-9330-e72c7e2f6194, the owner answered 7.0010, 7.0020 and 7.0030 (2026-12-29 and 2026-12-30); those answers are recorded under the questions. Following the convention of QA 797b22c3, the recommendations below are suggestions to make answering easier, not decisions; recorded owner leanings are leanings, not decisions. The answers stay pending.
+No decision was made in this session: the owner deferred all decisions on 2026-12-28 because the project is still in the design phase. Later, in the session of QA 0f5ed941-4c05-498d-9330-e72c7e2f6194, the owner answered 7.0010, 7.0020 and 7.0030 (2026-12-29 and 2026-12-30); those answers are recorded under the questions. Following the convention of QA 797b22c3, the recommendations below are suggestions to make answering easier, not decisions; recorded owner leanings are leanings, not decisions.
 
 The questions sit under Maintainability: 7.0020, 7.0030, 7.0040 and 7.0070 fall within GitHub issue #29 (type evolution); the others refine the implementation-time decisions deferred by DEC 39d5bf8d. The other categories are intentionally empty: the discussion concerned the type system only. The raw input of the session is under Raw Requirements.
 
@@ -48,7 +48,7 @@ public class MyNode : Node
 Key owner statements, verbatim (2026-12-27/28):
 
 - "My idea to define Node and Edge types is that file."
-- "For all JSON defined type, we assume a convention based namespace (example: Biz.Dfch.GraphMgr.CustomTypes). Each JSON type has a name (example: MyCustomType). The 'type' then becomes 'Biz.Dfch.GraphMgr.CustomTypes.MyCustomType'. [...] We make every JSON type derive from built-in Node."
+- "For all JSON defined type, we assume a convention based namespace (example: Biz.Dfch.GraphMgr.CustomTypes). Each JSON type has a name (example: MyCustomType). The 'type' then becomes 'Biz.Dfch.GraphMgr.CustomTypes.MyCustomType'. [...] We make every JSON type derive from built-in Node." [Replaced 2026-12-30/31: user types use their own namespace, not `Biz.Dfch.GraphMgr.*`; a JSON type declares its namespace in its envelope (7.0010, 7.0060).]
 - "If a user changes its custom type, it is the same, as if a user changed a SQL schema. (a) we can scan the nodes and edges for a missing type. (b) we can always render it as a 'Node' type (and would not show the additional attributes)."
 - "We do not want decisions at this time, because we are still in a design phase."
 - "Create an interface." (scratch note, written twice above the base classes)
@@ -74,7 +74,7 @@ Key owner statements, verbatim (2026-12-27/28):
 >
 > *Context:* The type string appears in every stored JSONL line, in the `allowedSrcTypes` and `allowedDstTypes` of an edge type (REQ dbf313a2) and in type discovery (REQ cf5e9eaf). DEC 39d5bf8d refuses startup when one type name is defined both ways; that guard only works if type names are comparable across both definition mechanisms. The verification records use simple names (`Machine`, `Service`, `RunsOn` in VCR 5935cd24; `P`, `Q`, `S`, `D` in VCR 5bd9544e).
 >
-> *Options:* (a) an explicit stable name per definition — an attribute on the C# class, an identity in the schema — decoupled from the class name and the file location; (b) a fully qualified name derived from the definition's location — the class FQN for C# types; for JSON types a convention-based namespace (the owner's first sketch: `Biz.Dfch.GraphMgr.CustomTypes`, later revised to versioned namespaces, 7.0020) plus the schema file name; (c) a hybrid: simple names for display and constraints, FQNs internally.
+> *Options:* (a) an explicit stable name per definition — an attribute on the C# class, an identity in the schema — decoupled from the class name and the file location; (b) a fully qualified name derived from the definition's location — the class FQN for C# types; for JSON types a convention-based namespace (the owner's first sketch: `Biz.Dfch.GraphMgr.CustomTypes`, later revised to versioned namespaces, 7.0020; replaced 2026-12-31: a JSON type declares its own namespace in its envelope, 7.0060) plus the schema file name; (c) a hybrid: simple names for display and constraints, FQNs internally.
 >
 > *Recommendation:* open. Recorded consequences of option (b), for the owner's evaluation: type identity becomes tied to the definition's location — renaming a schema file or moving or renaming a class silently changes the `type` of stored entities; the same logical type defined twice under different names (for example a JSON type later provided as a C# class) becomes two distinct types that the DEC 39d5bf8d duplicate check cannot detect; the namespace partition holds only if the duplicate check also rejects a loaded C# assembly that claims the JSON convention's namespace.
 
@@ -86,7 +86,7 @@ Owner answer (2026-12-30, after the review of QA 0f5ed941-4c05-498d-9330-e72c7e2
 >
 > *Context:* Every entity carries a `schema_version` (REQ 2026f706), but no rule gives it a meaning (issue #29, carried from QA 797b22c3 question 7.0020, whose territory this question continues). Adding a required field would invalidate every existing entity of that type; under the validation policy (REQ 2d49ee21) an invalid line is excluded and its shard becomes read-only (REQ d20e1a61). GraphMgr makes no git commits (DEC 9bfe464d), so a migration would rewrite shards and the user commits.
 >
-> *Options:* (from issue #29) (a) types may only change in compatible ways (new optional fields); a breaking change needs a new type; (b) a breaking change raises the version and comes with a migration that rewrites the affected shards; (c) old versions of a type definition are kept, and each entity is validated against the version it declares. The 2026-12-27/28 discussion gave (c) a concrete shape — a **versioned namespace**: the version is part of the type identity, e.g. `Biz.Dfch.GraphMgr.Types.V1_0_0.MyNode` (the semver segment uses underscores, so a dot stays the namespace separator). A breaking change ships as a new version segment; a compatible change (a new optional field) stays in the same version. Old entities keep their versioned type string and validate against the old schema while the old version stays loaded; nothing migrates. An entity never upgrades in place — `type` is immutable (REQ 2026f706), so a v2 entity is a delete plus a create. Edge endpoint constraints pin versions explicitly, which also allows constraining to a version.
+> *Options:* (from issue #29) (a) types may only change in compatible ways (new optional fields); a breaking change needs a new type; (b) a breaking change raises the version and comes with a migration that rewrites the affected shards; (c) old versions of a type definition are kept, and each entity is validated against the version it declares. The 2026-12-27/28 discussion gave (c) a concrete shape — a **versioned namespace**: the version is part of the type identity, e.g. `Biz.Dfch.GraphMgr.Types.V1_0_0.MyNode` [example replaced 2026-12-30: user types use their own namespace, e.g. `Company.Product.Types.V1_0_0.MyNode`] (the semver segment uses underscores, so a dot stays the namespace separator). A breaking change ships as a new version segment; a compatible change (a new optional field) stays in the same version. Old entities keep their versioned type string and validate against the old schema while the old version stays loaded; nothing migrates. An entity never upgrades in place — `type` is immutable (REQ 2026f706), so a v2 entity is a delete plus a create. Edge endpoint constraints pin versions explicitly, which also allows constraining to a version.
 >
 > *Recommendation:* option (c) in the versioned-namespace shape. Open sub-points: the rule for what counts as a breaking change (candidates: removing or narrowing a field, adding a required field, changing endpoint constraints; the rule is not written); version cleanup (7.0070).
 
@@ -144,11 +144,11 @@ TODO: answer pending (design phase; the owner deferred decisions on 2026-12-28).
 >
 > *Context:* The envelope format is deferred to implementation (DEC 39d5bf8d: "The format of the envelope of a JSON type (beyond allowedSrcTypes and allowedDstTypes) and the names of the C# attributes: decided at implementation"). Under versioned namespaces a JSON type must declare its version so the assembled type string is unambiguous; the schema directory locations (`schemas/node/`, `schemas/edge/` in VCR 5935cd24) predate the versioned scheme.
 >
-> *Options:* (a) an envelope field, e.g. `version: "1.0.0"`, assembled into the type string with the convention's namespace; (b) a path convention, e.g. `schemas/types/V1_0_0/MyNode.json`; (c) both, with a startup consistency check.
+> *Options:* (a) an envelope field, e.g. `version: "1.0.0"`, assembled into the type string with the convention's namespace [the convention namespace is replaced 2026-12-31 by a namespace field in the envelope; see the owner answer below]; (b) a path convention, e.g. `schemas/types/V1_0_0/MyNode.json`; (c) both, with a startup consistency check.
 >
 > *Recommendation:* open; (a) is the smallest change to the deferred envelope decision.
 
-TODO: answer pending (design phase; the owner deferred decisions on 2026-12-28).
+Owner answer (2026-12-31, after the second review of QA 0f5ed941-4c05-498d-9330-e72c7e2f6194): option (a), extended. The envelope of a JSON type declares a required `namespace` (for example `Company.Product.Types`) and its `version`; GraphMgr assembles the type string from namespace, version segment and type name, for example `Company.Product.Types.V1_0_0.MyNode`. A JSON type without a version is an unversioned type (`Company.Product.Types.MyNode`). The namespace must not start with `Biz.Dfch.GraphMgr`. The exact names of the envelope fields are decided at implementation (DEC 39d5bf8d-8be2-4cd9-8f9b-4c463225b28d). As recorded for 7.0010, renaming or moving a type makes it a new type.
 
 > **7.0070**: How do old type versions accumulate, and when may one be dropped?
 >

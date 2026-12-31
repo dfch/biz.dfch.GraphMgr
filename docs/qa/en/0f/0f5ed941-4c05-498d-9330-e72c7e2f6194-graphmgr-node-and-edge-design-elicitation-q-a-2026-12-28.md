@@ -4,7 +4,7 @@ created: '2026-12-28T19:05:25.084+01:00'
 id: 0f5ed941-4c05-498d-9330-e72c7e2f6194
 status: draft
 type: qa
-updated: '2026-12-30T00:51:21.493+01:00'
+updated: '2026-12-31T08:54:50.287+01:00'
 version: 2.0.0
 ---
 
@@ -79,8 +79,13 @@ Owner remark (2026-12-29): after all other questions are answered, this question
   - Reword "dangling status" and "read-only status" (1.0090 (v)) also in REQ 6d237d5a-0bab-4bce-b331-51d4a2c008c2, REQ 0acf8b18-5a02-4a84-a210-c5f634f91fc7, QA 6395a109 question 7.0040, and in DEC ad34e8d1-ba76-4176-affc-31f843d94961 through an Updates entry (the DEC is accepted).
   - Amend REQ 8500785d-3cc5-4e9b-ba0b-f4fd43f4d8ff (C# Types): the allow-list names `Biz.Dfch.GraphMgr.Model` as the type API.
   - Amend REQ 82eed120-84d0-4ae9-b9c3-f0bf4f6d05fa (traversal filters beyond type) and REQ 74be7451-2b4a-4173-827f-098ccf795fe4 (labels table) for 4.0010, in addition to the input to issue #27.
-  - Align the UCs and VCRs that still use `schema_version` or `attachments`: UC 0b1ae5ce, UC 247fe425, UC 98135519, VCR ff131e0d, VCR 1f3c66a5, VCR d4639566, VCR 36719e74.
+  - Align the UCs and VCRs that still use `schema_version` or `attachments`: UC 0b1ae5ce-bc8e-4e11-beb8-3b75455dfec8, UC 247fe425-e8d7-4eea-b8aa-1740da4ed943, UC 98135519-b97e-4df0-8386-45ee5a2fb66d, VCR ff131e0d-d6de-4e8b-92a4-9e8a11a30279, VCR 1f3c66a5-8bf0-4ffd-930f-6b4a51cdbc21, VCR d4639566-8f57-4722-bfbc-7a59d010a9e2, VCR 36719e74-8826-423c-9fb8-eb6500ed3188.
   - Record the answer to QA 6395a109 question 7.0010 (type string, 7.0030 above) in the DEC on type identity and versions.
+- *Added after the second review of 2026-12-31:*
+  - Reword "dangling status" (1.0090 (v)) also in UC 7f0637c2-9989-4d06-b1de-7c8a402aa17b and UC 0b1ae5ce-bc8e-4e11-beb8-3b75455dfec8, and "derived status" in REQ 74be7451-2b4a-4173-827f-098ccf795fe4.
+  - Align VCR 076c5618-38d7-47b4-a2e5-5c419f6479ec, which still speaks of the attachments of a deleted node (`files`).
+  - DEC 2c4a32c5-c9a7-4ad7-8740-53288b3ff15b (accepted) lists `schema_version` in the core set; add an Updates entry.
+  - Record the namespace of JSON types (QA 6395a109 question 7.0060, answered 2026-12-31) in the DEC on type identity and versions.
 
 ## Functional Suitability
 
@@ -138,7 +143,7 @@ Recommendation for the open point: at most one category, held as a list with a m
 
 Owner answer (2026-12-28), second part:
 
-- *C# shape (answered):* the categories loaded from JSON derive from an interface, so they have names at compile time (the interface and the base class) and at run time (the emitted classes). `ICategory` has the single property `Value`. `Category` is the class that wraps the value, implements `ICategory`, and converts implicitly to `string`. C# allows no user-defined conversion on an interface, so `Node` and `Edge` expose the property as `Category`, and the emitted categories derive from `Category`. `Category.Uncategorised` is built in.
+- *C# shape (answered) [Replaced 2026-12-29: a category is a plain string, there is no `ICategory` and no `Category` class; see the final shape below]:* the categories loaded from JSON derive from an interface, so they have names at compile time (the interface and the base class) and at run time (the emitted classes). `ICategory` has the single property `Value`. `Category` is the class that wraps the value, implements `ICategory`, and converts implicitly to `string`. C# allows no user-defined conversion on an interface, so `Node` and `Edge` expose the property as `Category`, and the emitted categories derive from `Category`. `Category.Uncategorised` is built in.
 - *Cardinality (narrowed, still open):* either a list, built and implemented as a list from the start, or exactly one required category with `Uncategorised` as the default. A list that is limited to one by configuration is rejected as a half measure.
 - *Stored size (side note):* the categories could be modelled as string enums to save space in the shard lines.
 
@@ -153,7 +158,7 @@ Recommendation: (A), exactly one required category with the default `Uncategoris
 
 Owner answer (2026-12-28), cardinality: (A), exactly one required category with the default `Uncategorised`. The owner objected to two points of the analysis:
 
-- *Hierarchical paths (C) do not save space:* a path value such as `infrastructure/compute` grows with every level, which defeats the space saving. Consequence: if a hierarchy is wanted, it belongs in the configuration (each category names its parent), and the stored value stays one short key. This gives the hierarchy without longer lines; a filter on a parent expands to its children when the configuration is loaded. (C) in the path form is withdrawn.
+- *Hierarchical paths (C) do not save space:* a path value such as `infrastructure/compute` grows with every level, which defeats the space saving. Consequence: if a hierarchy is wanted, it belongs in the configuration (each category names its parent), and the stored value stays one short key. This gives the hierarchy without longer lines; a filter on a parent expands to its children when the configuration is loaded. (C) in the path form is withdrawn. [Replaced 2026-12-30: there is no hierarchy, also not in the configuration; see the answers of 2026-12-30 below.]
 - *Numbers and reordering:* the configuration can be a map from a stored value to a name, so each category has an explicit, stable key; a duplicate key is detected when the configuration is loaded. This removes the reordering argument against numbers.
 
 Remaining comparison of the stored key, number versus short string, with the same configuration map and the same stability rules:
@@ -165,7 +170,7 @@ Remaining comparison of the stored key, number versus short string, with the sam
 
 Recommendation: a configuration map with explicit, stable short string keys (for example `infra` mapped to the name "Infrastructure"), keys never reused, removed categories kept as retired, a hierarchy (if wanted) as a parent reference in the configuration, and the default omitted from the line. A short string key costs about 2 % of line size against a number and keeps the lines readable.
 
-Owner answer (2026-12-28), stored key: a string. GraphMgr does not limit the length of a category key; the owner accepts the risk of longer lines, so that hierarchical names (for example `infrastructure/compute`) stay possible as keys. The other rules of the recommendation stand as recommendations: an explicit configuration map from key to name, keys never reused, removed categories kept as retired, and the default omitted from the line.
+Owner answer (2026-12-28), stored key: a string. GraphMgr does not limit the length of a category key; the owner accepts the risk of longer lines, so that hierarchical names (for example `infrastructure/compute`) stay possible as keys. The other rules of the recommendation stand as recommendations: an explicit configuration map from key to name, keys never reused, removed categories kept as retired, and the default omitted from the line. [Replaced 2026-12-29 and 2026-12-30: there is no map and there are no retired categories; an unknown category is displayed as it is; see below.]
 
 Owner answer (2026-12-28), emission: at runtime, from the JSON configuration, as plain `Category` objects; no class is emitted per category. Emitting classes would allow a category hierarchy built with inheritance, but there is no requirement for it. GraphMgr also defines a number of built-in categories in code, built with the rest of the program, so that code that uses them is checked at compile time. Every category is in effect a string: two category objects are the same category if their values are equal, whether their classes are the same or not.
 
@@ -212,7 +217,7 @@ Owner answer (2026-12-28): option (b), `labels`, as in Atlassian Jira: free text
 >
 > *Options:* (a) strict: GraphMgr rejects any value outside the rules; (b) normalising: GraphMgr trims, lowercases and NFC-normalises, then removes duplicates and sorts in ordinal order, and rejects only what normalisation cannot fix; (c) no rules: values are stored as given.
 >
-> *Recommendation:* (b): lowercase, a restricted character set, at most 64 characters per value, duplicates removed, stored in ordinal order (the same order rule as the lines in a shard, REQ c555b7c1). The limit on the count per entity is open; 32 is a starting point.
+> *Recommendation:* (b): lowercase, a restricted character set, at most 64 characters per value, duplicates removed, stored in ordinal order (the same order rule as the lines in a shard, REQ c555b7c1). The limit on the count per entity is open; 32 is a starting point. [Owner answers (2026-12-31, after the second review): no limit on the number of labels per entity; the size of the line bounds it. A limit is added only if the memory measurement needs one.]
 
 Owner input (2026-12-28): category keys are strings without a length limit (1.0020). The owner asked whether categories and labels should be case-sensitive or case-insensitive. Analysis:
 
@@ -269,7 +274,7 @@ Explanation, in plain terms (2026-12-28). The question is how a client changes t
 1. Client X reads the node, sees `[a]`, and wants to add `b`.
 2. Client Y reads the same node at the same time, also sees `[a]`, and wants to add `c`.
 
-- *(a) Replace only:* a client can only send the complete new list. X sends `[a, b]`, Y sends `[a, c]`. GraphMgr writes one after the other; the second write wins, so the node ends with `[a, c]` and the `b` of X is lost without any error. GraphMgr cannot detect this, because there is no revision number (1.0010).
+- *(a) Replace only:* a client can only send the complete new list. X sends `[a, b]`, Y sends `[a, c]`. GraphMgr writes one after the other; the second write wins, so the node ends with `[a, c]` and the `b` of X is lost without any error. GraphMgr cannot detect this, because there is no revision number (1.0010). [Since 2026-12-30 a write that carries an ETag detects this and is rejected (1.0010).]
 - *(b) Replace, plus add and remove:* in addition to (a), the API offers "add label `b`" and "remove label `a`". GraphMgr applies such an operation to the list as it is stored at that moment, under the write lock. X sends "add `b`", Y sends "add `c`", and the node ends with `[a, b, c]`; nothing is lost.
 - *(c) (b), plus bulk:* in addition, one call changes many entities, for example "add the label `urgent` to every node of type `Machine`". It touches many shards, and what happens when it fails half-way is the same open question as a batch write (QA 797b22c3, question 1.0110).
 
@@ -291,7 +296,7 @@ The SQL analogy: `UPDATE ... SET counter = 5` (the client computed 5 from an old
 
 Owner answer (2026-12-28): option (b), as recommended. The API replaces the whole list of labels, and also adds and removes single labels; the core library applies an add or a remove to the list as stored, under the write lock. Bulk operations (c) can come later.
 
-Owner answer (2026-12-28), scope: the same mechanism applies to `files` and to every list attribute of an entity, built-in or type-specific. Consequences (recommendations, not decided): an add or a remove on a list keeps the rules of that list — labels are canonicalised and sorted; `files` keeps its order, an added URI goes to the end, and an added URI that is already in the list (ordinal comparison) changes nothing; a remove of a value that is not in the list changes nothing and is not an error. Owner answers (2026-12-30, after the independent review): `files` holds no duplicates (ordinal comparison), also after a replace of the whole list; the first occurrence keeps its place. For a type-specific list of objects, a remove compares the JSON values; the core library recognises list attributes from the JSON Schema (`type: array`) or from the C# property type.
+Owner answer (2026-12-28), scope: the same mechanism applies to `files` and to every list attribute of an entity, built-in or type-specific. Consequences (recommendations, not decided): an add or a remove on a list keeps the rules of that list — labels are canonicalised and sorted; `files` keeps its order, an added URI goes to the end, and an added URI that is already in the list (ordinal comparison) changes nothing; a remove of a value that is not in the list changes nothing and is not an error. Owner answers (2026-12-30, after the independent review): `files` holds no duplicates (ordinal comparison), also after a replace of the whole list; the first occurrence keeps its place. Owner answers (2026-12-31, after the second review), `files`: an add appends the URI at the end; adding a URI that is already in the list changes nothing; removing a URI that is not in the list changes nothing and is not an error. For a type-specific list of objects, a remove compares the JSON values; the core library recognises list attributes from the JSON Schema (`type: array`) or from the C# property type.
 
 > **1.0070**: Which edge shapes are allowed: self-loops, parallel edges, and undirected edges?
 >
@@ -326,6 +331,7 @@ Owner answers (2026-12-28), follow-up:
 - *Owner decision K1:* the change is a technical detail, not a change of intent. Before, `description` was optional; now it is required, but `""` is both its default and a permitted value, so a caller still does not have to provide one. The wording of REQ 2026f706 is aligned when the REQ amendments of this record are made.
 - *`attachments` renamed to `files`:* the node attribute is `files`, a list of zero or more URIs (absolute, as before; not objects). REQ 7eeb13d8-c1bd-45b8-8b24-bca94c2998f9 and REQ 48bb3b36-18a3-44b9-808d-057d9da561e6 still use `attachments`; their wording is aligned with the REQ amendments. The C# draft uses `INode.Files` and `Node.Files`.
 - *Owner answers (2026-12-30, after the independent review):* `description` is plain text; clients may render it as Markdown, GraphMgr does not interpret it.
+
 Owner notes of 2026-12-28, kept verbatim; they are the input of the answers of this question, and the request to discuss "one or a list" is answered by the answer on `files` (a list):
 
 -- name is not unique. mandatory, cannot be empty or whitespace. Cannot contain CRLF 
@@ -354,7 +360,7 @@ Owner answers (2026-12-29):
 - *(ii) Default:* the empty string `""`. There are no built-in status values.
 - *(iii) Transitions:* (a), any status can follow any status.
 - *(iv) Behaviour:* (a), none; the status is data for filters.
-- *(v) Naming:* accepted; the derived states are named `dangling`, `read_only` and `missing_type`, never `status`.
+- *(v) Naming:* accepted; the derived states are named `dangling`, `read_only` and `missing_type`, never `status`. [Spelling replaced 2026-12-30: `dangling`, `readOnly`, `missingType`, see below.]
 
 Assessment of (i) (recommendation, not decided): (c) fits, and it absorbs the free-text alternative. A type declares its statuses in its definition (an envelope field such as `statuses` for a JSON type, an attribute on the class for a C# type; the names are decided at implementation, DEC 39d5bf8d-8be2-4cd9-8f9b-4c463225b28d). A type that declares no statuses accepts any text, which is the rule REQ dbf313a2-9d40-4d7b-9938-2ebb4b43d816 already applies to endpoint constraints (no declaration, no restriction). The built-in `Node` and `Edge` declare none, so their status is free text. Further rules:
 
@@ -372,6 +378,12 @@ Owner answers (2026-12-30, after the independent review):
 - *(i) Value set:* (c), as assessed above: a type may declare its statuses; GraphMgr then accepts only those and `""`, matched without regard to case and stored in the declared spelling; a type that declares none accepts any text, as the built-in `Node` and `Edge`. The names of the envelope field and of the C# attribute are decided at implementation (DEC 39d5bf8d-8be2-4cd9-8f9b-4c463225b28d).
 - *(v) Spelling of the derived states:* camelCase like every key GraphMgr defines (7.0020): `dangling`, `readOnly`, `missingType`.
 - *Status filters:* the same operators as the category (4.0010): "is" and "one of".
+
+Owner answers (2026-12-31, after the second review), status details (confirming the assessment above):
+
+- The status is trimmed and has at most 4 096 code points, like the category.
+- For a type that declares statuses: `""` is always allowed; a value outside the declared list is rejected; the input is matched without regard to case and stored in the declared spelling; a stored value that is not (or no longer) declared is displayed as it is, and the entity stays writable (an update that keeps it is accepted); a C# type inherits the declared statuses of its base type unless it declares its own; a change of the declared list is a change of the type definition and follows the type evolution rules (QA 6395a109).
+- Status filters match without regard to case, like category filters (4.0010).
 
 ## Performance Efficiency
 
@@ -422,7 +434,7 @@ Walk-through (2026-12-28). Categories and labels are only useful if a reader can
 *Part 4 — in-memory index for labels and categories.* The API queries run on the in-memory objects, not on SQL (DEC d44f7a55-6234-47ba-b0b8-a7fcae1b06b9), and the SQL index can be switched off. Without help, "all nodes with the label `urgent`" checks every one of up to 12 million entities.
 
 - (a) Scan: no extra memory and no extra code; every filter query reads all entities of the kind, which is too slow for an interactive tool at s12m (estimate, not measured: tens to hundreds of milliseconds per query). (b) Inverted index: a map from each label and each category to the entities that carry it, kept in step on every write and reload and rebuilt at start like the rest of the derived state (REQ 06f32855-c050-4fcd-8538-a3550ccff070); a query reads only the matching entities. Cost (estimate): one entry per label assignment and one per entity for the category, a few hundred MiB at s12m with two labels per entity.
-- Recommendation: (b), with its memory measured at implementation against the budget of 2.0010. Filtering by labels and categories is their main use, and a scan of every entity per query is the wrong default for an interactive tool.
+- Recommendation: (b), with its memory measured at implementation against a memory budget per entity, which is still open (the perf spike objects used 340 to 470 bytes per entity, 2.0010; REQ 236762c5-58b5-4546-ae8c-b35fa6c2918b). Filtering by labels and categories is their main use, and a scan of every entity per query is the wrong default for an interactive tool.
 
 *Part 5 — the values in use.* Labels are free text, so near-duplicates appear (`prod`, `production`). An operation that lists every label in use with the number of entities that carry it lets people and AI agents reuse an existing label instead of inventing a new one; for categories it lists the configured ones with their counts, plus the unknown categories found in the lines (1.0020).
 
@@ -486,7 +498,9 @@ Owner answers (2026-12-30, after the independent review): status filters use the
 >
 > *Recommendation:* (b) and (x). (b) keeps the git diff to the entity that was written. It requires that GraphMgr keeps the raw line of every entity not written, or that serialisation reproduces the stored line exactly; this has a memory cost (2.0010) to check at implementation. (x) stops a misspelt core attribute from being stored without any warning.
 
-Owner answer (2026-12-29): (b) and (x), as recommended. A line written outside the API that is valid but not in canonical form is accepted; an API write stores the written entity in canonical form and writes every other line of the shard back byte for byte. A top-level property that is neither a core attribute nor declared by the entity's type makes the line an invalid line (REQ d20e1a61-7dad-4978-812b-53f35287acf4). Consequence with the flat layout of 7.0010 (if adopted): the check needs the type definition; for an entity whose type does not resolve (missing type, QA 6395a109, question 7.0040), the properties cannot be checked, so the line is kept as it is.
+Owner answer (2026-12-29): (b) and (x), as recommended. A line written outside the API that is valid but not in canonical form is accepted; an API write stores the written entity in canonical form and writes every other line of the shard back byte for byte. A top-level property that is neither a core attribute nor declared by the entity's type makes the line an invalid line (REQ d20e1a61-7dad-4978-812b-53f35287acf4). Consequence with the flat layout of 7.0010 (decided 2026-12-29): the check needs the type definition; for an entity whose type does not resolve (missing type, QA 6395a109, question 7.0040), the properties cannot be checked, so the line is kept as it is.
+
+Owner answers (2026-12-31, after the second review), a write that changes nothing: GraphMgr first checks the ETag, if the write carries one (a mismatch rejects the write). Then, if the values of the entity do not change, the line is not rewritten, even if its stored form is not canonical; `updated` and the ETag stay the same. A hand-edited, non-canonical line is therefore brought into canonical form only by a write that changes a value.
 
 ## Security
 
@@ -580,25 +594,27 @@ Owner answers (2026-12-30, after the independent review), type string: the type 
 
 Source: the owner's request of 2026-12-28 to finalise the design of Node and Edge, and the existing specification. The owner answered every question between 2026-12-28 and 2026-12-30; an independent review on 2026-12-30 led to the follow-up answers of that day. The outcomes are listed in question 0.0010.
 
-Decisions in force (2026-12-30; one line per decision, the questions hold the details and the history):
+Decisions in force (as of 2026-12-31; one line per decision, the questions hold the details and the history; "open" marks what is not decided):
 
 - Core attributes of every entity: `id`, `type`, `name`, `description`, `category`, `status`, `labels`, `created`, `updated`; nodes add `files`; edges add `src`, `dst`, `directed`. No `schema_version`, no `created_by`/`updated_by` (1.0010, 7.0020).
-- `type`: the full .NET name of the type; versioned types carry `V<major>_<minor>_<patch>` in their namespace (recommended, not decided: as the last segment, directly before the type name); unversioned types are allowed (7.0030; QA 6395a109, 7.0010 and 7.0020).
-- `name`: required, not blank, one line, not unique, at most 4 096 code points (1.0080).
-- `description`: required, default `""`, plain text, line breaks allowed, at most 4 096 code points (1.0080).
-- `category`: exactly one, string, default `none`; built-in `none` and `system`; further values from one JSON configuration for nodes and edges; duplicate keys (also by case) stop start-up; input matched case-insensitively, stored in the configured spelling; trimmed; at most 4 096; unknown values displayed, entity writable; `""` invalid; no hierarchy (1.0020, 1.0040, 1.0050).
-- `status`: exactly one, string, default `""`; a type may declare its statuses, otherwise free text; any transition; no behaviour; trimmed; at most 4 096 (1.0090).
-- `labels`: zero or more; trimmed, NFC, lowercase, not empty, at most 4 096 each, no duplicates, ordinal order (1.0030, 1.0040).
-- `files` (nodes): zero or more absolute URIs, no duplicates, order kept (1.0080, 1.0060).
+- `type`: the full .NET name of the type, also for the built-in and the unversioned types (`Biz.Dfch.GraphMgr.Model.Node`, `Company.Product.Types.V1_0_0.MyNode`); user types use their own namespace, never `Biz.Dfch.GraphMgr.*`; renaming or moving a type makes it a new type; versioned types carry `V<major>_<minor>_<patch>` in their namespace (open: whether it must be the last segment, directly before the type name); unversioned types are allowed; a JSON type declares its namespace and its version in its envelope, and GraphMgr assembles the type string from them (7.0030; QA 6395a109, 7.0010, 7.0020, 7.0060).
+- `name`: required, not blank, one line (no CR, LF, U+0085, U+2028, U+2029), not unique, at most 4 096 code points (1.0080).
+- `description`: required, default `""`, plain text (clients may render Markdown), line breaks allowed, at most 4 096 code points (1.0080).
+- `category`: exactly one, string, default `none`; built-in `none` and `system`, `system` without special meaning; further values from one JSON configuration for nodes and edges, no restriction per type; only a built-in or configured category can be assigned; duplicate keys (also by case) stop start-up; input matched case-insensitively and stored in the configured spelling; trimmed; at most 4 096 code points; a stored unknown value is displayed as it is, the entity stays writable; `""` makes the line invalid; `/` is an ordinary character, there is no hierarchy (1.0020, 1.0040, 1.0050).
+- `status`: exactly one, string, default `""`; trimmed; at most 4 096 code points; a type may declare its statuses, then only those and `""` are accepted, matched case-insensitively and stored in the declared spelling; a type without a declaration accepts any text (the built-in `Node` and `Edge`); a stored undeclared value is displayed, the entity stays writable; C# types inherit declared statuses; a change of the list follows type evolution; any transition; no behaviour (1.0090).
+- `labels`: zero or more, no limit on their number; each trimmed, NFC, lowercase (invariant culture), not empty, at most 4 096 code points, no lone surrogates; no duplicates; ordinal order (1.0030, 1.0040).
+- Text in general: any character that UTF-8 can encode (a lone surrogate is rejected); lengths counted in Unicode code points (1.0040).
+- `files` (nodes): zero or more absolute URIs, no duplicates (ordinal), order kept; an add appends, adding a present URI and removing a missing one change nothing (1.0060, 1.0080).
 - `created`, `updated`: UTC, ISO 8601 with three millisecond digits and `Z`; set by GraphMgr (1.0010).
-- ETag: XXH3, 64 bits, 16 hex characters, over the stored line without its line ending; never stored; optional on writes, a mismatch rejects the write; a write that changes nothing changes neither the line nor the ETag (1.0010).
-- Lists: replace the whole list, or add and remove single values under the write lock; for every list attribute (1.0060).
-- Edges: self-loops and parallel edges allowed; an undirected edge is followed from both ends, its constraints are checked as stored (1.0070).
-- Line format: flat; camelCase keys; core order pinned (`id`, `type`, `name`, `description`, `category`, `status`, `labels`, `files` or `src`/`dst`/`directed`, `created`, `updated`), type-specific attributes after them in declaration order; default values omitted, `null` rejected; reserved names, compared without case and frozen at the first release (7.0010, 7.0020).
-- Hand-edited lines: valid but non-canonical lines accepted, unknown top-level properties make the line invalid, other lines written back byte for byte (5.0010).
-- Filters: labels any-of and all-of; category and status "is" and "one of"; edge count by type, direction and edge filter (`edges = 0` finds an isolated node); `created`/`updated` absolute and relative; AND-combined; the same filter in traversals, an entity that fails it is not walked through; "none of" later; in-memory inverted index; labels table in the SQL index; a values-in-use operation (4.0010, 2.0010).
+- ETag: XXH3, 64 bits, 16 hex characters, over the UTF-8 bytes of the stored line without its line ending (CRLF read as LF); never stored; optional on every write (update, list add or remove, delete), a mismatch rejects the write; a write that changes no value does not rewrite the line, even a non-canonical one, and changes neither `updated` nor the ETag (1.0010, 5.0010).
+- Lists: replace the whole list, or add and remove single values under the write lock, for every list attribute; a remove on a type-specific list of objects compares JSON values; list attributes are recognised from `type: array` or the C# property type; bulk operations later (1.0060).
+- Edges: self-loops and parallel edges allowed; an undirected edge is followed from both ends, its constraints are checked as stored, undirected A–B and B–A are parallel edges (1.0070).
+- Line format: flat; camelCase keys; core order pinned (`id`, `type`, `name`, `description`, `category`, `status`, `labels`, `files` or `src`/`dst`/`directed`, `created`, `updated`), type-specific attributes after them in declaration order; default values omitted (`description`, `status` `""`, `labels`, `files` `[]`, `category` `none`, `directed` `true`), `null` rejected; reserved names, compared without case, frozen at the first release (7.0010, 7.0020).
+- Hand-edited lines: valid but non-canonical lines accepted; an unknown top-level property makes the line invalid (not checkable for a missing type, then the line is kept); other lines of a rewritten shard are written back byte for byte (5.0010).
+- Filters: labels any-of and all-of (input canonicalised like stored labels); category and status "is" and "one of", case-insensitive; edge count by type, direction and edge filter, dangling edges not counted (`edges = 0` finds an isolated node; "island" kept for a later component query); `created`/`updated` absolute and relative (ISO 8601 durations); AND-combined; the same filter in traversals, an entity that fails it is not walked through; "none of" later; date attributes of custom types only through the SQL index (4.0010).
+- Indexes and memory: interned strings and immutable sorted arrays with a shared empty array; an in-memory inverted index for labels and categories; a labels table in the SQL index; a values-in-use operation with counts; open: the memory budget per entity (2.0010, 4.0010).
 - Derived states, never stored and never called "status": `dangling`, `readOnly`, `missingType` (1.0090).
-- Built-in types in `Biz.Dfch.GraphMgr.Model`, BCL only; custom types derive from `Node` or `Edge` (7.0030).
+- Built-in types in `Biz.Dfch.GraphMgr.Model`, BCL only, enforced by the architecture rule `ModelMustNotDependOnOtherGraphMgrAssemblies`; `Node` and `Edge` are not abstract; custom types derive from `Node` or `Edge` (7.0030).
 
 Related artifacts:
 
