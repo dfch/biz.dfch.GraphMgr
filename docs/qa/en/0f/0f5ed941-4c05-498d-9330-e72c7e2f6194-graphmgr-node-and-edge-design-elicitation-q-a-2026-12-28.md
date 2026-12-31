@@ -4,7 +4,7 @@ created: '2026-12-28T19:05:25.084+01:00'
 id: 0f5ed941-4c05-498d-9330-e72c7e2f6194
 status: draft
 type: qa
-updated: '2026-12-31T08:54:50.287+01:00'
+updated: '2026-12-31T09:14:47.117+01:00'
 version: 2.0.0
 ---
 
@@ -86,6 +86,7 @@ Owner remark (2026-12-29): after all other questions are answered, this question
   - Align VCR 076c5618-38d7-47b4-a2e5-5c419f6479ec, which still speaks of the attachments of a deleted node (`files`).
   - DEC 2c4a32c5-c9a7-4ad7-8740-53288b3ff15b (accepted) lists `schema_version` in the core set; add an Updates entry.
   - Record the namespace of JSON types (QA 6395a109 question 7.0060, answered 2026-12-31) in the DEC on type identity and versions.
+- *Added for 1.0100 (2026-12-31):* amend REQ 3d4b0381-c825-474b-acaf-3ada75a0ee56 (Edge): the core attribute `directed` (added by the owner decision of 2026-12-22) is removed; undirectedness is a property of the edge type; align VCR 05aaee87-40b0-4d7e-b572-67337dbd2aaf, which verifies the default of `directed`.
 
 ## Functional Suitability
 
@@ -308,6 +309,8 @@ Owner answer (2026-12-28), scope: the same mechanism applies to `files` and to e
 
 OK: (i) (ii) (iii)
 
+Note (2026-12-31): the rules of (iii) now apply per edge type: an edge is undirected when its type is undirected (1.0100), not through a `directed` attribute.
+
 > **1.0080**: Do the rules for `name`, `description` and `attachments` need to be sharpened?
 >
 > *Context:* `name` is required and `description` is optional (owner decision K1, REQ 2026f706). Both are the input of search (REQ 64d52fab-3260-4d96-aefe-a2e2aa4ad11f, issue #26). `attachments` is a list of absolute URIs on nodes only (REQ 48bb3b36-18a3-44b9-808d-057d9da561e6); the storage-provider model is open for a later DEC. Categories and tags are planned for both nodes and edges, so attachments become the only node-only list.
@@ -384,6 +387,22 @@ Owner answers (2026-12-31, after the second review), status details (confirming 
 - The status is trimmed and has at most 4 096 code points, like the category.
 - For a type that declares statuses: `""` is always allowed; a value outside the declared list is rejected; the input is matched without regard to case and stored in the declared spelling; a stored value that is not (or no longer) declared is displayed as it is, and the entity stays writable (an update that keeps it is accepted); a C# type inherits the declared statuses of its base type unless it declares its own; a change of the declared list is a change of the type definition and follows the type evolution rules (QA 6395a109).
 - Status filters match without regard to case, like category filters (4.0010).
+
+> **1.0100**: Is `directed` an attribute of every edge, or a property of the edge type?
+>
+> *Context:* REQ 3d4b0381-c825-474b-acaf-3ada75a0ee56 gives every edge the core attribute `directed` with the default `true` (owner decision of 2026-12-22); 1.0070 decided what an undirected edge means. Owner remark of 2026-12-31: with `src` and `dst` every edge has a direction, so `directed = false` is an exception, and an attribute for an exception is not wanted; an application knows from the edge type that an edge is not directed (for example a UML connector); an interface derived from `IEdge` could mark undirected edge types.
+>
+> *Options:* (a) keep the attribute per edge; (b) a property of the edge type: a marker interface for C# types and a flag in the envelope for JSON types.
+>
+> *Recommendation:* (b). Directedness belongs to the kind of relation, not to the single edge; (a) allows edges of one type to differ, which has no meaning. Name the interface `IUndirectedEdge` ("undirected" is the term of graph theory). The rules of 1.0070 apply per type.
+
+Owner answers (2026-12-31): (b), with the recommended details:
+
+- There is no `directed` attribute. Every edge is directed from `src` to `dst`, unless its type is undirected.
+- A C# edge type is undirected by implementing the marker interface `IUndirectedEdge : IEdge` (no members); subtypes inherit it. A JSON edge type is undirected by a flag in its envelope (for example `"undirected": true`; the name is decided at implementation, DEC 39d5bf8d-8be2-4cd9-8f9b-4c463225b28d); the class generated for it implements `IUndirectedEdge`.
+- An edge whose type does not resolve (missing type) is treated as directed, as stored.
+- The rules of 1.0070 (iii) apply to the edges of an undirected type: `src` and `dst` are stored, their order has no meaning; the edge is followed from both ends and counted as incoming and outgoing (4.0010); its endpoint constraints are checked as stored; A–B and B–A are parallel edges.
+- `directed` stays a reserved name (7.0010).
 
 ## Performance Efficiency
 
@@ -556,7 +575,7 @@ Owner question (2026-12-29): is the property order important, and why not leave 
 Owner answers (2026-12-29):
 
 - *`schema_version`:* dropped, decided. It is no longer a core attribute and is not written to the line. Consequences: REQ 2026f706-e8cd-42c7-be67-db7746c16374 needs an amendment; QA 6395a109 question 7.0030 is answered by this decision (option (b), drop the field); and, because no field in the line says which version of a type definition the line was written for, a version of a type can only be told apart by its type string, which is the versioned namespace of QA 6395a109 question 7.0020 — that question should be decided accordingly.
-- *Property order:* left to the serialiser, with the order of the core attributes pinned by `[JsonPropertyOrder]`, as recommended. The C# draft pins it: `id`, `type`, `name`, `description`, `category`, `status`, `labels`, then `files` (node) or `src`, `dst`, `directed` (edge), then `created`, `updated`; the type-specific attributes follow in the order of their declaration. `etag` is not written (1.0010).
+- *Property order:* left to the serialiser, with the order of the core attributes pinned by `[JsonPropertyOrder]`, as recommended. The C# draft pins it: `id`, `type`, `name`, `description`, `category`, `status`, `labels`, then `files` (node) or `src`, `dst`, `directed` (edge), then `created`, `updated`; the type-specific attributes follow in the order of their declaration. [Replaced 2026-12-31: there is no `directed` attribute; an edge type is undirected by implementing `IUndirectedEdge`, 1.0100.] `etag` is not written (1.0010).
 
 Still to settle with the serialiser at implementation (not a design question): `System.Text.Json` writes a `DateTimeOffset` with offset zero as `+00:00`; the decided `Z` form (1.0010) needs a converter in the core library. Empty optional values: an empty `description`, `status`, `labels` or `files` is omitted from the line and read back as empty (recommendation (v); `""` is the default of `description` and `status`, 1.0080 and 1.0090).
 
@@ -568,7 +587,7 @@ Answer: no, not `null`. "Omit" means that the key is not in the line at all. The
 - *(b) Omit it:* the key is left out when the value equals the default, and a missing key is read as the default. Pros: short lines; a line shows only what is set, so a diff shows only real content; a core attribute added later needs no rewrite of existing lines, because a missing key already means its default. Cons: a reader outside GraphMgr must know the defaults; a JSON Schema must not mark these attributes as required; a hand-written `"labels":[]` and an omitted `labels` mean the same, so there are two spellings of one value (accepted on read, 5.0010 (b); GraphMgr writes the omitted form).
 - *(c) Write `null`:* rejected. It adds a third state next to "missing" and "empty", every reader must handle it, and the C# properties would become nullable without a meaning for `null`.
 
-Recommendation: (b). Omit every core attribute that has its default value: `description` `""`, `status` `""`, `labels` `[]`, `files` `[]`, `category` `none`, `directed` `true` (this changes the earlier "always write `directed`"). Always written: `id`, `type`, `name`, `created`, `updated`, and for edges `src` and `dst`. `null` is rejected on read and never written. Type-specific attributes follow their type definition. Implementation note: `System.Text.Json` omits only C# default values (`JsonIgnoreCondition.WhenWritingDefault`), not `""`, an empty array or `none`; the core library needs a small rule in its serialiser options for these attributes.
+Recommendation: (b). Omit every core attribute that has its default value: `description` `""`, `status` `""`, `labels` `[]`, `files` `[]`, `category` `none`, `directed` `true` (this changes the earlier "always write `directed`"). [Replaced 2026-12-31: there is no `directed` attribute; an edge type is undirected by implementing `IUndirectedEdge`, 1.0100.] Always written: `id`, `type`, `name`, `created`, `updated`, and for edges `src` and `dst`. `null` is rejected on read and never written. Type-specific attributes follow their type definition. Implementation note: `System.Text.Json` omits only C# default values (`JsonIgnoreCondition.WhenWritingDefault`), not `""`, an empty array or `none`; the core library needs a small rule in its serialiser options for these attributes.
 
 Owner answer (2026-12-29): (b), omit. A core attribute that has its default value is not written to the line, and a missing key is read as the default; `null` is rejected on read and never written.
 
@@ -596,7 +615,7 @@ Source: the owner's request of 2026-12-28 to finalise the design of Node and Edg
 
 Decisions in force (as of 2026-12-31; one line per decision, the questions hold the details and the history; "open" marks what is not decided):
 
-- Core attributes of every entity: `id`, `type`, `name`, `description`, `category`, `status`, `labels`, `created`, `updated`; nodes add `files`; edges add `src`, `dst`, `directed`. No `schema_version`, no `created_by`/`updated_by` (1.0010, 7.0020).
+- Core attributes of every entity: `id`, `type`, `name`, `description`, `category`, `status`, `labels`, `created`, `updated`; nodes add `files`; edges add `src`, `dst`. No `schema_version`, no `created_by`/`updated_by`, no `directed` (1.0010, 7.0020, 1.0100).
 - `type`: the full .NET name of the type, also for the built-in and the unversioned types (`Biz.Dfch.GraphMgr.Model.Node`, `Company.Product.Types.V1_0_0.MyNode`); user types use their own namespace, never `Biz.Dfch.GraphMgr.*`; renaming or moving a type makes it a new type; versioned types carry `V<major>_<minor>_<patch>` in their namespace (open: whether it must be the last segment, directly before the type name); unversioned types are allowed; a JSON type declares its namespace and its version in its envelope, and GraphMgr assembles the type string from them (7.0030; QA 6395a109, 7.0010, 7.0020, 7.0060).
 - `name`: required, not blank, one line (no CR, LF, U+0085, U+2028, U+2029), not unique, at most 4 096 code points (1.0080).
 - `description`: required, default `""`, plain text (clients may render Markdown), line breaks allowed, at most 4 096 code points (1.0080).
@@ -608,8 +627,8 @@ Decisions in force (as of 2026-12-31; one line per decision, the questions hold 
 - `created`, `updated`: UTC, ISO 8601 with three millisecond digits and `Z`; set by GraphMgr (1.0010).
 - ETag: XXH3, 64 bits, 16 hex characters, over the UTF-8 bytes of the stored line without its line ending (CRLF read as LF); never stored; optional on every write (update, list add or remove, delete), a mismatch rejects the write; a write that changes no value does not rewrite the line, even a non-canonical one, and changes neither `updated` nor the ETag (1.0010, 5.0010).
 - Lists: replace the whole list, or add and remove single values under the write lock, for every list attribute; a remove on a type-specific list of objects compares JSON values; list attributes are recognised from `type: array` or the C# property type; bulk operations later (1.0060).
-- Edges: self-loops and parallel edges allowed; an undirected edge is followed from both ends, its constraints are checked as stored, undirected A–B and B–A are parallel edges (1.0070).
-- Line format: flat; camelCase keys; core order pinned (`id`, `type`, `name`, `description`, `category`, `status`, `labels`, `files` or `src`/`dst`/`directed`, `created`, `updated`), type-specific attributes after them in declaration order; default values omitted (`description`, `status` `""`, `labels`, `files` `[]`, `category` `none`, `directed` `true`), `null` rejected; reserved names, compared without case, frozen at the first release (7.0010, 7.0020).
+- Edges: every edge is directed from `src` to `dst` unless its type is undirected; a C# edge type is undirected by implementing the marker interface `IUndirectedEdge` (inherited by subtypes), a JSON edge type by a flag in its envelope (name decided at implementation); an edge whose type does not resolve is treated as directed; self-loops and parallel edges allowed; an undirected edge is followed from both ends and counted as incoming and outgoing, its constraints are checked as stored, undirected A–B and B–A are parallel edges (1.0070, 1.0100).
+- Line format: flat; camelCase keys; core order pinned (`id`, `type`, `name`, `description`, `category`, `status`, `labels`, `files` or `src`/`dst`, `created`, `updated`), type-specific attributes after them in declaration order; default values omitted (`description`, `status` `""`, `labels`, `files` `[]`, `category` `none`), `null` rejected; reserved names, compared without case, frozen at the first release (7.0010, 7.0020).
 - Hand-edited lines: valid but non-canonical lines accepted; an unknown top-level property makes the line invalid (not checkable for a missing type, then the line is kept); other lines of a rewritten shard are written back byte for byte (5.0010).
 - Filters: labels any-of and all-of (input canonicalised like stored labels); category and status "is" and "one of", case-insensitive; edge count by type, direction and edge filter, dangling edges not counted (`edges = 0` finds an isolated node; "island" kept for a later component query); `created`/`updated` absolute and relative (ISO 8601 durations); AND-combined; the same filter in traversals, an entity that fails it is not walked through; "none of" later; date attributes of custom types only through the SQL index (4.0010).
 - Indexes and memory: interned strings and immutable sorted arrays with a shared empty array; an in-memory inverted index for labels and categories; a labels table in the SQL index; a values-in-use operation with counts; open: the memory budget per entity (2.0010, 4.0010).
