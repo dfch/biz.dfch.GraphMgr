@@ -29,8 +29,4 @@ public class Edge : Entity, IEdge
     /// <inheritdoc/>
     [JsonPropertyOrder(-31)]
     public required Guid Dst { get; init; }
-
-    /// <inheritdoc/>
-    [JsonPropertyOrder(-30)]
-    public bool Directed { get; set; } = true;
 }

@@ -11,8 +11,7 @@ namespace Biz.Dfch.GraphMgr.Model.Tests;
 /// </summary>
 /// <remarks>
 /// This is not yet the stored line: the core library also omits the core attributes that have their default value
-/// (<c>description</c>, <c>category</c> <c>none</c>, <c>status</c>, <c>labels</c>, <c>files</c>, <c>directed</c>
-/// <c>true</c>), writes timestamps with <c>Z</c> and three millisecond digits, and rejects <c>null</c> (question
+/// (<c>description</c>, <c>category</c> <c>none</c>, <c>status</c>, <c>labels</c>, <c>files</c>), writes timestamps with <c>Z</c> and three millisecond digits, and rejects <c>null</c> (question
 /// 7.0020). With default options every key is written, which is what these tests show.
 /// </remarks>
 public sealed class SerialisationTests
@@ -46,7 +45,7 @@ public sealed class SerialisationTests
         var keys = PropertyNames(JsonSerializer.Serialize(edge, _options));
 
         Assert.Equal(
-            ["id", "type", "name", "description", "category", "status", "labels", "src", "dst", "directed", "created", "updated"],
+            ["id", "type", "name", "description", "category", "status", "labels", "src", "dst", "created", "updated"],
             keys);
     }
 
