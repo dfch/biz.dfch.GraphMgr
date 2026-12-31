@@ -2,9 +2,9 @@
 classification: null
 created: '2026-12-31T09:47:22.204+01:00'
 id: feat-48-node-edge-spec
-status: review
+status: done
 type: feat
-updated: '2026-12-31T19:44:11.050+01:00'
+updated: '2026-12-31T20:07:22.374+01:00'
 version: 1.0.0
 ---
 
@@ -112,12 +112,14 @@ Placement: decisions about what is stored and how (line format, type identity) g
 
 #### Phase 160: Close
 
-- [ ] Task 160.100: `just validate`, `just diagrams`; pull request into `dev`; the owner merges.
-- [ ] Task 160.110: Close-out per SOP d1e54ab7-dd46-4d9f-93cc-34a33b116ff5; close issue #48.
+- [x] Task 160.100: `just validate`, `just diagrams`; pull request into `dev`; the owner merges.
+- [x] Task 160.110: Close-out per SOP d1e54ab7-dd46-4d9f-93cc-34a33b116ff5; close issue #48.
 
 ## Progress
 
 ### Current Status
+
+**As of 2026-12-31 20:07:09.674+01:00 (final)**: the feature is done (status `done`). The owner merged PR #49 into `dev` as merge commit `f64ba0484` (2026-12-31). The feature meets its acceptance criteria ACC-001 to ACC-003. Nothing is handed over; what stays open by design is tracked elsewhere: QA 6395a109-4b6d-40b9-aa65-7bc7c5d25517 7.0040, 7.0050 and 7.0070 to 7.0090 (issue #29), the query operations (issue #27), and, decided at implementation, the envelope field names, the position of the version segment and the memory budget per entity. The historical record lives in the dated Updates entries below.
 
 **As of 2026-12-31**: Plan approved. Phase 110: DEC f7335480-5dcf-4d42-86e6-c3ba0f859c21 (line format) and DEC 3b3bb6f1-a637-4ab6-bc65-17518bc39105 (type identity and versions) are accepted (2026-12-31), and DEC 39d5bf8d has its Updates entry; Phase 110 is done. Phase 120 is done: three new REQs with their VCRs. Phase 130 is done: the existing REQs and their VCRs are amended. Phase 140 is done: the rest of the specification is aligned. Phase 150 is done: the final review's findings are resolved. Status `review`: all acceptance criteria are met; the pull request into `dev` is open and waits for the owner's merge (Task 160.100); after the merge, the close-out (Task 160.110).
 
@@ -128,6 +130,10 @@ Placement: decisions about what is stored and how (line format, type identity) g
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-31 20:07:09.674+01:00 - Closeout: PR #49 merged to dev, status review -> done, issue #48 closed
+
+Verification (SOP d1e54ab7-dd46-4d9f-93cc-34a33b116ff5): PR #49 has state `MERGED` (2026-12-31T19:05:27Z); its merge commit `f64ba048468c5835c0dc10b13afe5c8d7495b766` is an ancestor of `origin/dev`. Classification: closeout, because every task is ticked (Task 160.100 by the merge, Task 160.110 by this record) and no phase is deferred. Plan status `review` -> `done`; QA 0f5ed941-4c05-498d-9330-e72c7e2f6194 `draft` -> `active` -> `done` (the QA state machine has no direct `draft` -> `done`); QA 6395a109-4b6d-40b9-aa65-7bc7c5d25517 stays `draft`, because its questions 7.0040, 7.0050 and 7.0070 to 7.0090 stay open (issue #29). Issue #48 is closed after this close-out is merged.
 
 #### 2026-12-31 19:44:04.714+01:00 - Phase 160: pull request
 
@@ -188,4 +194,5 @@ The plan was created after PR #47 was merged, from QA 0f5ed941 question 0.0010 a
 
 ### Related PRs / Commits
 
+- [PR #49](https://github.com/dfch/biz.dfch.GraphMgr/pull/49): feat-48: align the specification with the Node and Edge design (merged 2026-12-31, merge commit `f64ba0484`).
 - [PR #47](https://github.com/dfch/biz.dfch.GraphMgr/pull/47): Node and Edge design QA, Model draft, and specmgr 0.41.1 (merged 2026-12-31, merge commit `5b79b5345`).
