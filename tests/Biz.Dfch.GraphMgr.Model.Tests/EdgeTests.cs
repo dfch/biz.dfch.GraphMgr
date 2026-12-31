@@ -11,7 +11,7 @@ public sealed class EdgeTests
     [Fact]
     public void EdgeIsDirectedByDefault()
     {
-        var edge = new Edge { Type = "Edge", Name = "e1", Src = _src, Dst = _dst };
+        var edge = new Edge { Type = typeof(Edge).FullName!, Name = "e1", Src = _src, Dst = _dst };
 
         Assert.True(edge.Directed);
         Assert.Equal(_src, edge.Src);
@@ -23,7 +23,7 @@ public sealed class EdgeTests
     {
         var edge = new Edge
         {
-            Type = "Edge",
+            Type = typeof(Edge).FullName!,
             Name = "e1",
             Src = _src,
             Dst = _dst,
@@ -40,7 +40,7 @@ public sealed class EdgeTests
     [Fact]
     public void SelfLoopIsAllowed()
     {
-        var edge = new Edge { Type = "Edge", Name = "loop", Src = _src, Dst = _src };
+        var edge = new Edge { Type = typeof(Edge).FullName!, Name = "loop", Src = _src, Dst = _src };
 
         Assert.Equal(edge.Src, edge.Dst);
     }
@@ -48,7 +48,7 @@ public sealed class EdgeTests
     [Fact]
     public void CustomTypeDerivesFromEdge()
     {
-        var edge = new RunsOn { Type = "RunsOn", Name = "r1", Src = _src, Dst = _dst, Weight = 2 };
+        var edge = new RunsOn { Type = "Company.Product.Types.V1_0_0.RunsOn", Name = "r1", Src = _src, Dst = _dst, Weight = 2 };
 
         Assert.IsAssignableFrom<Edge>(edge);
     }

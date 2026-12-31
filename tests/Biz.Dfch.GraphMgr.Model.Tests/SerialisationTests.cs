@@ -25,7 +25,7 @@ public sealed class SerialisationTests
         var machine = new Machine
         {
             Id = Guid.Parse("0a3f4c2e-9b1d-4e7a-8c55-1f2e3d4c5b6a"),
-            Type = "Machine",
+            Type = "Company.Product.Types.V1_0_0.Machine",
             Name = "m1",
             Hostname = "host1",
             ETag = "0123456789abcdef",
@@ -41,7 +41,7 @@ public sealed class SerialisationTests
     [Fact]
     public void EdgeLineHasEndpointsAfterLabels()
     {
-        var edge = new Edge { Type = "Edge", Name = "e1", Src = Guid.NewGuid(), Dst = Guid.NewGuid() };
+        var edge = new Edge { Type = typeof(Edge).FullName!, Name = "e1", Src = Guid.NewGuid(), Dst = Guid.NewGuid() };
 
         var keys = PropertyNames(JsonSerializer.Serialize(edge, _options));
 
@@ -54,7 +54,7 @@ public sealed class SerialisationTests
     public void DefaultSerialiserWritesOffsetNotZ()
     {
         // Records the behaviour the core library must override with a converter: the decided form ends in "Z".
-        var node = new Node { Type = "Node", Name = "n1", Created = new DateTimeOffset(2026, 12, 28, 21, 44, 1, 123, TimeSpan.Zero) };
+        var node = new Node { Type = typeof(Node).FullName!, Name = "n1", Created = new DateTimeOffset(2026, 12, 28, 21, 44, 1, 123, TimeSpan.Zero) };
 
         using var document = JsonDocument.Parse(JsonSerializer.Serialize(node, _options));
 

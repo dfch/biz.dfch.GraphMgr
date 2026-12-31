@@ -14,8 +14,12 @@ namespace Biz.Dfch.GraphMgr.Model;
 /// when its type no longer resolves (QA 6395a109-4b6d-40b9-aa65-7bc7c5d25517, question 7.0040).
 /// </remarks>
 /// <example>
-/// A custom type (DRAFT; type identity is open, QA 6395a109, question 7.0010):
+/// A custom type in its user's own namespace; its type string is its full .NET name,
+/// <c>Company.Product.Types.V1_0_0.Machine</c> (QA 6395a109-4b6d-40b9-aa65-7bc7c5d25517, questions 7.0010 and
+/// 7.0020):
 /// <code>
+/// namespace Company.Product.Types.V1_0_0;
+///
 /// public class Machine : Node
 /// {
 ///     public string? Hostname { get; set; }
