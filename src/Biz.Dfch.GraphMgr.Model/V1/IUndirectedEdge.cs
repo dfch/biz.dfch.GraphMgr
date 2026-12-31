@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // SPDX-FileCopyrightText: 2026 Ronald Rink, d-fens GmbH, https://d-fens.ch
 
-namespace Biz.Dfch.GraphMgr.Model;
+namespace Biz.Dfch.GraphMgr.Model.V1;
 
 /// <summary>
 /// Marks an edge type as undirected. The interface has no members: an edge type implements it to declare that its
@@ -22,7 +22,7 @@ namespace Biz.Dfch.GraphMgr.Model;
 /// </remarks>
 /// <example>
 /// <code>
-/// namespace Company.Product.Types.V1_0_0;
+/// namespace Company.Product.Types.V1;
 ///
 /// public class Connector : Edge, IUndirectedEdge
 /// {

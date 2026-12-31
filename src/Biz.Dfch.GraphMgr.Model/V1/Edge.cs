@@ -3,7 +3,7 @@
 
 using System.Text.Json.Serialization;
 
-namespace Biz.Dfch.GraphMgr.Model;
+namespace Biz.Dfch.GraphMgr.Model.V1;
 
 /// <summary>
 /// The built-in edge. Every custom edge type derives from it.

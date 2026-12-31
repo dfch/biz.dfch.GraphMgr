@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Ronald Rink, d-fens GmbH, https://d-fens.ch
 
 using System.Globalization;
+using Biz.Dfch.GraphMgr.Model.V1;
 
 namespace Biz.Dfch.GraphMgr.Model.Tests;
 
@@ -295,10 +296,10 @@ public sealed class NodeTests
     [Fact]
     public void CustomTypeDerivesFromNode()
     {
-        var node = new Machine { Type = "Company.Product.Types.V1_0_0.Machine", Name = "m1", Hostname = "host1" };
+        var node = new Machine { Type = "Company.Product.Types.V1.Machine", Name = "m1", Hostname = "host1" };
 
         Assert.IsAssignableFrom<Node>(node);
-        Assert.Equal("Company.Product.Types.V1_0_0.Machine", node.Type);
+        Assert.Equal("Company.Product.Types.V1.Machine", node.Type);
     }
 
     private sealed class Machine : Node

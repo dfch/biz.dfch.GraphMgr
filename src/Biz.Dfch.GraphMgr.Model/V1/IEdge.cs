@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // SPDX-FileCopyrightText: 2026 Ronald Rink, d-fens GmbH, https://d-fens.ch
 
-namespace Biz.Dfch.GraphMgr.Model;
+namespace Biz.Dfch.GraphMgr.Model.V1;
 
 /// <summary>
 /// An edge: a typed entity, stored separately from nodes, with the core attributes <see cref="Src"/> and

@@ -4,7 +4,7 @@
 using System.Collections.Immutable;
 using System.Text.Json.Serialization;
 
-namespace Biz.Dfch.GraphMgr.Model;
+namespace Biz.Dfch.GraphMgr.Model.V1;
 
 /// <summary>
 /// The base class of <see cref="Node"/> and <see cref="Edge"/>: it holds the core attributes of

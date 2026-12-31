@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // SPDX-FileCopyrightText: 2026 Ronald Rink, d-fens GmbH, https://d-fens.ch
 
+using Biz.Dfch.GraphMgr.Model.V1;
+
 namespace Biz.Dfch.GraphMgr.Model.Tests;
 
 public sealed class EdgeTests
@@ -21,8 +23,8 @@ public sealed class EdgeTests
     [Fact]
     public void UndirectedEdgeTypeImplementsMarkerAndSubtypesInheritIt()
     {
-        var connector = new Connector { Type = "Company.Product.Types.V1_0_0.Connector", Name = "c1", Src = _src, Dst = _dst };
-        var derived = new DerivedConnector { Type = "Company.Product.Types.V1_0_0.DerivedConnector", Name = "c2", Src = _dst, Dst = _src };
+        var connector = new Connector { Type = "Company.Product.Types.V1.Connector", Name = "c1", Src = _src, Dst = _dst };
+        var derived = new DerivedConnector { Type = "Company.Product.Types.V1.DerivedConnector", Name = "c2", Src = _dst, Dst = _src };
 
         Assert.IsAssignableFrom<IUndirectedEdge>(connector);
         Assert.IsAssignableFrom<IUndirectedEdge>(derived);
@@ -59,7 +61,7 @@ public sealed class EdgeTests
     [Fact]
     public void CustomTypeDerivesFromEdge()
     {
-        var edge = new RunsOn { Type = "Company.Product.Types.V1_0_0.RunsOn", Name = "r1", Src = _src, Dst = _dst, Weight = 2 };
+        var edge = new RunsOn { Type = "Company.Product.Types.V1.RunsOn", Name = "r1", Src = _src, Dst = _dst, Weight = 2 };
 
         Assert.IsAssignableFrom<Edge>(edge);
     }
