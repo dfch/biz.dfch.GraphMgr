@@ -4,7 +4,7 @@ created: '2026-12-31T09:47:22.204+01:00'
 id: feat-48-node-edge-spec
 status: planning
 type: feat
-updated: '2026-12-31T09:47:31.152+01:00'
+updated: '2026-12-31T09:57:19.773+01:00'
 version: 1.0.0
 ---
 
@@ -31,10 +31,10 @@ This feature turns those decisions into the binding specification: two new DECs,
 
 ### Acceptance Criteria
 
-- [ ] ACC-001: A table in this plan's More Information maps every line of "Decisions in force" to the documents that carry it; no line is unmapped, and the open points are named as open in the documents (REQ-001).
-- [ ] ACC-002: `just validate` passes, and a search of the current documents (excluding superseded documents, `docs/history/`, `## Notes`, `## Updates` and QA history) finds no `schema_version`, no `attachments` as an attribute name, no `directed` attribute, and no derived state called "status" (REQ-002, REQ-006).
+- [ ] ACC-001: A table in this plan's More Information maps every line of "Decisions in force" to the documents that carry it; no line is unmapped, and the open points are named as open in the documents. The review of Phase 150 confirms that no binding document contains a decision outside "Decisions in force" (REQ-001).
+- [ ] ACC-002: `just validate` passes, and a search of the current documents (excluding superseded documents, `docs/history/`, `## Notes`, `## Updates` and QA history) finds no `schema_version`, no `attachments` as an attribute name, no `directed` attribute, and no derived state called "status". `git diff dev` shows no change to a superseded document or to `docs/history/`, and every changed specmgr document has a later `updated` value in its frontmatter than on `dev` (REQ-002, REQ-006).
 - [ ] ACC-003: The accepted DECs ad34e8d1 and 2c4a32c5 differ from `dev` only in `updated` and `## Updates` (REQ-003).
-- [ ] ACC-004: The two new DECs have the status `accepted` (REQ-004).
+- [ ] ACC-004: The two new DECs have the status `accepted`, and their acceptance is earlier than the commits of Phases 120 and 130 that finish the REQs citing them (REQ-004).
 - [ ] ACC-005: Every changed REQ has a dated `## Notes` entry; each new REQ has a VCR (REQ-005).
 - [ ] ACC-006: Every document of QA 0.0010 is ticked in the Task List or listed with its reason in Decisions Made (REQ-006).
 - [ ] ACC-007: `just diagrams` passes, and every changed UC has regenerated diagrams and renders (REQ-007).
@@ -64,7 +64,7 @@ This feature turns those decisions into the binding specification: two new DECs,
 
 #### Blocks
 
-- The first core library feature should start from the specification as aligned here (not a hard block).
+- None.
 
 ### Design Notes
 
