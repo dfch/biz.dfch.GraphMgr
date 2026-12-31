@@ -4,7 +4,7 @@ created: '2026-12-28T19:05:25.084+01:00'
 id: 0f5ed941-4c05-498d-9330-e72c7e2f6194
 status: draft
 type: qa
-updated: '2026-12-31T09:14:47.117+01:00'
+updated: '2026-12-31T09:21:52.566+01:00'
 version: 2.0.0
 ---
 
@@ -561,7 +561,7 @@ Answers:
 
 - *`schema_version`:* not needed in the line if the versioned namespace is adopted (QA 6395a109, questions 7.0020 and 7.0030, owner leaning): the version is then part of the `type` string, so a second field only repeats it and can drift from it. Recommendation: drop `schema_version` from the stored line and from the core set (an amendment of REQ 2026f706-e8cd-42c7-be67-db7746c16374); if a caller needs the version, the API derives it from the type string. If the versioned namespace is not adopted, the field is needed, because nothing else in the line says which version of the type definition the line was written for. The two decisions are therefore made together.
 - *snake_case or camelCase:* the earlier recommendation followed the existing spelling `schema_version` (REQ 2026f706 and the perf spike lines) and the usual spelling of SQL columns. The owner's objection holds, and the recommendation is changed to camelCase:
-  - Without `schema_version`, every core attribute of the line is one word (`id`, `type`, `name`, `description`, `category`, `status`, `labels`, `files`, `src`, `dst`, `directed`, `created`, `updated`, and, before 7.0010 was decided flat, the key of the nested type-specific attributes), so the core line costs no extra character in either style.
+  - Without `schema_version`, every core attribute of the line is one word (`id`, `type`, `name`, `description`, `category`, `status`, `labels`, `files`, `src`, `dst`, `directed` [`directed` replaced 2026-12-31: no such attribute, 1.0100], `created`, `updated`, and, before 7.0010 was decided flat, the key of the nested type-specific attributes), so the core line costs no extra character in either style.
   - The style matters for the multi-word keys of the type envelope and of the configuration. The envelope already uses camelCase (`allowedSrcTypes`, `allowedDstTypes`, owner decision K4, REQ dbf313a2-9d40-4d7b-9938-2ebb4b43d816), and it sits next to the JSON Schema keywords, which are camelCase (`additionalProperties`, `maxLength`). camelCase is also the default of `System.Text.Json` for web APIs (`JsonSerializerDefaults.Web`), which maps the C# PascalCase properties without attributes, and the common style of REST and JavaScript clients.
   - The SQL index can keep its own column names; it is derived state and maps the keys once.
   - The names of type-specific attributes are chosen by the author of a type and are stored as declared; GraphMgr does not convert them.
@@ -581,7 +581,7 @@ Still to settle with the serialiser at implementation (not a design question): `
 
 Owner question (2026-12-29): does "omit empty values" mean `null` instead of `""` and `[]`? Why?
 
-Answer: no, not `null`. "Omit" means that the key is not in the line at all. There are three ways to write an attribute that has its default value (`description` and `status` `""`, `labels` and `files` `[]`, `category` `none`, `directed` `true`):
+Answer: no, not `null`. "Omit" means that the key is not in the line at all. There are three ways to write an attribute that has its default value (`description` and `status` `""`, `labels` and `files` `[]`, `category` `none`, `directed` `true` [`directed` replaced 2026-12-31: no such attribute, 1.0100]):
 
 - *(a) Always write it:* `"description":"","status":"","labels":[],"files":[]`. Pros: every line has the same keys; a reader without knowledge of the defaults (`jq`, a script, a person) sees every attribute; a JSON Schema can mark every core attribute as required. Cons: the empty values alone cost about 52 bytes per node line (four keys) and 41 bytes per edge line (three keys), about 15 % of a mean line of the perf spike (344 bytes for nodes, 272 for edges), about 0.5 GB at 12 million lines, also in memory while lines are kept raw (5.0010) and in every read; and a core attribute added in a later version must be written into every existing line, so that the next write of each shard shows changes in lines that did not change.
 - *(b) Omit it:* the key is left out when the value equals the default, and a missing key is read as the default. Pros: short lines; a line shows only what is set, so a diff shows only real content; a core attribute added later needs no rewrite of existing lines, because a missing key already means its default. Cons: a reader outside GraphMgr must know the defaults; a JSON Schema must not mark these attributes as required; a hand-written `"labels":[]` and an omitted `labels` mean the same, so there are two spellings of one value (accepted on read, 5.0010 (b); GraphMgr writes the omitted form).
