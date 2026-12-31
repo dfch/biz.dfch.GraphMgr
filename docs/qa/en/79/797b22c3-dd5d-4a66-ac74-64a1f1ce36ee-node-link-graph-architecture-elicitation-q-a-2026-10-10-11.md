@@ -5,7 +5,7 @@ id: 797b22c3-dd5d-4a66-ac74-64a1f1ce36ee
 status: draft
 type: qa
 updated: '2026-12-24T23:03:55.349+01:00'
-version: 1.0.0
+version: 2.0.0
 ---
 
 # Node/Link Graph Architecture — Elicitation Q&A (2026-10-10/11)

@@ -5,7 +5,7 @@ id: 044b6e3d-fed2-4eaf-98c2-949ba2e6a0f7
 status: draft
 type: uc
 updated: '2026-12-24T23:04:18.770+01:00'
-version: 1.0.0
+version: 2.1.0
 ---
 
 # Find Similar Nodes and Edges by Name and Description

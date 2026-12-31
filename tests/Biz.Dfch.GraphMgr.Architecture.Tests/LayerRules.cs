@@ -76,4 +76,30 @@ public static class LayerRules
             .Because("the REST API and the MCP server are thin wrappers over the core library (REQ-002)")
             .WithoutRequiringPositiveResults();
     }
+
+    /// <summary>
+    /// The namespaces of every GraphMgr assembly except the model assembly: <c>Biz.Dfch.GraphMgr</c> and every
+    /// namespace below it that is not <c>Biz.Dfch.GraphMgr.Model</c> or below it.
+    /// </summary>
+    public const string NonModelNamespacePattern = @"^Biz\.Dfch\.GraphMgr(?!\.Model(\.|$))(\..+)?$";
+
+    /// <summary>
+    /// No type of the model assembly (the built-in types) may depend on a type of another GraphMgr assembly, for
+    /// example the core library or a wrapper.
+    /// </summary>
+    /// <param name="modelAssembly">The assembly that holds the built-in types.</param>
+    /// <returns>The rule; check it against an architecture that contains <paramref name="modelAssembly"/>.</returns>
+    /// <remarks>
+    /// User type assemblies reference the built-in types, not the core library, and its dependencies must be
+    /// minimal (QA 0f5ed941-4c05-498d-9330-e72c7e2f6194, question 7.0030). Like
+    /// <see cref="CoreMustNotDependOnWrappers"/>, the rule requires that the checked types are not empty.
+    /// </remarks>
+    public static IArchRule ModelMustNotDependOnOtherGraphMgrAssemblies(Assembly modelAssembly)
+    {
+        ArgumentNullException.ThrowIfNull(modelAssembly);
+
+        return Types().That().ResideInAssembly(modelAssembly)
+            .Should().NotDependOnAny(Types().That().ResideInNamespaceMatching(NonModelNamespacePattern))
+            .Because("custom types reference only the built-in types, whose dependencies are minimal (QA 0f5ed941)");
+    }
 }

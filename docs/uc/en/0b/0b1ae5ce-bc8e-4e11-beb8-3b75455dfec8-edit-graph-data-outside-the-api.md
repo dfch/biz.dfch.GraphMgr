@@ -5,7 +5,7 @@ id: 0b1ae5ce-bc8e-4e11-beb8-3b75455dfec8
 status: draft
 type: uc
 updated: '2026-12-25T00:27:41.604+01:00'
-version: 1.0.0
+version: 2.1.0
 ---
 
 # Edit Graph Data Outside the API

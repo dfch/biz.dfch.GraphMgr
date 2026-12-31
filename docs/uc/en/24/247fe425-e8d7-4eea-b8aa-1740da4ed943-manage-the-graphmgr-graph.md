@@ -5,7 +5,7 @@ id: 247fe425-e8d7-4eea-b8aa-1740da4ed943
 status: draft
 type: uc
 updated: '2026-12-25T00:27:41.707+01:00'
-version: 1.0.0
+version: 2.1.0
 ---
 
 # Manage the GraphMgr Graph
