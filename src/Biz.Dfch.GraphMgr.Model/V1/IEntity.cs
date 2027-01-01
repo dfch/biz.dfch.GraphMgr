@@ -14,8 +14,10 @@ namespace Biz.Dfch.GraphMgr.Model.V1;
 /// The in-memory contract is both (owner decision of 2026-12-31, QA 6395a109-4b6d-40b9-aa65-7bc7c5d25517, question
 /// 7.0080): the interfaces are the read contract, getters only, through which the core library hands entities to
 /// readers; the base classes <see cref="Node"/> and <see cref="Edge"/> are the definition contract, from which type
-/// authors derive. Reads do not take the write lock, so the writer never changes an object that readers can see; it
-/// builds a new object and replaces the reference.
+/// authors derive. Reads do not take the write lock, so the writer uses copy-on-write: it never changes an object that
+/// readers can see, but builds a changed copy and replaces the reference. Entities are immutable after construction:
+/// every property of the built-in types has an init accessor (owner decision of 2027-01-01, DEC
+/// ad34e8d1-ba76-4176-affc-31f843d94961).
 /// </remarks>
 public interface IEntity
 {

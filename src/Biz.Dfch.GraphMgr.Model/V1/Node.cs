@@ -22,7 +22,7 @@ namespace Biz.Dfch.GraphMgr.Model.V1;
 ///
 /// public class Machine : Node
 /// {
-///     public string? Hostname { get; set; }
+///     public string? Hostname { get; init; }
 /// }
 /// </code>
 /// </example>
@@ -36,7 +36,7 @@ public class Node : Entity, INode
     public ImmutableArray<Uri> Files
     {
         get => _files;
-        set => _files = EntityValues.CanonicaliseFiles(value, nameof(Files));
+        init => _files = EntityValues.CanonicaliseFiles(value, nameof(Files));
     }
 }
 

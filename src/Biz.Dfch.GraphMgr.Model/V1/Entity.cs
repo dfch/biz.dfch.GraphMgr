@@ -65,7 +65,7 @@ public abstract class Entity : IEntity
     public required string Name
     {
         get => _name;
-        set
+        init
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(value);
             EntityValues.CheckText(value, nameof(Name));
@@ -83,7 +83,7 @@ public abstract class Entity : IEntity
     public string Description
     {
         get => _description;
-        set
+        init
         {
             ArgumentNullException.ThrowIfNull(value);
             EntityValues.CheckText(value, nameof(Description));
@@ -92,7 +92,7 @@ public abstract class Entity : IEntity
     }
 
     /// <inheritdoc/>
-    /// <remarks>The setter trims white space.</remarks>
+    /// <remarks>The init accessor trims white space.</remarks>
     /// <exception cref="ArgumentException">
     /// The value is <see langword="null"/>, empty or white space, longer than <see cref="EntityValues.MaxLength"/>
     /// characters after trimming, or contains a lone surrogate.
@@ -101,11 +101,11 @@ public abstract class Entity : IEntity
     public string Category
     {
         get => _category;
-        set => _category = EntityValues.CanonicaliseCategory(value, nameof(Category));
+        init => _category = EntityValues.CanonicaliseCategory(value, nameof(Category));
     }
 
     /// <inheritdoc/>
-    /// <remarks>The setter trims white space; the empty string means "no status".</remarks>
+    /// <remarks>The init accessor trims white space; the empty string means "no status".</remarks>
     /// <exception cref="ArgumentNullException">The value is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException">
     /// The value is longer than <see cref="EntityValues.MaxLength"/> characters after trimming, or contains a lone
@@ -115,12 +115,12 @@ public abstract class Entity : IEntity
     public string Status
     {
         get => _status;
-        set => _status = EntityValues.CanonicaliseStatus(value, nameof(Status));
+        init => _status = EntityValues.CanonicaliseStatus(value, nameof(Status));
     }
 
     /// <inheritdoc/>
     /// <remarks>
-    /// The setter trims the values, normalises them to Unicode form C (NFC) and lowercases them, then removes
+    /// The init accessor trims the values, normalises them to Unicode form C (NFC) and lowercases them, then removes
     /// duplicates and sorts them in ordinal order.
     /// </remarks>
     /// <exception cref="ArgumentException">
@@ -131,11 +131,11 @@ public abstract class Entity : IEntity
     public ImmutableArray<string> Labels
     {
         get => _labels;
-        set => _labels = EntityValues.CanonicaliseLabels(value, nameof(Labels));
+        init => _labels = EntityValues.CanonicaliseLabels(value, nameof(Labels));
     }
 
     /// <inheritdoc/>
-    /// <remarks>The setter converts the value to UTC and cuts it to whole milliseconds.</remarks>
+    /// <remarks>The init accessor converts the value to UTC and cuts it to whole milliseconds.</remarks>
     [JsonPropertyOrder(-20)]
     public DateTimeOffset Created
     {
@@ -144,17 +144,17 @@ public abstract class Entity : IEntity
     }
 
     /// <inheritdoc/>
-    /// <remarks>The setter converts the value to UTC and cuts it to whole milliseconds.</remarks>
+    /// <remarks>The init accessor converts the value to UTC and cuts it to whole milliseconds.</remarks>
     [JsonPropertyOrder(-10)]
     public DateTimeOffset Updated
     {
         get => _updated;
-        set => _updated = EntityValues.ToStoredTime(value);
+        init => _updated = EntityValues.ToStoredTime(value);
     }
 
     /// <inheritdoc/>
     /// <remarks>Never written to the line (question 1.0010).</remarks>
     [JsonIgnore]
     [JsonPropertyName("etag")]
-    public string ETag { get; set; } = string.Empty;
+    public string ETag { get; init; } = string.Empty;
 }
