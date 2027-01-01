@@ -4,7 +4,7 @@ created: '2026-12-31T23:30:06.246+01:00'
 id: 5402a723-e5b3-470e-898a-cd19d35ca777
 status: accepted
 type: dec
-updated: '2027-01-01T09:15:04.161+01:00'
+updated: '2027-01-01T09:25:45.763+01:00'
 version: 1.1.0
 ---
 
@@ -40,7 +40,7 @@ The owner decided options 2, 6, 7 and 10.
 - Versions: a type should use a versioned namespace; it is not mandatory. The version segment is `V` followed by the major version, an integer of at least 1 written without leading zeros (`V1`, `V2`, `V10`; so the segment matches `^V[1-9]\d*$`), and it is part of the type string. There is no minor or patch part. A type without a versioned namespace is accepted; it is harder to maintain, which is the concern of the user who defined it (QA 6395a109 7.0020; owner decisions of 2026-12-31 and 2027-01-01).
 - Position of the version segment: the version segment is the last segment of the namespace. For a nested type, it is still the last segment of the namespace, but not the last part before the type's own name: the containing types follow it, joined with `+` as in the full .NET name, for example `Company.Product.Types.V1.Outer+Inner` for the class `Inner` nested in `Outer`. In a type string, the namespace is the part before the last `.` that precedes the first `+`, or, without a `+`, the part before the last `.`; the type is versioned if the last segment of that namespace is a version segment (owner decisions of 2026-12-31 and 2027-01-01).
 - Breaking change: following semantic versioning, as long as a changed type reads and writes correctly, it keeps the same major version; otherwise the change is breaking and the type gets the next major version, which may stay loaded next to the old one (QA 6395a109 7.0020; owner decision of 2026-12-31).
-- Built-in types: the built-in types are versioned too. `Node`, `Edge`, their base class `Entity` and the interfaces `IEntity`, `INode`, `IEdge` and `IUndirectedEdge` live in the namespace `Biz.Dfch.GraphMgr.Model.V1` of the assembly `Biz.Dfch.GraphMgr.Model`; the helpers that are not entity types (`Categories`, `EntityValues`) stay in `Biz.Dfch.GraphMgr.Model` (owner decisions of 2026-12-31). The built-in types are a separate assembly, apart from the core library, so that C# types can reference them.
+- Built-in types: the built-in types are versioned too. `Node`, `Edge`, their base class `Entity` and the interfaces `IEntity`, `INode`, `IEdge` and `IUndirectedEdge` live in the namespace `Biz.Dfch.GraphMgr.Model.V1` of the assembly `Biz.Dfch.GraphMgr.Model`; the helpers that are not entity types (`Categories`, `EntityValues`) stay in `Biz.Dfch.GraphMgr.Model` (owner decisions of 2026-12-31). All versions of the built-in types (`V1`, later `V2`, ...) are in one assembly, `Biz.Dfch.GraphMgr.Model`, separate from the core library, so that C# types can reference them (owner decision of 2027-01-01).
 - Base version of a custom type (owner decision of 2027-01-01): a C# type always derives from a fixed version of a built-in type, for example `Biz.Dfch.GraphMgr.Model.V1.Node`, because it is compiled against it. A JSON type chooses its base in its definition: either a fixed version (`V1`, `V2`, ...) or the latest version, that is, the newest major version of the built-in types that GraphMgr ships. The name and the form of this setting are decided at implementation. The base version is not part of the type string of the custom type.
 - No separate version attribute: there is no `schema_version`; the version lives only in the type string (QA 6395a109 7.0030).
 - JSON types: the envelope of a JSON type declares a required namespace and, optionally, its major version, an integer of at least 1; GraphMgr assembles the type string from namespace, version segment `V<major>` and type name (`Company.Product.Types.V1.MyNode`). Without a version the type string has no version segment (`Company.Product.Types.MyNode`). The declared namespace must not itself end in a version segment, so that the version is declared in one place only; a namespace that does is an error that stops start-up. The names of the envelope fields are decided at implementation (QA 6395a109 7.0060; owner decision of 2027-01-01).
@@ -186,7 +186,7 @@ The details and the history of each point are in the questions of QA 6395a109-4b
 
 ### 2027-01-01 09:14:39.875+01:00 - Owner decision: base version of custom types (GitHub issue #51)
 
-Owner decision of 2027-01-01, worked into Decision Outcome and Consequences above: a C# type always derives from a fixed version of a built-in type, because it is compiled against it; a JSON type chooses in its definition between a fixed version and the latest version of the built-in types; the built-in types are a separate assembly.
+Owner decision of 2027-01-01, worked into Decision Outcome and Consequences above: a C# type always derives from a fixed version of a built-in type, because it is compiled against it; a JSON type chooses in its definition between a fixed version and the latest version of the built-in types; all versions of the built-in types are in one assembly, `Biz.Dfch.GraphMgr.Model`, separate from the core library.
 
 ### 2027-01-01 08:53:36.436+01:00 - Owner decisions after the review of PR #52 (GitHub issue #51)
 
