@@ -4,7 +4,7 @@ created: '2026-12-28T06:20:06.537+01:00'
 id: 6395a109-4b6d-40b9-aa65-7bc7c5d25517
 status: draft
 type: qa
-updated: '2027-01-01T08:55:04.424+01:00'
+updated: '2027-01-01T09:15:06.300+01:00'
 version: 2.0.0
 ---
 
@@ -159,6 +159,8 @@ TODO: answer pending (design phase; the owner deferred decisions on 2026-12-28).
 > *Options:* (a) an envelope field, e.g. `version: "1.0.0"`, assembled into the type string with the convention's namespace [the convention namespace is replaced 2026-12-31 by a namespace field in the envelope; see the owner answer below]; (b) a path convention, e.g. `schemas/types/V1_0_0/MyNode.json`; (c) both, with a startup consistency check.
 >
 > *Recommendation:* open; (a) is the smallest change to the deferred envelope decision.
+
+Owner answer (2027-01-01, GitHub issue #51), on the base of a custom type: a C# type always derives from a fixed version of a built-in type, because it is compiled against it; a JSON type chooses in its definition between a fixed version (`V1`, `V2`, ...) and the latest version of the built-in types. The built-in types are therefore a separate assembly. Recorded in DEC 5402a723-e5b3-470e-898a-cd19d35ca777 and DEC 39d5bf8d-8be2-4cd9-8f9b-4c463225b28d.
 
 Owner answer (2026-12-31, after the second review of QA 0f5ed941-4c05-498d-9330-e72c7e2f6194): option (a), extended. The envelope of a JSON type declares a required `namespace` (for example `Company.Product.Types`) and its `version`; GraphMgr assembles the type string from namespace, version segment and type name, for example `Company.Product.Types.V1_0_0.MyNode` [Replaced 2026-12-31: the envelope declares the major version, and the type string is `Company.Product.Types.V1.MyNode`; see the owner answer of 2026-12-31 under 7.0020]. A JSON type without a version is an unversioned type (`Company.Product.Types.MyNode`). The namespace must not start with `Biz.Dfch.GraphMgr`. The exact names of the envelope fields are decided at implementation (DEC 39d5bf8d-8be2-4cd9-8f9b-4c463225b28d). As recorded for 7.0010, renaming or moving a type makes it a new type.
 
