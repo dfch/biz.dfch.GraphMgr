@@ -4,13 +4,13 @@ created: '2026-12-21T15:49:48.001+01:00'
 id: 8500785d-3cc5-4e9b-ba0b-f4fd43f4d8ff
 status: draft
 type: req
-updated: '2026-12-31T18:27:32.421+01:00'
+updated: '2027-01-01T08:58:29.921+01:00'
 version: 1.1.0
 ---
 
 # C# Types
 
-GraphMgr shall load type definitions written as C# classes from assemblies in a configured directory at start and shall run their behaviour (computed attributes, validation rules and hooks) in the write path; a hook shall change only the entity being written, shall not write other entities, and may reject the write; IF a type name is defined both as a JSON Schema and as a C# class, THEN GraphMgr shall refuse to start; IF an assembly references a type or member outside the configured allow-list, THEN GraphMgr shall refuse to load it.
+GraphMgr shall load type definitions written as C# classes from assemblies in a configured directory at start and shall run their behaviour (computed attributes, validation rules and hooks) in the write path; a hook shall affect only the entity being written, by returning a changed copy of it, shall not write other entities, and may reject the write; IF a full type name is defined both as a JSON Schema and as a C# class, or an entity type is generic, THEN GraphMgr shall refuse to start; IF an assembly references a type or member outside the configured allow-list, THEN GraphMgr shall refuse to load it.
 
 ## Description
 
@@ -67,3 +67,4 @@ FEAT feat-4-spike-cmp, REQ walkthrough with the owner on 2026-12-21
 - 2026-12-22, owner decision (FEAT feat-4-spike-cmp, RSK walkthrough, Task 135.130): statement extended: IF an assembly references a type or member outside the configured allow-list, THEN GraphMgr shall refuse to load it; the allow-list content is in the description. Reason: C# type code runs with the full rights of GraphMgr and .NET has no in-process sandbox (RSK 21afb15d-ff8d-487f-b3ea-ac11977e0db7); the load-time check is defence in depth, not a security boundary; out-of-process execution was rejected. Deciding DEC: DEC 39d5bf8d-8be2-4cd9-8f9b-4c463225b28d (`## Updates` of 2026-12-22).
 - 2026-12-31, FEAT feat-48-node-edge-spec (Task 130.140), from QA 0f5ed941-4c05-498d-9330-e72c7e2f6194 7.0030: Description: the GraphMgr type API of the allow-list is named: the assembly `Biz.Dfch.GraphMgr.Model`. The statement is unchanged.
 - 2026-12-31, FEAT feat-48-node-edge-spec (Task 150.110), final review finding B1: Description: the assembly `Biz.Dfch.GraphMgr.Model` depends only on the .NET base class library, enforced by the architecture rule `ModelMustNotDependOnOtherGraphMgrAssemblies` (QA 0f5ed941-4c05-498d-9330-e72c7e2f6194 7.0030).
+- 2027-01-01, owner decisions after the review of PR #52 (GitHub issue #51): statement changed: a hook returns a changed copy of the entity being written, because entities are immutable (copy-on-write, DEC ad34e8d1-ba76-4176-affc-31f843d94961); the duplicate check compares full type names, and a generic entity type, open or closed, stops start-up (DEC 5402a723-e5b3-470e-898a-cd19d35ca777).

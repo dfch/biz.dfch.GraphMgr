@@ -4,7 +4,7 @@ created: '2026-12-31T11:39:58.572+01:00'
 id: 87690a56-57c3-49ca-a1c5-5d344e6bb7f2
 status: draft
 type: req
-updated: '2026-12-31T23:31:18.066+01:00'
+updated: '2027-01-01T08:59:15.851+01:00'
 version: 1.1.0
 ---
 
@@ -91,3 +91,4 @@ QA 0f5ed941-4c05-498d-9330-e72c7e2f6194, owner answers of 2026-12-28 to 2026-12-
 
 - 2026-12-31, FEAT feat-48-node-edge-spec (Task 120.100): created from QA 0f5ed941 "Decisions in force (as of 2026-12-31)".
 - 2026-12-31, FEAT feat-48-node-edge-spec (Task 150.110), final review findings B8 and B12: Description: every status is trimmed, not only the status of a type with declared statuses; a configured category that differs from a built-in one only in case stops start-up.
+- 2026-12-31 (GitHub issue #51): Description and Related Artifacts cite DEC 5402a723-e5b3-470e-898a-cd19d35ca777, which supersedes DEC 3b3bb6f1-a637-4ab6-bc65-17518bc39105. The statement is unchanged.

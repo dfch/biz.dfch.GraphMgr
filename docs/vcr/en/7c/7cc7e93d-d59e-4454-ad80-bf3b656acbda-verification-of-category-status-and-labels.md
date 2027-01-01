@@ -4,7 +4,7 @@ created: '2026-12-31T11:42:06.059+01:00'
 id: 7cc7e93d-d59e-4454-ad80-bf3b656acbda
 status: draft
 type: vcr
-updated: '2026-12-31T23:31:18.483+01:00'
+updated: '2027-01-01T09:00:13.100+01:00'
 version: 1.1.0
 ---
 
@@ -116,6 +116,10 @@ A node and an edge created without category, status and labels have the category
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2027-01-01 08:59:51.906+01:00 - Superseded DEC (GitHub issue #51)
+
+Related Artifacts cite DEC 5402a723-e5b3-470e-898a-cd19d35ca777, which supersedes DEC 3b3bb6f1-a637-4ab6-bc65-17518bc39105. The acceptance criteria are unchanged.
 
 ### 2026-12-31 18:27:00.733+01:00 - Review follow-up (FEAT feat-48-node-edge-spec (Task 150.110))
 

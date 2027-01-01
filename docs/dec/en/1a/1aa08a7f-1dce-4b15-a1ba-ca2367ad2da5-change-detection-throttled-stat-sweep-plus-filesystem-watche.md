@@ -4,8 +4,8 @@ created: '2026-12-20T22:11:04.528+01:00'
 id: 1aa08a7f-1dce-4b15-a1ba-ca2367ad2da5
 status: accepted
 type: dec
-updated: '2026-12-24T23:54:06.437+01:00'
-version: 1.0.0
+updated: '2027-01-01T08:54:48.993+01:00'
+version: 1.1.0
 ---
 
 # Change Detection: Throttled Stat Sweep plus Filesystem Watcher, Failure Isolation per Line
@@ -14,7 +14,7 @@ version: 1.0.0
 
 Shard files can change outside the API (manual edits, `git pull`, merges), and such changes must reach the in-memory graph whether or not they are staged or committed (DEC 3cccd4cb). DEC 3cccd4cb chose a git-independent in-memory manifest with a debounced recursive watcher plus a periodic poll, for one file per entity. With sharded JSONL (DEC 0256d6fe-e130-4d77-a48c-2201ef13b856) and the graph held in memory (DEC d44f7a55-6234-47ba-b0b8-a7fcae1b06b9), the perf spike weighed two options (question D4): A, a stat check of all shards before every read; B, a throttled stat sweep (at most every N ms) plus a filesystem watcher. D4 has no threshold of its own and is weighed on margins and qualitatively (owner decision S3); T6 (stat sweep over all shards at most 2 ms) judges the sweep alone. Failure isolation per line with read-only shards (S7) is a design decision, not measured.
 
-The GraphMgr storage redesign of the 2026-12-13 design discussion (sharded JSONL, graph held in memory, shard rewrite per write, git commits at stable states made by the user, attachments in separate storage providers) left six questions (D1 to D6) open. The perf spike measured them: FEAT feat-3-spike-base ([issue #3](https://github.com/dfch/biz.dfch.GraphMgr/issues/3)) provided the shared base and the git benchmark M7, FEAT feat-1-spike-cs ([issue #1](https://github.com/dfch/biz.dfch.GraphMgr/issues/1)) the C# / .NET 10 measurements, FEAT feat-2-spike-py ([issue #2](https://github.com/dfch/biz.dfch.GraphMgr/issues/2)) the Python 3.14 measurements, and FEAT feat-5-spike-dgx2 the fifth host run `dgx2`. FEAT feat-4-spike-cmp ([issue #4](https://github.com/dfch/biz.dfch.GraphMgr/issues/4)) compared all results in TXT 477c41a8-79fb-4fb5-8334-fbe3e7ea702d, and the owner decided each question on 2026-12-20 (FEAT feat-4-spike-cmp, Decisions Made of 2026-12-20 16:50). The result records and the four TXTs are tagged `spike-perf-results`.
+The GraphMgr storage redesign of the 2026-12-13 design discussion (sharded JSONL, graph held in memory, shard rewrite per write, git commits at stable states made by the user, files (then called attachments) in separate storage providers) left six questions (D1 to D6) open. The perf spike measured them: FEAT feat-3-spike-base ([issue #3](https://github.com/dfch/biz.dfch.GraphMgr/issues/3)) provided the shared base and the git benchmark M7, FEAT feat-1-spike-cs ([issue #1](https://github.com/dfch/biz.dfch.GraphMgr/issues/1)) the C# / .NET 10 measurements, FEAT feat-2-spike-py ([issue #2](https://github.com/dfch/biz.dfch.GraphMgr/issues/2)) the Python 3.14 measurements, and FEAT feat-5-spike-dgx2 the fifth host run `dgx2`. FEAT feat-4-spike-cmp ([issue #4](https://github.com/dfch/biz.dfch.GraphMgr/issues/4)) compared all results in TXT 477c41a8-79fb-4fb5-8334-fbe3e7ea702d, and the owner decided each question on 2026-12-20 (FEAT feat-4-spike-cmp, Decisions Made of 2026-12-20 16:50). The result records and the four TXTs are tagged `spike-perf-results`.
 
 There is no single target host run (owner decision of 2026-12-20). GraphMgr may run on all five measured host runs and on other systems; the five host runs are reference classes: `nxt` (24 logical CPUs, the owner's workstation), `nxt-w8` (`nxt` with 8 workers), `jsys0` (120 logical CPUs, shared with other users), `jsys1` (72 logical CPUs, virtual machine) and `dgx2` (aarch64, 20 cores of two kinds, dedicated). This decision holds on all five host runs; the figures below give the range over the host runs and, where relevant, the weakest host run with its reason. Systems unlike the five host runs are an extrapolation (comparison 5.5).
 
@@ -35,7 +35,7 @@ A: stat check of all shards before every read. B: throttled stat sweep plus a fi
 
 ## Decision Outcome
 
-GraphMgr detects changes made outside the API with option B, a throttled stat sweep plus a filesystem watcher, on all five host runs, with failure isolation per line: a shard that contains invalid lines is read-only for the API until it is fixed (S7). A stat sweep before every read is not possible at the chosen width 3: it fails T6 on every host run in both languages (C# 1.40 to 2.97, Python 3.23 to 6.97 of the 2 ms limit; comparison 6.3), while with option B a read costs only the query and the staleness of an external change is bounded by the watcher.
+GraphMgr detects changes made outside the API with option B, a throttled stat sweep plus a filesystem watcher, on all five host runs, with failure isolation per line: a shard that contains invalid lines is read-only for the API until it is fixed (S7). A line is invalid only for a local failure (it does not parse, violates its type, lies in the wrong shard, duplicates an id, or contains merge-conflict markers; REQ d20e1a61-7dad-4978-812b-53f35287acf4). An otherwise valid edge whose node is missing, invalid or of a type that is not allowed is a dangling edge: kept, marked and reported, not followed by traversals, and its shard stays writable; its dangling state is re-evaluated as part of node-shard reloads (REQ e3883e45-2df2-46c0-8a18-1178f86c3ae6). An entity whose type does not resolve is read-only by itself, not its shard (DEC 5402a723-e5b3-470e-898a-cd19d35ca777). All shard reloads run under the single write lock, together with the API writes (DEC ad34e8d1-ba76-4176-affc-31f843d94961, REQ 6d237d5a-0bab-4bce-b331-51d4a2c008c2). A stat sweep before every read is not possible at the chosen width 3: it fails T6 on every host run in both languages (C# 1.40 to 2.97, Python 3.23 to 6.97 of the 2 ms limit; comparison 6.3), while with option B a read costs only the query and the staleness of an external change is bounded by the watcher.
 
 Design points (owner decision of 2026-12-20):
 
@@ -46,7 +46,7 @@ Design points (owner decision of 2026-12-20):
 - Ignore the own writes (for example by the recorded stat values of the written shard).
 - A full sweep on a watcher overflow or error, and for bulk changes (for example `git pull`).
 - The throttle interval is a setting; one sweep costs about 2.5 to 5.9 ms at width 3 (comparison 5.5).
-- Failure isolation per line, with a shard that contains invalid lines read-only for the API until fixed (S7). This replaces the per-file isolation of DEC 3cccd4cb.
+- Failure isolation per line, with a shard that contains invalid lines read-only for the API until fixed (S7); only local failures of a line make it invalid, and dangling edges do not make their shard read-only (owner decision of 2026-12-24, option B, which replaced the cross-shard edge re-validation decided earlier that day). This replaces the per-file isolation of DEC 3cccd4cb.
 
 ### Consequences
 
@@ -55,7 +55,7 @@ Design points (owner decision of 2026-12-20):
 - Weakest host run for staleness: `jsys1` at s12m (`notify_reload` p99 up to 879 ms; `jsys0` up to 840 ms, `dgx2` up to 850 ms). The bound is set by the C# reload of one shard, which is much slower than Python's (U5, below).
 - If events are lost, staleness is bounded by the throttle interval plus one sweep. On a network filesystem GraphMgr depends on the throttled sweep alone (not measured).
 - `FileSystemWatcher` had no buffer overflow in 6 000 events per host run (C# RESULTS 8); the full sweep on overflow is the safety net.
-- REQ d20e1a61 (per-file failure isolation, adapt to per line with read-only shard), REQ fd11706d (hybrid watch and poll triggers) and RSK 861a5931 need rewriting in the follow-up feature (FEAT feat-4-spike-cmp REQ-007).
+- REQ d20e1a61 (now "Per-Line Parse and Validation Failure Isolation") and REQ fd11706d (now "Change Detection through Two Directory Watches and a Throttled Sweep") were rewritten on 2026-12-21 (FEAT feat-4-spike-cmp, Phase 135). RSK 861a5931 was reassessed on 2026-12-22 and retitled "Missed Watch Events on Network Filesystems and Watcher Overflow" (watch exhaustion no longer applies with two non-recursive watches); it stays open. RSK 6342b261-1cd0-4cdb-8ceb-70c284b8e2dd (Graph Corruption from Out-of-Band Manual Edits) was reassessed against per-line isolation and stays open.
 - This DEC supersedes DEC 3cccd4cb as of 2026-12-21 (FEAT feat-4-spike-cmp REQ-005, Task 130.110).
 
 ### Confirmation
@@ -95,8 +95,10 @@ Owner decision of 2026-12-20 on question D4 of the perf spike comparison (FEAT f
 
 ### Requirements
 
-- REQ d20e1a61-7dad-4978-812b-53f35287acf4: Per-File Parse and Validation Failure Isolation
-- REQ fd11706d-0152-4319-aa9c-d9bb6935abed: Hybrid Watch and Poll Triggers with Bounded Watch Count
+- REQ d20e1a61-7dad-4978-812b-53f35287acf4: Per-Line Parse and Validation Failure Isolation
+- REQ fd11706d-0152-4319-aa9c-d9bb6935abed: Change Detection through Two Directory Watches and a Throttled Sweep
+- REQ e3883e45-2df2-46c0-8a18-1178f86c3ae6: Dangling Edges
+- REQ 6d237d5a-0bab-4bce-b331-51d4a2c008c2: Single Writer Lock
 
 ### Decisions
 
@@ -117,7 +119,8 @@ Owner decision of 2026-12-20 on question D4 of the perf spike comparison (FEAT f
 
 ### Risks
 
-- RSK 861a5931-fe72-4075-b9fd-372910de624e: Watch-Descriptor Exhaustion or Missed Events on Linux and Network Filesystems
+- RSK 861a5931-fe72-4075-b9fd-372910de624e: Missed Watch Events on Network Filesystems and Watcher Overflow
+- RSK 6342b261-1cd0-4cdb-8ceb-70c284b8e2dd: Graph Corruption from Out-of-Band Manual Edits
 
 ## Pros and Cons
 
@@ -185,12 +188,16 @@ Network filesystems and polling (the spike ran on local ext4 only); the throttle
 - TXT ee74c211-60b0-43e3-9640-cb034b488cb3: Perf Spike: Results (C# / .NET 10).
 - TXT 42b34b6b-fe39-4af9-949c-579faeb3f234: Perf Spike: Results (Python 3.14).
 - FEAT feat-4-spike-cmp: Perf Spike: Comparison and Decisions (owner decisions in Decisions Made of 2026-12-20 16:50; REQ-004 and REQ-005).
-- Git tag `spike-perf-results` (annotated, on commit 83f1e28b55c0b095509244552eea43508500c91a): all result records and the four TXTs. Raw data outside git: orphan branch `archive/spike-perf-raw`, commit c17cc304.
+- Git tag `spike-perf-results` (annotated, on commit 83f1e28b55c0b095509244552eea43508500c91a): all result records and the four TXTs. `spike/perf/README.md` and the other `spike/perf` paths cited above resolve only at this tag; `spike/` is not on `dev`. Raw data outside git: orphan branch `archive/spike-perf-raw`, commit c17cc304.
 - Issues: [#1](https://github.com/dfch/biz.dfch.GraphMgr/issues/1) (C# spike), [#2](https://github.com/dfch/biz.dfch.GraphMgr/issues/2) (Python spike), [#3](https://github.com/dfch/biz.dfch.GraphMgr/issues/3) (spike base), [#4](https://github.com/dfch/biz.dfch.GraphMgr/issues/4) (comparison and decisions).
 
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2027-01-01 08:54:18.885+01:00 - Text rewritten to state the decision in force (GitHub issue #51)
+
+Owner rule of 2026-12-31: an accepted DEC states the decision in force in its own text, and `## Updates` is only the log. Worked into the text above: the REQs rewritten (entry of 2026-12-22) and their current titles and the current title of RSK 861a5931-fe72-4075-b9fd-372910de624e (entry of 2026-12-23 11:03); the RSK reassessment and the spike paths (entry of 2026-12-23 13:25); local failures only, dangling edges, reloads under the single write lock (entry of 2026-12-24 23:54, which replaced the cross-shard re-validation of the entry of 2026-12-24 23:30). Also stated from decisions in force elsewhere: an entity whose type does not resolve is read-only by itself, not its shard (DEC 5402a723-e5b3-470e-898a-cd19d35ca777). Where an entry below says that the text above is as of acceptance or not changed, that no longer holds. The decision (option B, failure isolation per line) is unchanged.
 
 ### 2026-12-24 23:54:00.000+01:00 - Dangling edges replace the cross-shard re-validation (FEAT feat-22-spec-followup)
 

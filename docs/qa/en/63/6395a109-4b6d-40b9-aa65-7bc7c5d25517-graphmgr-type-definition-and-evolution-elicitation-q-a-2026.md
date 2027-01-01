@@ -4,7 +4,7 @@ created: '2026-12-28T06:20:06.537+01:00'
 id: 6395a109-4b6d-40b9-aa65-7bc7c5d25517
 status: draft
 type: qa
-updated: '2026-12-31T23:06:55.007+01:00'
+updated: '2027-01-01T08:55:04.424+01:00'
 version: 2.0.0
 ---
 
@@ -16,7 +16,7 @@ version: 2.0.0
 
 This Q&A record captures the design discussion of 2026-12-27 and 2026-12-28 between the project owner and an AI assistant about the GraphMgr type system: how an entity's type is identified, how type definitions evolve, and what happens to entities whose type no longer resolves. It was conducted in session ses_d4749d234ffe177CZMtaS2BxK1. It follows up QA 797b22c3-dd5d-4a66-ac74-64a1f1ce36ee question 7.0020 (type evolution), tracked as GitHub issue #29, and builds on the accepted DEC 39d5bf8d (Type Definitions: JSON Schema or C# Class per Type, Never Both; the envelope format beyond `allowedSrcTypes`/`allowedDstTypes` and the names of the C# attributes are decided at implementation) and REQ 2026f706 (Typed Entity).
 
-No decision was made in this session: the owner deferred all decisions on 2026-12-28 because the project is still in the design phase. Later, in the session of QA 0f5ed941-4c05-498d-9330-e72c7e2f6194, the owner answered 7.0010, 7.0020 and 7.0030 (2026-12-29 and 2026-12-30); those answers are recorded under the questions. Following the convention of QA 797b22c3, the recommendations below are suggestions to make answering easier, not decisions; recorded owner leanings are leanings, not decisions.
+No decision was made in this session: the owner deferred all decisions on 2026-12-28 because the project is still in the design phase. Later, in the session of QA 0f5ed941-4c05-498d-9330-e72c7e2f6194, the owner answered 7.0010, 7.0020 and 7.0030 (2026-12-29 and 2026-12-30), and 7.0040, 7.0060 and 7.0070 to 7.0090 between 2026-12-31 and 2027-01-01 (GitHub issue #51); those answers are recorded under the questions. Only 7.0050 is open. Following the convention of QA 797b22c3, the recommendations below are suggestions to make answering easier, not decisions; recorded owner leanings are leanings, not decisions.
 
 The questions sit under Maintainability: 7.0020, 7.0030, 7.0040 and 7.0070 fall within GitHub issue #29 (type evolution); the others refine the implementation-time decisions deferred by DEC 39d5bf8d. The other categories are intentionally empty: the discussion concerned the type system only. The raw input of the session is under Raw Requirements.
 
@@ -102,7 +102,9 @@ Consequences and recommendations (not decided):
 - *JSON types:* the version comes from the envelope or the path (question 7.0060, answered on 2026-12-31: namespace and version are fields of the envelope) and is assembled into the type string.
 - *Two versions of a type* are two types for GraphMgr: an entity keeps the version it was created with (the type is immutable, REQ 2026f706-e8cd-42c7-be67-db7746c16374); a move to a new version is a delete plus a create.
 
-Owner answer (2026-12-31, GitHub issue #51): the version segment is the major version only, `V<major>` (for example `V1`), because the underscores of `V<major>_<minor>_<patch>` violate the .NET naming rule CA1707 and because only a breaking change needs a new type identity; a compatible change stays in the same major version, The rule for what counts as breaking follows semantic versioning: a changed type keeps its major version as long as it still reads and writes every stored line of that type correctly, that is, every line that was valid before stays valid and keeps its meaning; otherwise the change is breaking and ships as the next major version. The version segment is the last segment of the namespace (`namespace Biz.Dfch.GraphMgr.Model.V1;` gives the type string `Biz.Dfch.GraphMgr.Model.V1.<type name>`). For a nested type it is still the last segment of the namespace, but not the last part before the type's own name: `namespace Some.Namespace.V1;` with the class `Inner` nested in `Outer` gives `Some.Namespace.V1.Outer+Inner`. The built-in types are versioned too: they live in `Biz.Dfch.GraphMgr.Model.V1`, so their type strings are `Biz.Dfch.GraphMgr.Model.V1.Node` and `Biz.Dfch.GraphMgr.Model.V1.Edge`; the helpers `Categories` and `EntityValues` stay in `Biz.Dfch.GraphMgr.Model`. User types should use a versioned namespace; it is not mandatory. Recorded in DEC 3b3bb6f1-a637-4ab6-bc65-17518bc39105, Updates of 2026-12-31.
+Owner answer (2026-12-31, GitHub issue #51): the version segment is the major version only, `V<major>` (for example `V1`), because the underscores of `V<major>_<minor>_<patch>` violate the .NET naming rule CA1707 and because only a breaking change needs a new type identity; a compatible change stays in the same major version. The rule for what counts as breaking follows semantic versioning: as long as a changed type reads and writes correctly, it keeps the same major version; otherwise the change is breaking and the type gets the next major version, which may stay loaded next to the old one (wording corrected on 2027-01-01 to the owner's own words; an added gloss "every line that was valid before stays valid and keeps its meaning" is removed). The version segment is the last segment of the namespace (`namespace Biz.Dfch.GraphMgr.Model.V1;` gives the type string `Biz.Dfch.GraphMgr.Model.V1.<type name>`). For a nested type it is still the last segment of the namespace, but not the last part before the type's own name: `namespace Some.Namespace.V1;` with the class `Inner` nested in `Outer` gives `Some.Namespace.V1.Outer+Inner`. The built-in types are versioned too: they live in `Biz.Dfch.GraphMgr.Model.V1`, so their type strings are `Biz.Dfch.GraphMgr.Model.V1.Node` and `Biz.Dfch.GraphMgr.Model.V1.Edge`; the helpers `Categories` and `EntityValues` stay in `Biz.Dfch.GraphMgr.Model`. User types should use a versioned namespace; it is not mandatory. Recorded in DEC 3b3bb6f1-a637-4ab6-bc65-17518bc39105, Updates of 2026-12-31, now DEC 5402a723-e5b3-470e-898a-cd19d35ca777.
+
+Owner answer (2027-01-01, review of PR #52): the version segment is `V` followed by the major version, an integer of at least 1 written without leading zeros (`^V[1-9]\d*$`). In a type string, the namespace is the part before the last `.` that precedes the first `+`, or, without a `+`, the part before the last `.`. An entity type must not be generic, neither open nor closed (the full name of a closed generic type contains the assembly versions of its type arguments); its base classes may be generic. The namespace in the envelope of a JSON type must not itself end in a version segment, and the envelope's major version is an integer of at least 1. Recorded in DEC 5402a723-e5b3-470e-898a-cd19d35ca777.
 
 > **7.0030**: What is `schema_version` for once the version lives in the type string?
 >
@@ -136,6 +138,8 @@ Owner answer (2026-12-31, GitHub issue #51): option (b), with these rules.
 - *New edges:* an edge can be created to or from a node whose type does not resolve, because creating an edge does not change its endpoint nodes; the endpoint constraints of the new edge's type are checked against the stored type string of the node.
 - *Way out:* the user fixes the type set (provides the type again) or the data set (edits or removes the lines).
 
+Owner answer (2027-01-01, review of PR #52), refining the answer above: the entity keeps its stored `type` string, is marked with the derived state `missingType`, and is represented by the current built-in `Node` or `Edge`; it can be deleted neither directly nor through a cascade delete. An edge whose type does not resolve is followed in traversals like any other edge; it can still be dangling, and where a dangling edge could otherwise be deleted, "cannot be deleted" takes precedence. A new edge to or from a node whose type does not resolve is created only if the endpoint constraints of its type can be decided from the stored type string of the node; otherwise the write is rejected (fail closed, as in the guardrail above; see 7.0050). Recorded in DEC 5402a723-e5b3-470e-898a-cd19d35ca777.
+
 > **7.0050**: How are edge endpoint constraints expressed for C# types?
 >
 > *Context:* DEC 39d5bf8d (accepted): a C# edge type declares its allowed source and target node types with attributes on the class; a JSON edge type declares them in the envelope (`allowedSrcTypes`, `allowedDstTypes`; REQ dbf313a2, VCR 5bd9544e). The 2026-12-27/28 discussion raised two alternatives.
@@ -158,7 +162,7 @@ TODO: answer pending (design phase; the owner deferred decisions on 2026-12-28).
 
 Owner answer (2026-12-31, after the second review of QA 0f5ed941-4c05-498d-9330-e72c7e2f6194): option (a), extended. The envelope of a JSON type declares a required `namespace` (for example `Company.Product.Types`) and its `version`; GraphMgr assembles the type string from namespace, version segment and type name, for example `Company.Product.Types.V1_0_0.MyNode` [Replaced 2026-12-31: the envelope declares the major version, and the type string is `Company.Product.Types.V1.MyNode`; see the owner answer of 2026-12-31 under 7.0020]. A JSON type without a version is an unversioned type (`Company.Product.Types.MyNode`). The namespace must not start with `Biz.Dfch.GraphMgr`. The exact names of the envelope fields are decided at implementation (DEC 39d5bf8d-8be2-4cd9-8f9b-4c463225b28d). As recorded for 7.0010, renaming or moving a type makes it a new type.
 
-Owner answer (2026-12-31, final review of FEAT feat-48-node-edge-spec), finding B2: the namespace rule holds for every user type, JSON or C#: it must not start with `Biz.Dfch.GraphMgr` (a plain prefix), and a user type whose namespace does is an error that stops start-up, like a type name defined twice (DEC 3b3bb6f1-a637-4ab6-bc65-17518bc39105, Updates of 2026-12-31).
+Owner answer (2026-12-31, final review of FEAT feat-48-node-edge-spec), finding B2: the namespace rule holds for every user type, JSON or C#: it must not start with `Biz.Dfch.GraphMgr` (a plain prefix), and a user type whose namespace does is an error that stops start-up, like a type name defined twice (DEC 3b3bb6f1-a637-4ab6-bc65-17518bc39105, Updates of 2026-12-31, now DEC 5402a723-e5b3-470e-898a-cd19d35ca777).
 
 > **7.0070**: How do old type versions accumulate, and when may one be dropped?
 >
@@ -180,6 +184,8 @@ Owner answer (2026-12-31, GitHub issue #51): GraphMgr sets no rule. When an old 
 
 Owner answer (2026-12-31, GitHub issue #51): option (c), both, with separate roles. Since every custom type derives from `Node` or `Edge` (QA 0f5ed941-4c05-498d-9330-e72c7e2f6194, 7.0030), the base classes are the definition contract: type authors derive from them, and they hold the setters and the checks. The interfaces `IEntity`, `INode`, `IEdge` and `IUndirectedEdge` are the read contract: getters only; the core library hands entities to readers through them. Consequence for the implementation: reads do not take the write lock (REQ 6d237d5a-0bab-4bce-b331-51d4a2c008c2), so the writer never changes an object that readers can see; it builds a new object and replaces the reference.
 
+Owner answer (2027-01-01, review of PR #52): copy-on-write is decided, with immutable entities: every property of the built-in types has an init accessor, so a published entity cannot be changed (the base classes hold the init accessors and the checks, not setters); an update builds a changed copy; a hook of a C# type returns a changed copy or rejects the write. A read lock was rejected, because reads must not wait for writes. Recorded in DEC ad34e8d1-ba76-4176-affc-31f843d94961.
+
 > **7.0090**: Are type-specific attributes of behaviourful C# types persisted in the stored row, or derived at runtime?
 >
 > *Context:* DEC 39d5bf8d lets a C# type carry computed attributes; whether a computed value is written into the JSONL row or recomputed when the entity is loaded is not decided. The scratch sketch asked whether the BaseDto serialisation mechanism of an archived repo ("Appclusive", owner: on GitHub under dfch or dfensgmbh; the repo was not located at the time of writing) could serve here.
@@ -190,13 +196,15 @@ Owner answer (2026-12-31, GitHub issue #51): option (c), both, with separate rol
 
 Owner answer (2026-12-31, GitHub issue #51): every public property of a C# type is serialised, computed properties included, unless the type's author marks it as excluded from serialisation (`[JsonIgnore]`, as `Entity.ETag`). A stored computed value is not read back; the type computes it. Consequences: a serialised computed property must depend only on the attributes of the entity, so that the stored line stays deterministic and a write that changes nothing changes neither the line nor the ETag (REQ cbad3818-4c88-47ae-ba5b-2f5ae9125e86, DEC f7335480-5dcf-4d42-86e6-c3ba0f859c21); its name must not be a reserved name. JSON types have no code and so no computed attributes.
 
+Owner answer (2027-01-01, review of PR #52): the rules added to the answer above (every public property; a written computed value is not read back; it depends only on the attributes of the entity; JSON types have none) are confirmed. Recorded in DEC f7335480-5dcf-4d42-86e6-c3ba0f859c21.
+
 ## Flexibility
 
 ## Safety
 
 ## More Information
 
-Source: the design discussion of 2026-12-27/28 between the project owner and an AI assistant, session ses_d4749d234ffe177CZMtaS2BxK1; started from the untracked scratch sketch tests/NodeAndEdgeScratch.cs (removed after this record was written). Follow-up of QA 797b22c3-dd5d-4a66-ac74-64a1f1ce36ee question 7.0020 and GitHub issue #29. Decisions: none on 2026-12-28 (owner deferral); 7.0010, 7.0020 and 7.0030 were answered on 2026-12-29 and 2026-12-30 (QA 0f5ed941-4c05-498d-9330-e72c7e2f6194); the outcomes are expected to become DECs and REQ amendments tracked via issue #29.
+Source: the design discussion of 2026-12-27/28 between the project owner and an AI assistant, session ses_d4749d234ffe177CZMtaS2BxK1; started from the untracked scratch sketch tests/NodeAndEdgeScratch.cs (removed after this record was written). Follow-up of QA 797b22c3-dd5d-4a66-ac74-64a1f1ce36ee question 7.0020 and GitHub issue #29. Decisions: none on 2026-12-28 (owner deferral); 7.0010, 7.0020 and 7.0030 were answered on 2026-12-29 and 2026-12-30 (QA 0f5ed941-4c05-498d-9330-e72c7e2f6194), 7.0040, 7.0060 and 7.0070 to 7.0090 between 2026-12-31 and 2027-01-01 (GitHub issue #51); 7.0050 is open. The outcomes are recorded in DEC 5402a723-e5b3-470e-898a-cd19d35ca777 (type identity, versions, missing types), DEC f7335480-5dcf-4d42-86e6-c3ba0f859c21 (computed attributes) and DEC ad34e8d1-ba76-4176-affc-31f843d94961 (copy-on-write), and in the REQs they amend.
 
 Related artifacts:
 
@@ -211,6 +219,9 @@ Related artifacts:
 - REQ 7875b04d-3141-4c52-a613-78c4dcf952ed: Type Extension without Code Deployment
 - REQ c555b7c1-c3ab-4f28-a38c-ec1bb1003e53: Sharded JSONL Storage Layout
 - REQ 236762c5-58b5-4546-ae8c-b35fa6c2918b: Classes from JSON Schema
+- DEC 5402a723-e5b3-470e-898a-cd19d35ca777: Type Identity and Versions: Full .NET Name with Major-Version Namespaces
+- DEC f7335480-5dcf-4d42-86e6-c3ba0f859c21: Stored Line Format of Nodes and Edges
+- DEC ad34e8d1-ba76-4176-affc-31f843d94961: Write Concurrency: Single Writer
 - DEC 39d5bf8d-8be2-4cd9-8f9b-4c463225b28d: Type Definitions: JSON Schema or C# Class per Type, Never Both
 - DEC 2c4a32c5-c9a7-4ad7-8740-53288b3ff15b: Overall Approach: Bespoke System Following the specmgr Pattern
 - DEC 9bfe464d-7e78-42f9-8a59-c8467cfcb92f: Git Workflow: Commits at Stable States by the User, Feasible with Limits

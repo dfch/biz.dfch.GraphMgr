@@ -4,7 +4,7 @@ created: '2026-12-28T19:05:25.084+01:00'
 id: 0f5ed941-4c05-498d-9330-e72c7e2f6194
 status: done
 type: qa
-updated: '2026-12-31T23:31:23.928+01:00'
+updated: '2027-01-01T09:00:36.994+01:00'
 version: 2.0.0
 ---
 
@@ -636,7 +636,7 @@ Decisions in force (as of 2026-12-31; one line per decision, the questions hold 
 - Filters: labels any-of and all-of (input canonicalised like stored labels); category and status "is" and "one of", case-insensitive; edge count by type, direction and edge filter, dangling edges not counted (`edges = 0` finds an isolated node; "island" kept for a later component query); `created`/`updated` absolute and relative (ISO 8601 durations); AND-combined; the same filter in traversals, an entity that fails it is not walked through; "none of" later; date attributes of custom types only through the SQL index (4.0010).
 - Indexes and memory: interned strings and immutable sorted arrays with a shared empty array; an in-memory inverted index for labels and categories; a labels table in the SQL index (its name and columns decided at implementation); a values-in-use operation with counts; open: the memory budget per entity (2.0010, 4.0010).
 - Derived states, never stored and never called "status": `dangling`, `readOnly`, `missingType` (1.0090).
-- Built-in types in the assembly `Biz.Dfch.GraphMgr.Model`, namespace `Biz.Dfch.GraphMgr.Model.V1` (versioned, owner decision of 2026-12-31, DEC 5402a723-e5b3-470e-898a-cd19d35ca777; the helpers `Categories` and `EntityValues` stay in `Biz.Dfch.GraphMgr.Model`), BCL only, enforced by the architecture rule `ModelMustNotDependOnOtherGraphMgrAssemblies`; `Node` and `Edge` are not abstract; custom types derive from `Node` or `Edge` (7.0030).
+- Built-in types in the assembly `Biz.Dfch.GraphMgr.Model`, namespace `Biz.Dfch.GraphMgr.Model.V1` (versioned, owner decision of 2026-12-31, DEC 5402a723-e5b3-470e-898a-cd19d35ca777; the helpers `Categories` and `EntityValues` stay in `Biz.Dfch.GraphMgr.Model`), BCL only, enforced by the architecture rule `ModelMustNotDependOnOtherGraphMgrAssemblies`; `Node` and `Edge` are not abstract; custom types derive from `Node` or `Edge` (7.0030); entities are immutable after construction (init accessors), and the writer uses copy-on-write (owner decision of 2027-01-01, DEC ad34e8d1-ba76-4176-affc-31f843d94961); an entity whose type does not resolve keeps its type string, is marked `missingType`, and can be neither changed nor deleted (QA 6395a109-4b6d-40b9-aa65-7bc7c5d25517 7.0040, DEC 5402a723-e5b3-470e-898a-cd19d35ca777).
 
 Related artifacts:
 

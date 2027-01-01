@@ -4,7 +4,7 @@ created: '2026-12-22T18:48:28.958+01:00'
 id: b50dc3a7-1efc-4c63-982b-041e37b0edb4
 status: draft
 type: vcr
-updated: '2026-12-31T18:27:33.865+01:00'
+updated: '2027-01-01T09:00:12.282+01:00'
 version: 1.1.0
 ---
 
@@ -14,7 +14,7 @@ version: 1.1.0
 
 REQ 8500785d-3cc5-4e9b-ba0b-f4fd43f4d8ff: C# Types
 
-This record defines how C# type definitions are verified: they are loaded at start from assemblies in a configured directory, their behaviour (computed attributes, validation rules, hooks) runs in the write path, a hook changes only the entity being written, writes no other entity and may reject the write, GraphMgr refuses to start when a type name is defined both as a JSON Schema and as a C# class, and GraphMgr refuses to load an assembly that references a type or member outside the configured allow-list.
+This record defines how C# type definitions are verified: they are loaded at start from assemblies in a configured directory, their behaviour (computed attributes, validation rules, hooks) runs in the write path, a hook affects only the entity being written by returning a changed copy of it, writes no other entity and may reject the write, GraphMgr refuses to start when a full type name is defined both as a JSON Schema and as a C# class or an entity type is generic, and GraphMgr refuses to load an assembly that references a type or member outside the configured allow-list.
 
 ## Coverage
 
@@ -44,9 +44,9 @@ A computed attribute of a C# type is set on every write and stored in the shard 
 3. Update its name; assert that the computed value follows.
 4. Create an entity with `end < start`; assert rejection and that no shard file changed.
 
-### AC-003 (Test): A hook may change the entity being written or reject the write
+### AC-003 (Test): A hook may return a changed copy of the entity being written or reject the write
 
-A hook's change to the entity being written is stored; a hook that rejects the write makes the whole write fail with the hook's reason, and no shard file changes.
+Entities are immutable (DEC ad34e8d1-ba76-4176-affc-31f843d94961), so a hook returns a changed copy of the entity being written; that copy is stored; a hook that rejects the write makes the whole write fail with the hook's reason, and no shard file changes.
 
 #### Test Steps
 
@@ -74,6 +74,7 @@ IF a type name is defined both by a JSON Schema and by a C# class, THEN GraphMgr
 1. Add a JSON Schema type whose envelope gives it the same full .NET name as the C# type P (the same namespace, version and name); record the bytes of the data directory.
 2. Start GraphMgr.
 3. Assert that it exits with a non-zero code before ready, that the error names P and both definitions, and that the data directory is byte-identical to step 1.
+4. Remove the JSON type again and add a C# node type `Company.Product.Types.V1.G<T>` (generic) to the assemblies; start GraphMgr and assert the same as in step 3 for G. Repeat with a closed generic node type registered as an entity type, for example `G<int>`. Assert that a non-generic C# node type that derives from a generic base class (`class M : MBase<int>`) is loaded, with the type string `Company.Product.Types.V1.M` (DEC 5402a723-e5b3-470e-898a-cd19d35ca777).
 
 ### AC-006 (Test): An assembly that references anything outside the allow-list is not loaded
 
@@ -96,6 +97,10 @@ Deciding DEC: DEC 39d5bf8d-8be2-4cd9-8f9b-4c463225b28d (JSON Schema or C# class 
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2027-01-01 08:59:51.906+01:00 - Immutable entities and generic types (GitHub issue #51)
+
+Updated for the changed statement of REQ 8500785d-3cc5-4e9b-ba0b-f4fd43f4d8ff (owner decisions of 2027-01-01): AC-003: a hook returns a changed copy of the entity being written (entities are immutable, DEC ad34e8d1-ba76-4176-affc-31f843d94961); AC-005, new step 4: a generic entity type, open or closed, stops the start, and a non-generic type with a generic base class is loaded (DEC 5402a723-e5b3-470e-898a-cd19d35ca777).
 
 ### 2026-12-31 18:27:00.733+01:00 - Type API dependencies, full names (FEAT feat-48-node-edge-spec (Task 150.110))
 

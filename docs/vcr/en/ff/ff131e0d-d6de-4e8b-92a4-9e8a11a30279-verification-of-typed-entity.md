@@ -4,7 +4,7 @@ created: '2026-12-22T18:47:37.626+01:00'
 id: ff131e0d-d6de-4e8b-92a4-9e8a11a30279
 status: draft
 type: vcr
-updated: '2026-12-31T23:31:18.811+01:00'
+updated: '2027-01-01T09:00:12.751+01:00'
 version: 1.1.0
 ---
 
@@ -88,8 +88,9 @@ name, description and type-specific attributes of a node and of an edge are upda
 
 #### Test Steps
 
-1. Create an entity of the built-in node type, one of a C# custom type in the namespace `Company.Product.Types.V1`, and one of a JSON type whose envelope declares that namespace and version.
-2. Assert that their types are `Biz.Dfch.GraphMgr.Model.V1.Node`, `Company.Product.Types.V1.<class name>` and `Company.Product.Types.V1.<type name>`, in the entities and in the lines (DEC 5402a723-e5b3-470e-898a-cd19d35ca777).
+1. Create an entity of the built-in node type, an edge of the built-in edge type, one entity of a C# custom type in the namespace `Company.Product.Types.V1`, one of a C# custom type `Inner` nested in a class `Outer` in that namespace, and one of a JSON type whose envelope declares the namespace `Company.Product.Types` and the major version 1.
+2. Assert that their types are `Biz.Dfch.GraphMgr.Model.V1.Node`, `Biz.Dfch.GraphMgr.Model.V1.Edge`, `Company.Product.Types.V1.<class name>`, `Company.Product.Types.V1.Outer+Inner` and `Company.Product.Types.V1.<type name>`, in the entities and in the lines (DEC 5402a723-e5b3-470e-898a-cd19d35ca777).
+3. Add a JSON type whose envelope declares the namespace `Company.Product.Types.V1` and start GraphMgr; assert that it exits with a non-zero code before ready and that the error names the type (the envelope namespace must not end in a version segment).
 
 ### AC-009 (Test): Rules of name and description
 
@@ -108,6 +109,10 @@ Deciding DEC: DEC 39d5bf8d-8be2-4cd9-8f9b-4c463225b28d (type definition by JSON 
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2027-01-01 08:59:51.906+01:00 - Type strings after the review of PR #52 (GitHub issue #51)
+
+AC-008: the JSON type declares the namespace `Company.Product.Types` and the major version 1 (the earlier "that namespace and version" could be read as `...V1.V1...`); the built-in edge type and a nested C# type (`Outer+Inner`) are added; new step 3: an envelope namespace that ends in a version segment stops the start. AC-008 and this record cite DEC 5402a723-e5b3-470e-898a-cd19d35ca777, which supersedes DEC 3b3bb6f1-a637-4ab6-bc65-17518bc39105.
 
 ### 2026-12-31 21:37:07.208+01:00 - Versioned built-in types (GitHub issue #51)
 

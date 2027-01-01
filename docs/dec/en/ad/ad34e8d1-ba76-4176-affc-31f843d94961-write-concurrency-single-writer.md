@@ -4,7 +4,7 @@ created: '2026-12-21T15:48:02.367+01:00'
 id: ad34e8d1-ba76-4176-affc-31f843d94961
 status: accepted
 type: dec
-updated: '2027-01-01T08:09:23.909+01:00'
+updated: '2027-01-01T08:53:56.724+01:00'
 version: 1.1.0
 ---
 
@@ -28,7 +28,7 @@ DEC 4a3b078a-852c-4a4e-87b5-816e17dd0a44 chose an in-process write lock at type-
 
 ## Decision Outcome
 
-Option 1 is chosen (owner decision of 2026-12-21): GraphMgr serializes all API writes, including every step of a cascade delete, with a single in-process write lock. The same lock also serializes every shard reload, by change detection, by a full sweep, and before an API write, together with the API writes (owner decision of 2026-12-24, REQ 6d237d5a-0bab-4bce-b331-51d4a2c008c2), because an unserialized reload can lose an API write or an external change, or evaluate the dangling state of edges (REQ e3883e45-2df2-46c0-8a18-1178f86c3ae6) against a half-changed node set. Reads do not take that lock and see the state either before or after each complete write or reload. The mechanism: the writer never changes an object that readers can see; it builds a new object and replaces the reference, and readers get entities through the getter-only interfaces (QA 6395a109-4b6d-40b9-aa65-7bc7c5d25517 7.0080, owner decision of 2026-12-31); the details are decided at implementation. Per-shard locks are the upgrade path if the throughput of a single writer is not sufficient.
+Option 1 is chosen (owner decision of 2026-12-21): GraphMgr serializes all API writes, including every step of a cascade delete, with a single in-process write lock. The same lock also serializes every shard reload, by change detection, by a full sweep, and before an API write, together with the API writes (owner decision of 2026-12-24, REQ 6d237d5a-0bab-4bce-b331-51d4a2c008c2), because an unserialized reload can lose an API write or an external change, or evaluate the dangling state of edges (REQ e3883e45-2df2-46c0-8a18-1178f86c3ae6) against a half-changed node set. Reads do not take that lock and see the state either before or after each complete write or reload. The mechanism is copy-on-write (owner decision of 2027-01-01): the writer never changes an object that readers can see; it builds a changed copy, validates it, writes the shard, and then replaces the reference, also in the in-memory indexes. Entities are immutable after construction: every property of the built-in types `Node` and `Edge` has an init accessor, so a published entity cannot be changed; readers get entities through the getter-only interfaces `IEntity`, `INode` and `IEdge` (QA 6395a109-4b6d-40b9-aa65-7bc7c5d25517 7.0080). A read lock was rejected, because reads must not wait for writes. How the indexes are replaced is decided at implementation. Per-shard locks are the upgrade path if the throughput of a single writer is not sufficient.
 
 - Derived states: the states that GraphMgr derives for entities and shards are named `dangling`, `readOnly` and `missingType` and are never called "status"; "status" means only the stored core attribute of REQ 87690a56-57c3-49ca-a1c5-5d344e6bb7f2 (QA 0f5ed941-4c05-498d-9330-e72c7e2f6194 1.0090).
 
@@ -39,7 +39,8 @@ Option 1 is chosen (owner decision of 2026-12-21): GraphMgr serializes all API w
 
 - This DEC corrects the carried-forward "type-level write lock" of DEC d44f7a55-6234-47ba-b0b8-a7fcae1b06b9 (`## More Information`, "Carried forward from DEC 4a3b078a" and "Open questions"); the rest of DEC d44f7a55-6234-47ba-b0b8-a7fcae1b06b9 stays valid.
 - A cascade delete is one write under the lock, so no other write sees a half-done cascade; a crash during a cascade can still leave a partial result on disk (accepted risk, REQ 8e0cf285-e2d4-4a31-b1e2-cdf55f7d36f7).
-- Hooks of C# types (DEC 39d5bf8d-8be2-4cd9-8f9b-4c463225b28d) run under the lock and add to the write time.
+- Hooks of C# types (DEC 39d5bf8d-8be2-4cd9-8f9b-4c463225b28d) run under the lock and add to the write time; because entities are immutable, a hook returns a changed copy of the entity or rejects the write.
+- Copy-on-write costs one new object per written entity; at the single writer's ceiling of about 1 000 writes per second this is small. Readers may hold an old object until they drop it.
 - An upgrade to per-shard locks needs a rule for writes that touch more than one shard (for example a cascade delete); this is not decided here.
 
 ### Confirmation
@@ -123,7 +124,7 @@ Rejected: a shard holds entities of many types (DEC 0256d6fe-e130-4d77-a48c-2201
 
 ### 2027-01-01 08:06:47.189+01:00 - Text rewritten to state the decision in force (GitHub issue #51)
 
-Owner rule of 2026-12-31: an accepted DEC states the decision in force in its own text, and `## Updates` is only the log. Decision Outcome and Related Artifacts above are rewritten to include the amendments recorded in the entries below: shard reloads under the same lock (2026-12-24) and the names of the derived states (2026-12-31). Also stated: the reader/writer mechanism of the owner answer to QA 6395a109-4b6d-40b9-aa65-7bc7c5d25517 7.0080 (2026-12-31), which the text had left to implementation. Where an entry below says that the text above is as of acceptance or not changed, that no longer holds. Option 1 stays the decision.
+Owner rule of 2026-12-31: an accepted DEC states the decision in force in its own text, and `## Updates` is only the log. Decision Outcome and Related Artifacts above are rewritten to include the amendments recorded in the entries below: shard reloads under the same lock (2026-12-24) and the names of the derived states (2026-12-31). Also stated: the reader/writer mechanism, copy-on-write with immutable entities (owner decision of 2027-01-01, after the review of PR #52; QA 6395a109-4b6d-40b9-aa65-7bc7c5d25517 7.0080), which the text had left to implementation, and its consequence for hooks. Where an entry below says that the text above is as of acceptance or not changed, that no longer holds. Option 1 stays the decision.
 
 ### 2026-12-31 16:07:27.411+01:00 - Wording of the derived states (FEAT feat-48-node-edge-spec, Task 140.110)
 

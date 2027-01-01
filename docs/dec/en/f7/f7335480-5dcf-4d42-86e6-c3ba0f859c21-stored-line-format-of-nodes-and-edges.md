@@ -4,7 +4,7 @@ created: '2026-12-31T11:03:36.666+01:00'
 id: f7335480-5dcf-4d42-86e6-c3ba0f859c21
 status: accepted
 type: dec
-updated: '2027-01-01T08:11:05.618+01:00'
+updated: '2027-01-01T08:54:15.237+01:00'
 version: 1.1.0
 ---
 
@@ -148,9 +148,9 @@ The details and the history of each point are in the questions of QA 0f5ed941-4c
 
 ### 2027-01-01 08:06:47.189+01:00 - Text states the decision in force (GitHub issue #51)
 
-Owner rule of 2026-12-31: an accepted DEC states the decision in force in its own text, and `## Updates` is only the log. The bullet "Hand-edited lines" in Decision Outcome above now includes the rewrite rule of the entry of 2026-12-31, 18:27 (LF line endings, lines sorted by id); the bullet "Computed attributes" holds the decision of the entry of 2026-12-31, 23:07.
+Owner rule of 2026-12-31: an accepted DEC states the decision in force in its own text, and `## Updates` is only the log. The bullet "Hand-edited lines" in Decision Outcome above now includes the rewrite rule of the entry of 2026-12-31, 18:27 (LF line endings, lines sorted by id); the bullet "Computed attributes" holds the decision of the entry of 2026-12-31, 23:07, confirmed by the owner on 2027-01-01 with its added rules (a written computed value is not read back; it depends only on the attributes of the entity; JSON types have none).
 
-### 2026-12-31 23:07:00.000+01:00 - Owner decision: computed attributes (GitHub issue #51)
+### 2026-12-31 23:07:09.074+01:00 - Owner decision: computed attributes (GitHub issue #51)
 
 Owner decision of 2026-12-31 (QA 6395a109-4b6d-40b9-aa65-7bc7c5d25517, 7.0090): computed attributes of C# types are written unless marked with `[JsonIgnore]`. Added to Decision Outcome above as the bullet "Computed attributes".
 

@@ -4,7 +4,7 @@ created: '2026-12-22T19:09:14.278+01:00'
 id: 5935cd24-3ab2-4c5f-8c1e-17b1932450c7
 status: draft
 type: vcr
-updated: '2026-12-31T22:04:23.486+01:00'
+updated: '2027-01-01T08:54:14.551+01:00'
 version: 1.1.0
 ---
 
@@ -60,9 +60,9 @@ The REQ does not require that a type added while GraphMgr runs is enabled withou
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
 
-### 2026-12-31 22:04:30.000+01:00 - Major-only version segment (GitHub issue #51)
+### 2026-12-31 22:04:23.486+01:00 - Major-only version segment (GitHub issue #51)
 
-AC-002: the envelopes declare the major version `1` (was `1.0.0`), and the endpoint types are `Company.Product.Types.V1.Service` and `Company.Product.Types.V1.Machine` (was `...V1_0_0...`), after the owner decision of 2026-12-31 recorded in DEC 3b3bb6f1-a637-4ab6-bc65-17518bc39105: the version segment is the major version only, `V<major>`.
+AC-002: the envelopes declare the major version `1` (was `1.0.0`), and the endpoint types are `Company.Product.Types.V1.Service` and `Company.Product.Types.V1.Machine` (was `...V1_0_0...`), after the owner decision of 2026-12-31 recorded in DEC 3b3bb6f1-a637-4ab6-bc65-17518bc39105, now DEC 5402a723-e5b3-470e-898a-cd19d35ca777: the version segment is the major version only, `V<major>`.
 
 ### 2026-12-31 18:27:00.733+01:00 - Namespaces in envelopes (FEAT feat-48-node-edge-spec (Task 150.110))
 

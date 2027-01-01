@@ -4,7 +4,7 @@ created: '2026-12-31T23:30:06.246+01:00'
 id: 5402a723-e5b3-470e-898a-cd19d35ca777
 status: accepted
 type: dec
-updated: '2026-12-31T23:30:20.816+01:00'
+updated: '2027-01-01T08:53:55.853+01:00'
 version: 1.1.0
 ---
 
@@ -22,7 +22,7 @@ This DEC supersedes DEC 3b3bb6f1-a637-4ab6-bc65-17518bc39105, which decided the 
 - One identity per type across both definition mechanisms, so that the duplicate-name check of DEC 39d5bf8d-8be2-4cd9-8f9b-4c463225b28d works.
 - The type of an entity is immutable (REQ 2026f706-e8cd-42c7-be67-db7746c16374); a type change is a delete and a create.
 - GraphMgr migrates no stored lines (owner answer to QA 6395a109 7.0020) and runs no git commands (DEC 9bfe464d-7e78-42f9-8a59-c8467cfcb92f); a migration would rewrite shards the user must commit.
-- Type names must be valid .NET names that pass the .NET naming rules without exceptions; CA1707 forbids underscores in identifiers, also in namespaces.
+- The version notation must not force an exception from the .NET naming rules: CA1707 forbids underscores in identifiers, also in namespaces.
 - The built-in types live in the assembly `Biz.Dfch.GraphMgr.Model`, and every custom type derives from `Node` or `Edge` (QA 0f5ed941 7.0030).
 
 ## Considered Options
@@ -33,21 +33,23 @@ Type identity (QA 6395a109 7.0010): (1) an explicit stable name per definition, 
 
 The owner decided options 2, 6, 7 and 10.
 
-- Type string: the `type` of an entity is the full .NET name of its type, also for the built-in types and for types without a version: `Biz.Dfch.GraphMgr.Model.V1.Node`, `Biz.Dfch.GraphMgr.Model.V1.Edge`, `Company.Product.Types.V1.MyNode`, `Company.Product.Types.MyNode` (QA 6395a109 7.0010; QA 0f5ed941 7.0030).
+- Type string: the `type` of an entity is the full .NET name of its type, also for the built-in types and for types without a version: `Biz.Dfch.GraphMgr.Model.V1.Node`, `Biz.Dfch.GraphMgr.Model.V1.Edge`, `Company.Product.Types.V1.MyNode`, `Company.Product.Types.MyNode` (QA 6395a109 7.0010; QA 0f5ed941 7.0030). GraphMgr uses the whole type string as the identity of the type.
+- No generic entity types: an entity type must not be generic, neither open nor closed, because the full .NET name of a closed generic type contains the assembly names and versions of its type arguments; its base classes may be generic, for example `class Machine : MachineBase<int>` with the type string `Company.Product.Types.V1.Machine`. A generic entity type is an error that stops start-up (owner decision of 2027-01-01).
 - Namespaces of user types: a user type, JSON or C#, lives in its user's own namespace, which must not start with `Biz.Dfch.GraphMgr` (a plain prefix, so `Biz.Dfch.GraphMgrX` is excluded too); a user type whose namespace does is an error that stops start-up, like a type name defined twice (QA 6395a109 7.0010, 7.0060; owner decision of 2026-12-31).
 - Renames: renaming or moving a type changes its full name, so it is a new type; the stored entities keep the old type string (QA 6395a109 7.0010).
-- Versions: a type should use a versioned namespace; it is not mandatory. The version segment is the major version only, `V<major>` (for example `V1`, `V2`), matched by `^V\d+$`, and it is part of the type string. A type without a versioned namespace is accepted; it is harder to maintain, which is the concern of the user who defined it (QA 6395a109 7.0020; owner decisions of 2026-12-31).
-- Position of the version segment: the version segment is the last segment of the namespace. For a nested type, it is still the last segment of the namespace, but not the last part before the type's own name: the containing types follow it, joined with `+` as in the full .NET name, for example `Company.Product.Types.V1.Outer+Inner` for the class `Inner` nested in `Outer`. The version is therefore read from the namespace of the type (the part of the type string before the first type name), never as "the segment directly before the type name" (owner decisions of 2026-12-31).
-- Breaking change: following semantic versioning, a changed type keeps its major version as long as it still reads and writes every stored line of that type correctly, that is, every line that was valid before stays valid and keeps its meaning. Otherwise the change is breaking and ships as the next major version (`V2`) next to the old one (QA 6395a109 7.0020; owner decision of 2026-12-31).
+- Versions: a type should use a versioned namespace; it is not mandatory. The version segment is `V` followed by the major version, an integer of at least 1 written without leading zeros (`V1`, `V2`, `V10`; so the segment matches `^V[1-9]\d*$`), and it is part of the type string. There is no minor or patch part. A type without a versioned namespace is accepted; it is harder to maintain, which is the concern of the user who defined it (QA 6395a109 7.0020; owner decisions of 2026-12-31 and 2027-01-01).
+- Position of the version segment: the version segment is the last segment of the namespace. For a nested type, it is still the last segment of the namespace, but not the last part before the type's own name: the containing types follow it, joined with `+` as in the full .NET name, for example `Company.Product.Types.V1.Outer+Inner` for the class `Inner` nested in `Outer`. In a type string, the namespace is the part before the last `.` that precedes the first `+`, or, without a `+`, the part before the last `.`; the type is versioned if the last segment of that namespace is a version segment (owner decisions of 2026-12-31 and 2027-01-01).
+- Breaking change: following semantic versioning, as long as a changed type reads and writes correctly, it keeps the same major version; otherwise the change is breaking and the type gets the next major version, which may stay loaded next to the old one (QA 6395a109 7.0020; owner decision of 2026-12-31).
 - Built-in types: the built-in types are versioned too. `Node`, `Edge`, their base class `Entity` and the interfaces `IEntity`, `INode`, `IEdge` and `IUndirectedEdge` live in the namespace `Biz.Dfch.GraphMgr.Model.V1` of the assembly `Biz.Dfch.GraphMgr.Model`; the helpers that are not entity types (`Categories`, `EntityValues`) stay in `Biz.Dfch.GraphMgr.Model` (owner decisions of 2026-12-31).
 - No separate version attribute: there is no `schema_version`; the version lives only in the type string (QA 6395a109 7.0030).
-- JSON types: the envelope of a JSON type declares a required namespace and its major version; GraphMgr assembles the type string from namespace, version segment `V<major>` and type name (`Company.Product.Types.V1.MyNode`). Without a version the type string has no version segment (`Company.Product.Types.MyNode`). The names of the envelope fields are decided at implementation (QA 6395a109 7.0060).
+- JSON types: the envelope of a JSON type declares a required namespace and, optionally, its major version, an integer of at least 1; GraphMgr assembles the type string from namespace, version segment `V<major>` and type name (`Company.Product.Types.V1.MyNode`). Without a version the type string has no version segment (`Company.Product.Types.MyNode`). The declared namespace must not itself end in a version segment, so that the version is declared in one place only; a namespace that does is an error that stops start-up. The names of the envelope fields are decided at implementation (QA 6395a109 7.0060; owner decision of 2027-01-01).
 - Dropping an old version: GraphMgr sets no rule; the type's author decides by the usual lifecycle and roadmap planning. Entities of a dropped version are entities whose type does not resolve (QA 6395a109 7.0070; owner decision of 2026-12-31).
-- A type that does not resolve (QA 6395a109 7.0040; owner decisions of 2026-12-31):
-  - GraphMgr still reads the entity and shows it as the built-in `Node` or `Edge` of its kind (a line in `nodes/` is a node, a line in `edges/` an edge), with the core attributes; its type-specific attributes are not shown. Such an edge is treated as directed. If the built-in type cannot read the line, the line is invalid and REQ d20e1a61-7dad-4978-812b-53f35287acf4 applies.
-  - GraphMgr can neither change nor delete the entity. This applies to the entity, not to its shard: the other entities of the shard stay writable, and the line of the entity is written back unchanged.
+- A type that does not resolve (QA 6395a109 7.0040; owner decisions of 2026-12-31 and 2027-01-01):
+  - GraphMgr still reads the entity. The entity keeps its stored `type` string, is marked with the derived state `missingType` (DEC ad34e8d1-ba76-4176-affc-31f843d94961), and is represented by the current built-in `Node` or `Edge` of its kind (a line in `nodes/` is a node, a line in `edges/` an edge), with the core attributes; its type-specific attributes are not shown. If the built-in type cannot read the line, the line is invalid and REQ d20e1a61-7dad-4978-812b-53f35287acf4 applies.
+  - GraphMgr can neither change nor delete the entity, neither directly nor through a cascade delete. This applies to the entity, not to its shard: the other entities of the shard stay writable, and the line of the entity is written back unchanged.
   - Deleting a node that has an edge whose type does not resolve is rejected as a whole, as for a read-only shard (REQ 8e0cf285-e2d4-4a31-b1e2-cdf55f7d36f7).
-  - An edge can be created to or from a node whose type does not resolve, because creating an edge does not change its endpoint nodes; the endpoint constraints of the new edge's type are checked against the stored type string of the node.
+  - An edge whose type does not resolve is treated as directed and is followed in traversals like any other edge. It can still be dangling (REQ e3883e45-2df2-46c0-8a18-1178f86c3ae6); where a dangling edge could otherwise be deleted, "cannot be deleted" takes precedence.
+  - An edge can be created to or from a node whose type does not resolve, because creating an edge does not change its endpoint nodes, if the endpoint constraints of the new edge's type can be decided from the stored type string of the node; otherwise the write is rejected (fail closed; see QA 6395a109 7.0050, open).
   - The way out is to fix the type set (provide the type again) or the data set (edit or remove the lines).
 
 ### Consequences
@@ -55,18 +57,19 @@ The owner decided options 2, 6, 7 and 10.
 - This DEC refines DEC 39d5bf8d-8be2-4cd9-8f9b-4c463225b28d: the duplicate-name check compares full .NET names, and the envelope of a JSON type carries the namespace and the major version in addition to `allowedSrcTypes` and `allowedDstTypes`. The allowed endpoint types of an edge type (REQ dbf313a2-9d40-4d7b-9938-2ebb4b43d816) and the names compared by the duplicate check are full type strings.
 - Two major versions of a type are two types for GraphMgr. An entity keeps the version it was created with, because its type is immutable (REQ 2026f706-e8cd-42c7-be67-db7746c16374); moving an entity to a new major version is a delete and a create. Nothing is migrated.
 - A compatible change of a type is made in place, in the same major version; the minor and patch level of a type are not recorded in the type string. The author of the type applies the breaking-change rule; GraphMgr does not compare versions of a type, and a stored line that no longer validates is handled like any other invalid line (REQ d20e1a61-7dad-4978-812b-53f35287acf4).
+- The built-in types follow the same rules: a breaking change of them ships as `Biz.Dfch.GraphMgr.Model.V2`; custom types derived from the `V1` types keep deriving from them, and lines of `V1` types keep their type strings.
 - The underscore-free notation needs no exception from the .NET naming rules, neither in GraphMgr nor in the projects of type authors.
 - The type string is part of every stored line, so a long namespace costs bytes in every line.
 
 ### Confirmation
 
-Owner acceptance of this DEC. At implementation: tests that the type string of C# and JSON types is the full .NET name, including `+` for nested types; that the built-in types are `Biz.Dfch.GraphMgr.Model.V1.Node` and `Biz.Dfch.GraphMgr.Model.V1.Edge`; that a JSON type's string is assembled from its envelope with the segment `V<major>`; that the version is read from the last segment of the namespace; that a user type whose namespace starts with `Biz.Dfch.GraphMgr` stops start-up; that the same full name defined as JSON and as C# stops start-up; and that an entity whose type does not resolve is shown as `Node` or `Edge`, cannot be changed or deleted, blocks a cascade delete, and can still be the endpoint of a new edge.
+Owner acceptance of this DEC. At implementation: tests that the type string of C# and JSON types is the full .NET name, including `+` for nested types; that the built-in types are `Biz.Dfch.GraphMgr.Model.V1.Node` and `Biz.Dfch.GraphMgr.Model.V1.Edge`; that a JSON type's string is assembled from its envelope with the segment `V<major>`; that the version is read from the last segment of the namespace, also for nested types; that a generic entity type, a user type whose namespace starts with `Biz.Dfch.GraphMgr`, a JSON envelope namespace that ends in a version segment, and the same full name defined as JSON and as C# each stop start-up; and that an entity whose type does not resolve keeps its type string, is marked `missingType`, cannot be changed or deleted, blocks a cascade delete, and can still be the endpoint of a new edge when the endpoint constraints can be decided.
 
 ## Roles and Responsibilities
 
 ### Accountable
 
-The project owner, who answered QA 6395a109-4b6d-40b9-aa65-7bc7c5d25517 7.0010 to 7.0040, 7.0060 and 7.0070 between 2026-12-29 and 2026-12-31.
+The project owner, who answered QA 6395a109-4b6d-40b9-aa65-7bc7c5d25517 7.0010 to 7.0040, 7.0060 and 7.0070 between 2026-12-29 and 2026-12-31, and decided the review findings of PR #52 on 2027-01-01.
 
 ### Responsible
 
@@ -102,6 +105,10 @@ DEC 3b3bb6f1-a637-4ab6-bc65-17518bc39105 with its `## Updates` entries of 2026-1
 - REQ 7875b04d-3141-4c52-a613-78c4dcf952ed: Type Extension without Code Deployment
 - REQ d20e1a61-7dad-4978-812b-53f35287acf4: Per-Line Parse and Validation Failure Isolation
 - REQ 8e0cf285-e2d4-4a31-b1e2-cdf55f7d36f7: Cascade Delete
+- REQ 3d4b0381-c825-474b-acaf-3ada75a0ee56: Edge as First-Class Stored Entity
+- REQ c7f59a15-31f8-4f10-adc4-becd73deb675: Referential Integrity at Edge Write Time
+- REQ dbf313a2-9d40-4d7b-9938-2ebb4b43d816: Edge Type Endpoint Constraints
+- REQ e3883e45-2df2-46c0-8a18-1178f86c3ae6: Dangling Edges
 
 ### Decisions
 
@@ -114,6 +121,7 @@ DEC 3b3bb6f1-a637-4ab6-bc65-17518bc39105 with its `## Updates` entries of 2026-1
   Refined by this DEC: type names are full .NET names, and the envelope of a JSON type carries its namespace and major version.
 
 - DEC f7335480-5dcf-4d42-86e6-c3ba0f859c21: Stored Line Format of Nodes and Edges
+- DEC ad34e8d1-ba76-4176-affc-31f843d94961: Write Concurrency: Single Writer
 - DEC 9bfe464d-7e78-42f9-8a59-c8467cfcb92f: Git Workflow: Commits at Stable States by the User, Feasible with Limits
 
 ### Goals
@@ -174,6 +182,10 @@ The details and the history of each point are in the questions of QA 6395a109-4b
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2027-01-01 08:53:36.436+01:00 - Owner decisions after the review of PR #52 (GitHub issue #51)
+
+Owner decisions of 2027-01-01 on the findings of an independent review, worked into the text above: no generic entity types, open or closed; the version segment is `V` plus a major version of at least 1 without leading zeros (`^V[1-9]\d*$`, was `^V\d+$`); how the namespace and the version segment are found in a type string; a JSON envelope namespace must not end in a version segment, and the envelope's major version is an integer of at least 1; the breaking-change rule in the owner's own words, without the gloss "every line that was valid before stays valid and keeps its meaning", and the next major version "may stay loaded" next to the old one; for a type that does not resolve: the entity keeps its type string and is marked `missingType`, cannot be deleted through a cascade either, such an edge is followed in traversals, "cannot be deleted" takes precedence over the deletion of dangling edges, and a new edge to or from such a node is rejected when its endpoint constraints cannot be decided from the stored type string. The decision driver on the naming rules is reworded; the related requirements are completed. The decision of this DEC is otherwise unchanged.
 
 ### 2026-12-31 23:30:11.092+01:00 - Accepted
 

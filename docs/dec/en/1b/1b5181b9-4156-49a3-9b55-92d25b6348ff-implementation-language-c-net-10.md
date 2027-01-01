@@ -4,17 +4,17 @@ created: '2026-12-20T22:11:00.195+01:00'
 id: 1b5181b9-4156-49a3-9b55-92d25b6348ff
 status: accepted
 type: dec
-updated: '2026-12-23T13:25:49.592+01:00'
-version: 1.0.0
+updated: '2027-01-01T08:54:49.502+01:00'
+version: 1.1.0
 ---
 
 # Implementation Language: C# / .NET 10
 
 ## Context and Problem Statement
 
-GraphMgr needs one implementation language for the core library (the single write path), the REST API and the MCP server. The repository scaffold is Python with uv, and SpecMgr, the closest existing system, is Python. The perf spike measured the same workload in C# / .NET 10 and Python 3.14 with all their load variants side by side, none chosen as representative of its language (question D1).
+GraphMgr needs one implementation language for the core library (the single write path), the REST API and the MCP server. At the time of the decision the repository scaffold was Python with uv, and SpecMgr, the closest existing system, is Python. The perf spike measured the same workload in C# / .NET 10 and Python 3.14 with all their load variants side by side, none chosen as representative of its language (question D1).
 
-The GraphMgr storage redesign of the 2026-12-13 design discussion (sharded JSONL, graph held in memory, shard rewrite per write, git commits at stable states made by the user, attachments in separate storage providers) left six questions (D1 to D6) open. The perf spike measured them: FEAT feat-3-spike-base ([issue #3](https://github.com/dfch/biz.dfch.GraphMgr/issues/3)) provided the shared base and the git benchmark M7, FEAT feat-1-spike-cs ([issue #1](https://github.com/dfch/biz.dfch.GraphMgr/issues/1)) the C# / .NET 10 measurements, FEAT feat-2-spike-py ([issue #2](https://github.com/dfch/biz.dfch.GraphMgr/issues/2)) the Python 3.14 measurements, and FEAT feat-5-spike-dgx2 the fifth host run `dgx2`. FEAT feat-4-spike-cmp ([issue #4](https://github.com/dfch/biz.dfch.GraphMgr/issues/4)) compared all results in TXT 477c41a8-79fb-4fb5-8334-fbe3e7ea702d, and the owner decided each question on 2026-12-20 (FEAT feat-4-spike-cmp, Decisions Made of 2026-12-20 16:50). The result records and the four TXTs are tagged `spike-perf-results`.
+The GraphMgr storage redesign of the 2026-12-13 design discussion (sharded JSONL, graph held in memory, shard rewrite per write, git commits at stable states made by the user, files (then called attachments) in separate storage providers) left six questions (D1 to D6) open. The perf spike measured them: FEAT feat-3-spike-base ([issue #3](https://github.com/dfch/biz.dfch.GraphMgr/issues/3)) provided the shared base and the git benchmark M7, FEAT feat-1-spike-cs ([issue #1](https://github.com/dfch/biz.dfch.GraphMgr/issues/1)) the C# / .NET 10 measurements, FEAT feat-2-spike-py ([issue #2](https://github.com/dfch/biz.dfch.GraphMgr/issues/2)) the Python 3.14 measurements, and FEAT feat-5-spike-dgx2 the fifth host run `dgx2`. FEAT feat-4-spike-cmp ([issue #4](https://github.com/dfch/biz.dfch.GraphMgr/issues/4)) compared all results in TXT 477c41a8-79fb-4fb5-8334-fbe3e7ea702d, and the owner decided each question on 2026-12-20 (FEAT feat-4-spike-cmp, Decisions Made of 2026-12-20 16:50). The result records and the four TXTs are tagged `spike-perf-results`.
 
 There is no single target host run (owner decision of 2026-12-20). GraphMgr may run on all five measured host runs and on other systems; the five host runs are reference classes: `nxt` (24 logical CPUs, the owner's workstation), `nxt-w8` (`nxt` with 8 workers), `jsys0` (120 logical CPUs, shared with other users), `jsys1` (72 logical CPUs, virtual machine) and `dgx2` (aarch64, 20 cores of two kinds, dedicated). This decision holds on all five host runs; the figures below give the range over the host runs and, where relevant, the weakest host run with its reason. Systems unlike the five host runs are an extrapolation (comparison 5.5).
 
@@ -42,8 +42,8 @@ GraphMgr is implemented in C# / .NET 10 on all five host runs: the store is load
 
 ### Consequences
 
-- A second toolchain (.NET SDK) next to uv; the repository scaffold (Python, uv; AGENTS.md "Project state") is replaced in the follow-up feature. Open question.
-- Embeddings (DEC 4a3b078a: local model of the fastembed / bge-small class) run through ONNX Runtime or a Python sidecar. Open question for the embedding design.
+- A second toolchain (.NET SDK) next to uv. The Python/uv scaffold was replaced by the .NET solution in FEAT feat-25-ci-foundation; Python stays only for CI tooling (the gate scripts and specmgr).
+- Embeddings: a Python sidecar is rejected (owner decision of 2026-12-23); the search design over name and description is open ([issue #26](https://github.com/dfch/biz.dfch.GraphMgr/issues/26)).
 - Hard graph algorithms: the networkx layering of DEC 4a3b078a becomes "a .NET graph library or own code". Open question (recorded with the carried-forward parts of DEC d44f7a55-6234-47ba-b0b8-a7fcae1b06b9).
 - Libraries for the other decisions are C# libraries: JsonSchema.Net for validation (DEC d44f7a55-6234-47ba-b0b8-a7fcae1b06b9), Microsoft.Data.Sqlite for the optional query index (bundled SQLite 3.54.0 in the spike; comparison 7.1), `FileSystemWatcher` for change detection (DEC 1aa08a7f-1dce-4b15-a1ba-ca2367ad2da5). Versions are those of the spike and must be checked again at implementation start (comparison 6.1).
 - On the measured criteria the decision does not rest on an unexplained finding; on `jsys1` the T3 fails at width 3 (U1) concern both languages alike (comparison 6.1).
@@ -108,14 +108,14 @@ Nothing is carried forward; this DEC supersedes no DEC (FEAT feat-4-spike-cmp, D
 
 ### Open questions (consequences, not decided here)
 
-- Second toolchain: the .NET SDK next to uv; the repository scaffold (Python, uv) is replaced in the follow-up feature (AGENTS.md "Project state" changes there).
-- Embeddings: ONNX Runtime in-process or a Python sidecar (open question for the embedding design). Embedding computation and rebuild time were not measured (comparison 8).
+- Second toolchain: the .NET SDK next to uv; the Python/uv scaffold was replaced by the .NET solution in FEAT feat-25-ci-foundation, and Python stays only for CI tooling.
+- Embeddings: a Python sidecar is rejected (owner decision of 2026-12-23); the search design is open ([issue #26](https://github.com/dfch/biz.dfch.GraphMgr/issues/26)). Embedding computation and rebuild time were not measured (comparison 8).
 - Hard graph algorithms: a .NET graph library or own code instead of networkx (see DEC d44f7a55-6234-47ba-b0b8-a7fcae1b06b9).
 
 ### Unexplained findings and not covered
 
 - U1 (comparison 6.0): the M3 write p99 tail without fsync at width 2 in both languages, and some cells at width 3 on `jsys1`; it does not separate the languages. U2 concerns the SQLite-only model only, which is rejected (DEC d44f7a55-6234-47ba-b0b8-a7fcae1b06b9). U5 (the C# single-shard reload is much slower than Python's at s12m) decides no verdict and bounds the staleness of change detection in C# (DEC 1aa08a7f-1dce-4b15-a1ba-ca2367ad2da5).
-- Not covered (comparison 6.1 and 8): embeddings, the REST and MCP layers, storage providers and attachments, mixed concurrent read and write load; library maturity and maintainability are assessed, not measured; the background load of the host runs (`nxt` and `nxt-w8` under owner load, `jsys0` with other users, `jsys1` a VM; comparison 7.6).
+- Not covered (comparison 6.1 and 8): embeddings, the REST and MCP layers, storage providers and files, mixed concurrent read and write load; library maturity and maintainability are assessed, not measured; the background load of the host runs (`nxt` and `nxt-w8` under owner load, `jsys0` with other users, `jsys1` a VM; comparison 7.6).
 
 ### Evidence by host run (C#, comparison 6.1 and 5.5)
 
@@ -134,12 +134,16 @@ Nothing is carried forward; this DEC supersedes no DEC (FEAT feat-4-spike-cmp, D
 - TXT ee74c211-60b0-43e3-9640-cb034b488cb3: Perf Spike: Results (C# / .NET 10).
 - TXT 42b34b6b-fe39-4af9-949c-579faeb3f234: Perf Spike: Results (Python 3.14).
 - FEAT feat-4-spike-cmp: Perf Spike: Comparison and Decisions (owner decisions in Decisions Made of 2026-12-20 16:50; REQ-004 and REQ-005).
-- Git tag `spike-perf-results` (annotated, on commit 83f1e28b55c0b095509244552eea43508500c91a): all result records and the four TXTs. Raw data outside git: orphan branch `archive/spike-perf-raw`, commit c17cc304.
+- Git tag `spike-perf-results` (annotated, on commit 83f1e28b55c0b095509244552eea43508500c91a): all result records and the four TXTs. `spike/perf/README.md` and the other `spike/perf` paths cited above resolve only at this tag; `spike/` is not on `dev`. Raw data outside git: orphan branch `archive/spike-perf-raw`, commit c17cc304.
 - Issues: [#1](https://github.com/dfch/biz.dfch.GraphMgr/issues/1) (C# spike), [#2](https://github.com/dfch/biz.dfch.GraphMgr/issues/2) (Python spike), [#3](https://github.com/dfch/biz.dfch.GraphMgr/issues/3) (spike base), [#4](https://github.com/dfch/biz.dfch.GraphMgr/issues/4) (comparison and decisions).
 
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2027-01-01 08:54:18.885+01:00 - Text rewritten to state the decision in force (GitHub issue #51)
+
+Owner rule of 2026-12-31: an accepted DEC states the decision in force in its own text, and `## Updates` is only the log. Worked into the text above: the spike paths, the Python/uv scaffold (since replaced by the .NET solution in FEAT feat-25-ci-foundation) and the rejected Python sidecar with the search design in issue #26 (entry of 2026-12-23 13:25). Also stated: "files" for the former "attachments". Where an entry below says that the text above is as of acceptance or not changed, that no longer holds. The decision (C# / .NET 10) is unchanged.
 
 ### 2026-12-23 13:25:28.516+01:00 - Spike paths and search design (FEAT feat-22-spec-followup)
 
