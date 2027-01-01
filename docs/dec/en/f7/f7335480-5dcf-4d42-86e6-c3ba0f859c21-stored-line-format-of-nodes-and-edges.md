@@ -4,7 +4,7 @@ created: '2026-12-31T11:03:36.666+01:00'
 id: f7335480-5dcf-4d42-86e6-c3ba0f859c21
 status: accepted
 type: dec
-updated: '2026-12-31T23:31:48.164+01:00'
+updated: '2027-01-01T08:11:05.618+01:00'
 version: 1.1.0
 ---
 
@@ -39,7 +39,7 @@ The owner decided options 2, 4 and 7 and the following line format for every nod
 - Computed attributes: every public property of a C# type is written, computed properties included, unless the type's author marks it as excluded from serialisation (`[JsonIgnore]`). A written computed value is not read back. A written computed property must depend only on the attributes of the entity, so that the line stays deterministic and a write that changes nothing changes neither the line nor the ETag. JSON types have no computed attributes (QA 6395a109-4b6d-40b9-aa65-7bc7c5d25517 7.0090; owner decision of 2026-12-31).
 - Timestamps: `created` and `updated` in UTC, ISO 8601 with three millisecond digits and `Z`, for example `2026-12-28T22:44:01.000Z` (QA 0f5ed941 1.0010).
 - ETag: XXH3, 64 bits, written as 16 hexadecimal characters, computed over the UTF-8 bytes of the stored line without its line ending; a CRLF line ending is read as LF. The ETag is computed, never stored in the line (QA 0f5ed941 1.0010).
-- Hand-edited lines: a line that is valid but not in canonical form is accepted. An API write stores the written entity in canonical form and writes every other line of the shard back byte for byte. A write that changes no value of the entity does not rewrite its line, even when the line is not canonical. A top-level property that is neither a core attribute nor declared by the entity's type makes the line an invalid line (REQ d20e1a61-7dad-4978-812b-53f35287acf4); for an entity whose type does not resolve, the properties cannot be checked and the line is kept as it is (QA 0f5ed941 5.0010).
+- Hand-edited lines: a line that is valid but not in canonical form is accepted. An API write stores the written entity in canonical form and writes the content of every other line of the shard back byte for byte; when GraphMgr rewrites a shard, it writes LF line endings and sorts the lines by id in ordinal order, so a shard checked out with CRLF line endings, or with lines out of order, changes only in its line endings and line order (owner decision of 2026-12-31). A write that changes no value of the entity does not rewrite its line, even when the line is not canonical. A top-level property that is neither a core attribute nor declared by the entity's type makes the line an invalid line (REQ d20e1a61-7dad-4978-812b-53f35287acf4); for an entity whose type does not resolve, the properties cannot be checked and the line is kept as it is (QA 0f5ed941 5.0010).
 
 ### Consequences
 
@@ -145,6 +145,10 @@ The details and the history of each point are in the questions of QA 0f5ed941-4c
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2027-01-01 08:06:47.189+01:00 - Text states the decision in force (GitHub issue #51)
+
+Owner rule of 2026-12-31: an accepted DEC states the decision in force in its own text, and `## Updates` is only the log. The bullet "Hand-edited lines" in Decision Outcome above now includes the rewrite rule of the entry of 2026-12-31, 18:27 (LF line endings, lines sorted by id); the bullet "Computed attributes" holds the decision of the entry of 2026-12-31, 23:07.
 
 ### 2026-12-31 23:07:00.000+01:00 - Owner decision: computed attributes (GitHub issue #51)
 

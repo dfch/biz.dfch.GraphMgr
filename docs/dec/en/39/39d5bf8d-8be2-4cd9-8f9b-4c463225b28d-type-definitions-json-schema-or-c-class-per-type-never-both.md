@@ -4,7 +4,7 @@ created: '2026-12-21T15:47:40.620+01:00'
 id: 39d5bf8d-8be2-4cd9-8f9b-4c463225b28d
 status: accepted
 type: dec
-updated: '2026-12-31T23:31:48.461+01:00'
+updated: '2027-01-01T08:09:09.252+01:00'
 version: 1.1.0
 ---
 
@@ -31,21 +31,24 @@ GraphMgr stores typed nodes and edges. DEC 2c4a32c5-c9a7-4ad7-8740-53288b3ff15b 
 
 Option 5 is chosen (owner decision of 2026-12-21): each type is defined either by a JSON Schema or by a C# class, never both.
 
-- JSON types: a type file holds an envelope around the JSON Schema; for an edge type the envelope also names the allowed source and target node types (`allowedSrcTypes`, `allowedDstTypes`). At start GraphMgr generates an in-memory class for each JSON type with Reflection.Emit (no compiler) and validates the entities of that type against the schema with JsonSchema.Net (DEC d44f7a55-6234-47ba-b0b8-a7fcae1b06b9). Schema constructs that have no C# mapping (for example `oneOf`, `patternProperties`) are kept as raw JSON in the generated class. The direction is JSON to class, not C# to JSON.
-- C# types: classes in assemblies that GraphMgr loads at start from a configured directory. A C# type can have behaviour that runs in the write path: computed attributes, validation rules and hooks. A hook changes only the entity being written, does not write other entities, and can reject the write. The allowed source and target node types of a C# edge type are given by attributes on the class. The JSON Schema of a C# type is derived at runtime for clients and is never stored.
-- One definition per type name: IF a type name is defined both as a JSON Schema and as a C# class, THEN GraphMgr refuses to start.
+- Type names: the name of a type is its full .NET name, including its namespace and, if the type is versioned, the major version as the last namespace segment, for example `Company.Product.Types.V1.MyNode`; the namespace of a user type must not start with `Biz.Dfch.GraphMgr` (DEC 5402a723-e5b3-470e-898a-cd19d35ca777). Every type, JSON or C#, derives from the built-in `Node` or `Edge` (QA 0f5ed941-4c05-498d-9330-e72c7e2f6194 7.0030).
+- JSON types: a type file holds an envelope around the JSON Schema. The envelope declares the type's namespace and, optionally, its major version (DEC 5402a723-e5b3-470e-898a-cd19d35ca777); for an edge type it also names the allowed source and target node types (`allowedSrcTypes`, `allowedDstTypes`, as full type strings) and whether the type is undirected (REQ 3d4b0381-c825-474b-acaf-3ada75a0ee56). At start GraphMgr generates an in-memory class for each JSON type with Reflection.Emit (no compiler), derived from `Node` or `Edge` and, for an undirected edge type, implementing `IUndirectedEdge`, and validates the entities of that type against the schema with JsonSchema.Net (DEC d44f7a55-6234-47ba-b0b8-a7fcae1b06b9). Schema constructs that have no C# mapping (for example `oneOf`, `patternProperties`) are kept as raw JSON in the generated class. The direction is JSON to class, not C# to JSON.
+- C# types: classes in assemblies that GraphMgr loads at start from a configured directory. A C# type can have behaviour that runs in the write path: computed attributes, validation rules and hooks. A hook changes only the entity being written, does not write other entities, and can reject the write. Which properties of a C# type are written to the line, computed ones included, is decided in DEC f7335480-5dcf-4d42-86e6-c3ba0f859c21. The allowed source and target node types of a C# edge type are given by attributes on the class; a C# edge type is undirected when it implements `IUndirectedEdge`. The JSON Schema of a C# type is derived at runtime for clients and is never stored.
+- Load-time allow-list for C# type assemblies (owner decision of 2026-12-22): C# type code runs inside GraphMgr with its full rights, and .NET has no in-process sandbox (RSK 21afb15d-ff8d-487f-b3ea-ac11977e0db7). GraphMgr therefore checks, at load time with `System.Reflection.Metadata`, the types and members that each assembly references against an allow-list; an assembly that references anything outside it is not loaded. Not allowed, at least: file and network access (`System.IO.*`, `System.Net.*`), process start (`System.Diagnostics.Process`), reflection and code generation (`System.Reflection.*`, `System.Reflection.Emit`), native code (P/Invoke, `DllImport`) and `unsafe` code; allowed: primitive types, `System.Collections.*`, `System.Text.*`, `System.Linq` and the GraphMgr type API (the assembly `Biz.Dfch.GraphMgr.Model`); optionally only signed assemblies. This is defence in depth, not a security boundary. Out-of-process execution of type code was considered and rejected (inter-process communication in the write path, T3, complexity). Applied in REQ 8500785d-3cc5-4e9b-ba0b-f4fd43f4d8ff and VCR b50dc3a7-1efc-4c63-982b-041e37b0edb4.
+- One definition per type name: IF a full type name is defined both as a JSON Schema and as a C# class, THEN GraphMgr refuses to start.
 - No Native AOT: Reflection.Emit and loading assemblies at start need the JIT runtime.
 - Memory: the memory per entity of the generated classes is checked against the spike's 340 to 470 bytes per entity at implementation start (open).
 
 ### Consequences
 
 - This DEC refines DEC 2c4a32c5-c9a7-4ad7-8740-53288b3ff15b: its sub-decision "type schemas as data-driven JSON Schema files versus code-driven models per type" becomes "either, per type". Bespoke system, first-class edges and data-driven JSON types stay as decided there.
+- DEC 5402a723-e5b3-470e-898a-cd19d35ca777 refines this DEC: the duplicate check compares full .NET names, and the envelope of a JSON type carries its namespace and major version.
 - Type extension without code deployment (REQ 7875b04d-3141-4c52-a613-78c4dcf952ed) holds for JSON types. A C# type needs an assembly in the configured directory and a restart.
 - Types that need behaviour are C# types; a JSON type has no behaviour beyond its schema and its envelope.
 - Hooks run inside the single write path, under the single write lock of DEC ad34e8d1-ba76-4176-affc-31f843d94961, and add to the write time.
 - Clients get a JSON Schema for every type (REQ cf5e9eaf-f960-46e2-8cb2-525fdb7986d9): stored for JSON types, derived at runtime for C# types.
 - GraphMgr is not published with Native AOT.
-- Start-up adds the class generation for JSON types and the assembly loading for C# types; neither was measured by the spike.
+- Start-up adds the class generation for JSON types and the assembly loading, with the allow-list check, for C# types; neither was measured by the spike.
 
 ### Confirmation
 
@@ -99,10 +102,19 @@ Owner decision in the REQ walkthrough of 2026-12-21 (FEAT feat-4-spike-cmp, Task
 - DEC 1b5181b9-4156-49a3-9b55-92d25b6348ff: Implementation Language: C# / .NET 10
 - DEC d44f7a55-6234-47ba-b0b8-a7fcae1b06b9: In-Memory Model and Cold Start: Objects with an Optional Read-Only SQLite Index, Full Rebuild on Every Start
 - DEC ad34e8d1-ba76-4176-affc-31f843d94961: Write Concurrency: Single Writer
+- DEC 5402a723-e5b3-470e-898a-cd19d35ca777: Type Identity and Versions: Full .NET Name with Major-Version Namespaces
+
+  Refines this DEC: type names are full .NET names, and the envelope of a JSON type carries its namespace and major version.
+
+- DEC f7335480-5dcf-4d42-86e6-c3ba0f859c21: Stored Line Format of Nodes and Edges
 
 ### Goals
 
 - GOL 86b457d9-58b0-4c9c-8c53-cf7849a72e75: Provide a Generic, Extensible Typed Node/Edge Graph Model
+
+### Risks
+
+- RSK 21afb15d-ff8d-487f-b3ea-ac11977e0db7: Untrusted Code in C# Type Assemblies
 
 ## Pros and Cons
 
@@ -132,7 +144,8 @@ Pros: data-driven types stay the default; behaviour is available where a type ne
 
 - Memory per entity of the generated classes, against 340 to 470 bytes per entity in the spike (TXT 477c41a8-79fb-4fb5-8334-fbe3e7ea702d, comparison 5.5 and 7.4).
 - Start-up cost of the class generation and of loading the assemblies (not measured).
-- The format of the envelope of a JSON type (beyond `allowedSrcTypes` and `allowedDstTypes`) and the names of the C# attributes: decided at implementation.
+- The field names of the envelope of a JSON type (namespace, major version, undirected flag; `allowedSrcTypes` and `allowedDstTypes` are named) and the names of the C# attributes: decided at implementation.
+- How the allowed endpoint types of an edge type are expressed in detail (QA 6395a109-4b6d-40b9-aa65-7bc7c5d25517 7.0050).
 
 ### References
 
@@ -142,6 +155,10 @@ Pros: data-driven types stay the default; behaviour is available where a type ne
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2027-01-01 08:06:47.189+01:00 - Text rewritten to state the decision in force (GitHub issue #51)
+
+Owner rule of 2026-12-31: an accepted DEC states the decision in force in its own text, and `## Updates` is only the log. Decision Outcome, Consequences, Open questions and Related Artifacts above are rewritten to include the amendments recorded in the entries below: the load-time allow-list for C# type assemblies (2026-12-22); type names as full .NET names with the major version as the last namespace segment, and the envelope with namespace and major version (DEC 5402a723-e5b3-470e-898a-cd19d35ca777, which supersedes DEC 3b3bb6f1-a637-4ab6-bc65-17518bc39105). Also stated from decisions in force elsewhere: every type derives from `Node` or `Edge` (QA 0f5ed941-4c05-498d-9330-e72c7e2f6194 7.0030), an edge type is undirected through `IUndirectedEdge` or a flag in its envelope (REQ 3d4b0381-c825-474b-acaf-3ada75a0ee56), and which properties are written to the line is DEC f7335480-5dcf-4d42-86e6-c3ba0f859c21. Where an entry below says that the text above is as of acceptance or unchanged, that no longer holds. Option 5 stays the decision.
 
 ### 2026-12-31 23:35:00.000+01:00 - Refined by DEC 5402a723 (supersedes DEC 3b3bb6f1)
 
