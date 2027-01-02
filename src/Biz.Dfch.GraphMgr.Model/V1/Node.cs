@@ -11,7 +11,8 @@ namespace Biz.Dfch.GraphMgr.Model.V1;
 /// </summary>
 /// <remarks>
 /// The class is not abstract, so that GraphMgr can render any stored node as a plain <see cref="Node"/>, for example
-/// when its type no longer resolves (QA 6395a109-4b6d-40b9-aa65-7bc7c5d25517, question 7.0040).
+/// when its type no longer resolves (QA 6395a109-4b6d-40b9-aa65-7bc7c5d25517, question 7.0040; REQ
+/// d7f2038c-4126-43b6-94d8-5873fb4f1ce0).
 /// </remarks>
 /// <example>
 /// A custom type in its user's own namespace; its type string is its full .NET name,

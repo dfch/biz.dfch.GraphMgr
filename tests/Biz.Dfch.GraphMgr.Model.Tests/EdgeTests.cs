@@ -68,7 +68,7 @@ public sealed class EdgeTests
 
     private sealed class RunsOn : Edge
     {
-        public int Weight { get; set; }
+        public int Weight { get; init; }
     }
 
     private class Connector : Edge, IUndirectedEdge

@@ -11,7 +11,8 @@ namespace Biz.Dfch.GraphMgr.Model.V1;
 /// <remarks>
 /// <para>
 /// The class is not abstract, so that GraphMgr can render any stored edge as a plain <see cref="Edge"/>, for example
-/// when its type no longer resolves (QA 6395a109-4b6d-40b9-aa65-7bc7c5d25517, question 7.0040).
+/// when its type no longer resolves (QA 6395a109-4b6d-40b9-aa65-7bc7c5d25517, question 7.0040; REQ
+/// d7f2038c-4126-43b6-94d8-5873fb4f1ce0).
 /// </para>
 /// <para>
 /// The class does not check that <see cref="Src"/> and <see cref="Dst"/> resolve to nodes of allowed types: that

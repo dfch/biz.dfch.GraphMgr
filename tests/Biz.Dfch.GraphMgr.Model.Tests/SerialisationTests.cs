@@ -83,6 +83,6 @@ public sealed class SerialisationTests
 
     private sealed class Machine : Node
     {
-        public string? Hostname { get; set; }
+        public string? Hostname { get; init; }
     }
 }

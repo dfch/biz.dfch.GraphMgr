@@ -288,6 +288,6 @@ public sealed class NodeTests
 
     private sealed class Machine : Node
     {
-        public string? Hostname { get; set; }
+        public string? Hostname { get; init; }
     }
 }
