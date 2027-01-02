@@ -4,13 +4,13 @@ created: '2027-01-02T08:48:35.657+01:00'
 id: d7f2038c-4126-43b6-94d8-5873fb4f1ce0
 status: draft
 type: req
-updated: '2027-01-02T08:55:31.368+01:00'
+updated: '2027-01-02T09:40:06.813+01:00'
 version: 1.1.0
 ---
 
 # Entities Whose Type Does Not Resolve
 
-IF the type of a node or edge read from a shard line does not resolve to a loaded type definition, THEN GraphMgr shall still load the entity, keep its stored `type` string, mark it with the derived state `missingType`, and represent it as the latest version of the built-in `Node` or `Edge` of its kind with its core attributes; shall reject every API update and every API delete of that entity, also as part of a cascade delete; shall keep the other entities of its shard writable and write its line back unchanged; and shall allow a new edge to or from such a node only if the endpoint constraints of the new edge's type can be decided from the stored type string of the node.
+IF the type of a node or edge read from a shard line does not resolve to a loaded type definition, THEN GraphMgr shall still load the entity, keep its stored `type` string, mark it with the derived state `missingType`, and represent it as the latest version of the built-in `Node` or `Edge` of its kind with its core attributes only; shall reject every API update and every API delete of that entity, also as part of a cascade delete; shall not make its shard read-only because of it (the entity is read-only by itself) and shall write its line back unchanged; and shall allow a new edge to or from such a node only if the endpoint constraints of the new edge's type can be decided from the stored type string of the node and are satisfied by it.
 
 ## Description
 
@@ -44,7 +44,7 @@ SRS
 
 ## Source
 
-Owner decisions of 2026-12-31 and 2027-01-01 (QA 6395a109-4b6d-40b9-aa65-7bc7c5d25517 7.0040; review of PR #52; GitHub issue #51), recorded in DEC 5402a723-e5b3-470e-898a-cd19d35ca777.
+Owner decisions of 2026-12-31, 2027-01-01 (review of PR #52) and 2027-01-02 (second review of PR #52) (QA 6395a109-4b6d-40b9-aa65-7bc7c5d25517 7.0040; GitHub issue #51), recorded in DEC 5402a723-e5b3-470e-898a-cd19d35ca777.
 
 ## Related Artifacts
 
@@ -74,3 +74,4 @@ Owner decisions of 2026-12-31 and 2027-01-01 (QA 6395a109-4b6d-40b9-aa65-7bc7c5d
 ## Notes
 
 - 2027-01-02, owner decision (GitHub issue #51, second review of PR #52, finding 1): created. Reason: the rules for entities whose type does not resolve were spread over the Descriptions of REQ c7f59a15, dbf313a2, d20e1a61 and e3883e45 and DEC 5402a723-e5b3-470e-898a-cd19d35ca777, while REQ 2026f706-e8cd-42c7-be67-db7746c16374 said that all attributes are updatable in place; this REQ states them in one statement.
+- 2027-01-02 (GitHub issue #51, narrow review of PR #52): statement clarified: "core attributes only"; the entity does not make its shard read-only (instead of "keeps the other entities of its shard writable", which contradicted REQ d20e1a61-7dad-4978-812b-53f35287acf4 when the shard also has an invalid line); a new edge needs constraints that can be decided and are satisfied. Source names the decision of 2027-01-02.

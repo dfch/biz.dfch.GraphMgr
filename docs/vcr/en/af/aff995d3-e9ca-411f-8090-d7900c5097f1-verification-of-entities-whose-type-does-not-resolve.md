@@ -4,7 +4,7 @@ created: '2027-01-02T08:48:57.108+01:00'
 id: aff995d3-e9ca-411f-8090-d7900c5097f1
 status: draft
 type: vcr
-updated: '2027-01-02T08:49:07.377+01:00'
+updated: '2027-01-02T09:40:20.287+01:00'
 version: 1.1.0
 ---
 
@@ -14,11 +14,11 @@ version: 1.1.0
 
 REQ d7f2038c-4126-43b6-94d8-5873fb4f1ce0: Entities Whose Type Does Not Resolve
 
-This record defines how it is verified that an entity whose type does not resolve is loaded with its stored type string, marked `missingType` and represented as the built-in `Node` or `Edge`; that it can be neither updated nor deleted, also not through a cascade; that its shard stays writable and its line is written back unchanged; that a line the built-in type cannot read is an invalid line; and that a new edge to or from such a node is created only when its endpoint constraints can be decided.
+This record defines how it is verified that an entity whose type does not resolve is loaded with its stored type string, marked `missingType` and represented as the latest version of the built-in `Node` or `Edge`; that it can be neither updated nor deleted, also not through a cascade; that it does not make its shard read-only and its line is written back unchanged; that a line the built-in type cannot read is an invalid line; and that a new edge to or from such a node is created only when its endpoint constraints can be decided and are satisfied. The fail-closed case, a constraint that cannot be decided from the type string, can be tested only when QA 6395a109-4b6d-40b9-aa65-7bc7c5d25517 7.0050 allows such constraints (AC-004 step 4). The rules of the Description on edges (directed, followed in traversals, dangling, "cannot be deleted" takes precedence) are verified in VCR 05aaee87-40b0-4d7e-b572-67337dbd2aaf AC-005 and VCR 657d0942-365a-4472-bc77-a110b5949ac0 AC-014.
 
 ## Coverage
 
-full
+partial
 
 ## Acceptance Criteria
 
@@ -30,7 +30,7 @@ A node and an edge whose types no longer resolve are loaded as `Node` and `Edge`
 
 1. Define a custom node type N with an attribute `host` and a custom edge type E; create node n1 of type N, node n2 of the built-in `Node`, and edge e1 of type E from n1 to n2. Record the bytes of all shard files.
 2. Stop GraphMgr, remove the definitions of N and E, and start GraphMgr again.
-3. Read n1 and e1; assert that they are represented as `Node` and `Edge`, that their `type` is the stored type string of N and E, that they are marked `missingType`, that their core attributes are those of the lines, and that `host` is not shown.
+3. Read n1 and e1; assert that they are represented as the latest version of the built-in `Node` and `Edge` that GraphMgr ships (today `Biz.Dfch.GraphMgr.Model.V1.Node` and `Biz.Dfch.GraphMgr.Model.V1.Edge`), that their `type` is the stored type string of N and E, that they are marked `missingType`, that their core attributes are those of the lines, and that `host` is not shown.
 4. Assert that all shard files are byte-identical to step 1.
 
 ### AC-002 (Test): Updates and deletes are rejected, the shard stays writable
@@ -41,8 +41,8 @@ An API update and an API delete of such an entity are rejected, and no shard fil
 
 1. With the state of AC-001, record the bytes of all shard files.
 2. Attempt to update the name of n1 and of e1, and to delete e1 and n1; assert that each attempt is rejected with an error that names the entity and that all shard files are byte-identical to step 1.
-3. Create, in the shard of n1, a new node (retry with new ids until one falls into that shard) and update it; assert that both writes succeed and that the line of n1 in that shard is byte-identical to step 1.
-4. Delete n2; assert that the cascade delete is rejected as a whole because it would have to delete e1, and that all shard files are byte-identical to the state after step 3.
+3. Stop GraphMgr; add, outside the API, a valid line of a built-in node n3 whose id has the same first three characters as the id of n1 to the shard of n1, keeping the lines sorted by id; start GraphMgr. Update the name of n3 through the API; assert that the update succeeds and that the line of n1 in that shard is byte-identical to step 1.
+4. Record the bytes of all shard files; delete n2; assert that the cascade delete is rejected as a whole because it would have to delete e1, and that all shard files are byte-identical to the state recorded in this step.
 
 ### AC-003 (Test): A line that the built-in type cannot read is an invalid line
 
@@ -89,6 +89,10 @@ After the type set is fixed, the entities are ordinary entities again.
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2027-01-02 09:40:07.015+01:00 - Narrow review of PR #52 (GitHub issue #51)
+
+Coverage is `partial`, because the fail-closed case can be tested only when QA 6395a109-4b6d-40b9-aa65-7bc7c5d25517 7.0050 allows constraints that cannot be decided from a type string; the summary names where the edge rules of the Description are verified. AC-001 asserts the latest version of the built-in types. AC-002 step 3 puts the second entity into the shard of n1 outside the API instead of creating ids until one falls into that shard, and step 4 records its own reference state.
 
 ### 2027-01-02 08:48:57.108+01:00 - Created
 

@@ -4,7 +4,7 @@ created: '2026-12-31T11:03:36.666+01:00'
 id: f7335480-5dcf-4d42-86e6-c3ba0f859c21
 status: accepted
 type: dec
-updated: '2027-01-02T08:52:12.829+01:00'
+updated: '2027-01-02T09:41:47.406+01:00'
 version: 1.1.0
 ---
 
@@ -145,6 +145,10 @@ The details and the history of each point are in the questions of QA 0f5ed941-4c
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2027-01-02 09:41:35.278+01:00 - Log corrected (GitHub issue #51)
+
+The entry dated 2027-01-01 08:54:15.237 below was written on 2027-01-02, with the time of the change it records: that change had first been added, on 2027-01-01, to the entry dated 2027-01-01 08:06:47.189, which is restored to its original text (second review of PR #52). The text above is unchanged.
 
 ### 2027-01-01 08:54:15.237+01:00 - Computed attributes confirmed (GitHub issue #51)
 

@@ -4,7 +4,7 @@ created: '2026-12-22T19:07:52.805+01:00'
 id: 05aaee87-40b0-4d7e-b572-67337dbd2aaf
 status: draft
 type: vcr
-updated: '2027-01-02T08:54:38.757+01:00'
+updated: '2027-01-02T09:41:33.747+01:00'
 version: 1.1.0
 ---
 
@@ -74,7 +74,7 @@ An edge is directed from src to dst, unless its type is undirected: a C# type th
 1. Define a directed C# edge type D, a C# edge type U that implements `IUndirectedEdge`, a C# type U2 that derives from U, and an undirected JSON edge type J; create nodes p1, p2 and p3.
 2. Create an edge of each type from p1 to p2.
 3. Traverse from p2 following outgoing edges; assert that the edges of U, U2 and J are followed to p1, and the edge of D is not.
-4. Define a further undirected C# edge type W without subtypes, create an edge of W from p1 to p2, stop GraphMgr, remove the definition of W, and start GraphMgr again; assert that the edge of W is loaded, keeps its stored type string, is marked `missingType`, and is now treated as directed: a traversal from p2 following outgoing edges no longer reaches p1 through it, and a traversal from p1 following outgoing edges reaches p2 through it (DEC 5402a723-e5b3-470e-898a-cd19d35ca777).
+4. Define a further undirected C# edge type W without subtypes, create an edge of W from p1 to p2, stop GraphMgr, remove the definition of W, and start GraphMgr again; assert that the edge of W is loaded, keeps its stored type string, is marked `missingType`, and is now treated as directed: a traversal from p2 following outgoing edges no longer reaches p1 through it, and a traversal from p1 following outgoing edges reaches p2 through it (DEC 5402a723-e5b3-470e-898a-cd19d35ca777, REQ d7f2038c-4126-43b6-94d8-5873fb4f1ce0).
 5. Assert that no edge line holds the key `directed`.
 
 ### AC-006 (Test): Self-loops and parallel edges are allowed
@@ -94,6 +94,10 @@ There is no `directed` attribute since 2026-12-31 (QA 0f5ed941-4c05-498d-9330-e7
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2027-01-02 09:41:12.749+01:00 - Citation (GitHub issue #51)
+
+AC-005 step 4 cites REQ d7f2038c-4126-43b6-94d8-5873fb4f1ce0 (narrow review of PR #52).
 
 ### 2027-01-02 08:54:19.770+01:00 - Step 4 without a subtype (GitHub issue #51)
 

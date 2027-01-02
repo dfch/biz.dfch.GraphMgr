@@ -4,7 +4,7 @@ created: '2026-10-13T04:06:57.981+02:00'
 id: 3d4b0381-c825-474b-acaf-3ada75a0ee56
 status: draft
 type: req
-updated: '2027-01-01T08:59:15.699+01:00'
+updated: '2027-01-02T09:41:33.252+01:00'
 version: 1.1.0
 ---
 
@@ -22,7 +22,7 @@ Undirected edge types (QA 0f5ed941-4c05-498d-9330-e72c7e2f6194 1.0100): there is
 
 - A C# edge type is undirected when it implements the member-less marker interface `IUndirectedEdge` (namespace `Biz.Dfch.GraphMgr.Model.V1`); its subtypes inherit it. A JSON edge type is undirected when its envelope says so; the name of that field is decided at implementation (DEC 39d5bf8d-8be2-4cd9-8f9b-4c463225b28d), and the class generated for the type implements `IUndirectedEdge`.
 - The edges of an undirected type keep src and dst as stored, but their order has no meaning: a traversal follows such an edge from both ends (REQ 82eed120-84d0-4ae9-b9c3-f0bf4f6d05fa), the edge count of a node counts it as incoming and as outgoing (REQ c4c66e5e-51d6-4e4e-92d2-9f460ac70185), its endpoint constraints are checked as stored (REQ dbf313a2-9d40-4d7b-9938-2ebb4b43d816), and the undirected edges A–B and B–A are parallel edges.
-- An edge whose type does not resolve is treated as directed, as stored.
+- An edge whose type does not resolve is treated as directed, as stored (REQ d7f2038c-4126-43b6-94d8-5873fb4f1ce0).
 
 ## Characteristics
 
@@ -72,3 +72,4 @@ First design discussion 2026-10-10/11 (`docs/history/first-conversation.md` sect
 - 2026-12-22, owner decision (FEAT feat-4-spike-cmp, Task 135.130): statement extended: directed defaults to true when it is omitted. Reason: the statement left the value of an edge created without directed open, so it could not be verified (VCR 05aaee87-40b0-4d7e-b572-67337dbd2aaf). Deciding DEC: DEC 2c4a32c5-c9a7-4ad7-8740-53288b3ff15b.
 - 2026-12-31, FEAT feat-48-node-edge-spec (Task 130.120), from QA 0f5ed941-4c05-498d-9330-e72c7e2f6194 1.0070 and 1.0100: statement changed: the core attribute `directed` (added by the owner decision of 2026-12-22) is removed; an edge is directed from src to dst unless its type is undirected (marker interface `IUndirectedEdge`, or a flag in the envelope of a JSON type). Description: self-loops and parallel edges are allowed; the rules for undirected edge types; an edge of a type that does not resolve is treated as directed; the list of common core attributes follows REQ 2026f706-e8cd-42c7-be67-db7746c16374.
 - 2027-01-01 (GitHub issue #51): Description only: `IUndirectedEdge` is in the namespace `Biz.Dfch.GraphMgr.Model.V1` (built-in types are versioned, DEC 5402a723-e5b3-470e-898a-cd19d35ca777). The statement is unchanged.
+- 2027-01-02 (GitHub issue #51, narrow review of PR #52): Description only: the rule for an edge whose type does not resolve cites REQ d7f2038c-4126-43b6-94d8-5873fb4f1ce0. The statement is unchanged.

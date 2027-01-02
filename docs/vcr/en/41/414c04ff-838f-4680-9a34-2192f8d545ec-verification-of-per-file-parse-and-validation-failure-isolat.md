@@ -4,7 +4,7 @@ created: '2026-10-13T04:18:55.982+02:00'
 id: 414c04ff-838f-4680-9a34-2192f8d545ec
 status: draft
 type: vcr
-updated: '2027-01-02T08:49:54.419+01:00'
+updated: '2027-01-02T09:40:27.575+01:00'
 version: 1.1.0
 ---
 
@@ -100,7 +100,7 @@ A line whose type does not resolve is not an invalid line while the built-in `No
 #### Test Steps
 
 1. Create a node n1 of a custom node type N; stop GraphMgr, remove the definition of N, and start GraphMgr again.
-2. Assert that n1 is not reported as an invalid line and that a new node can be written into the shard of n1.
+2. Assert that n1 is not reported as an invalid line. Stop GraphMgr, add outside the API a valid line of a built-in node n2 whose id has the same first three characters as the id of n1 to the shard of n1 (lines sorted by id), start GraphMgr, and update n2 through the API; assert that the update succeeds, so the shard is not read-only.
 3. Stop GraphMgr, remove the core attribute `name` from the line of n1 outside the API, and start GraphMgr; assert that the line is reported as an invalid line and that the shard of n1 is read-only.
 
 ## More Information
@@ -110,6 +110,10 @@ Deciding DEC: DEC 1aa08a7f-1dce-4b15-a1ba-ca2367ad2da5 (failure isolation per li
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2027-01-02 09:40:20.142+01:00 - AC-009 step 2 (GitHub issue #51)
+
+AC-009 step 2 says how the shard is shown to be writable: a second line is put into it outside the API and updated through the API (narrow review of PR #52).
 
 ### 2027-01-02 08:49:40.299+01:00 - Types that do not resolve (GitHub issue #51)
 

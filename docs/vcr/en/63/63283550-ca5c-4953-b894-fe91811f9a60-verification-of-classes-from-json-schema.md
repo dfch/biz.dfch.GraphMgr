@@ -4,7 +4,7 @@ created: '2026-12-22T18:48:29.120+01:00'
 id: 63283550-ca5c-4953-b894-fe91811f9a60
 status: draft
 type: vcr
-updated: '2027-01-02T08:54:09.759+01:00'
+updated: '2027-01-02T09:40:58.019+01:00'
 version: 1.1.0
 ---
 
@@ -82,6 +82,8 @@ IF an envelope declares a namespace that starts with `Biz.Dfch.GraphMgr` or ends
 
 ### AC-008 (Test): A fixed base version that GraphMgr does not ship makes the type unresolved
 
+IF a JSON type declares a fixed base version that GraphMgr does not ship, THEN GraphMgr reaches ready, does not load the type, and loads its entities as entities whose type does not resolve.
+
 #### Test Steps
 
 1. Define a JSON node type B with a fixed base version that GraphMgr does not ship (for example 99), and put a line of type B into a node shard outside the API; start GraphMgr.
@@ -94,6 +96,10 @@ Deciding DEC: DEC 39d5bf8d-8be2-4cd9-8f9b-4c463225b28d (JSON Schema to class wit
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2027-01-02 09:40:48.826+01:00 - AC-008 criterion (GitHub issue #51)
+
+AC-008 gets its criterion paragraph, as the other criteria have (narrow review of PR #52).
 
 ### 2027-01-02 08:53:55.687+01:00 - Envelope rules (GitHub issue #51)
 

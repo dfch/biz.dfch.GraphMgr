@@ -4,7 +4,7 @@ created: '2026-12-22T18:47:37.816+01:00'
 id: 076c5618-38d7-47b4-a2e5-5c419f6479ec
 status: draft
 type: vcr
-updated: '2027-01-01T09:00:12.413+01:00'
+updated: '2027-01-02T09:41:33.468+01:00'
 version: 1.1.0
 ---
 
@@ -68,7 +68,7 @@ If the node's shard or any shard that holds one of its edges is read-only (it co
 
 ### AC-005 (Test): A delete that touches an entity whose type does not resolve is rejected as a whole
 
-If the node or any of its edges is an entity whose type does not resolve, the delete is rejected before any removal: no file and no entity changes, and the error names the entity. Such an entity can also not be deleted directly (DEC 5402a723-e5b3-470e-898a-cd19d35ca777).
+If the node or any of its edges is an entity whose type does not resolve, the delete is rejected before any removal: no file and no entity changes, and the error names the entity. Such an entity can also not be deleted directly (DEC 5402a723-e5b3-470e-898a-cd19d35ca777, REQ d7f2038c-4126-43b6-94d8-5873fb4f1ce0).
 
 #### Test Steps
 
@@ -85,6 +85,10 @@ Deciding DECs: DEC ad34e8d1-ba76-4176-affc-31f843d94961 (the whole cascade is on
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2027-01-02 09:41:12.456+01:00 - Citation (GitHub issue #51)
+
+AC-005 cites REQ d7f2038c-4126-43b6-94d8-5873fb4f1ce0 (narrow review of PR #52).
 
 ### 2027-01-01 08:59:51.906+01:00 - Entities whose type does not resolve (GitHub issue #51)
 

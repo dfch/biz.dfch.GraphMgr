@@ -4,7 +4,7 @@ created: '2026-12-28T06:20:06.537+01:00'
 id: 6395a109-4b6d-40b9-aa65-7bc7c5d25517
 status: draft
 type: qa
-updated: '2027-01-02T08:55:17.143+01:00'
+updated: '2027-01-02T09:41:34.783+01:00'
 version: 2.0.0
 ---
 
@@ -138,7 +138,7 @@ Owner answer (2026-12-31, GitHub issue #51): option (b), with these rules.
 - *New edges:* an edge can be created to or from a node whose type does not resolve, because creating an edge does not change its endpoint nodes; the endpoint constraints of the new edge's type are checked against the stored type string of the node.
 - *Way out:* the user fixes the type set (provides the type again) or the data set (edits or removes the lines).
 
-Owner answer (2027-01-01, review of PR #52), refining the answer above: the entity keeps its stored `type` string, is marked with the derived state `missingType`, and is represented by the current built-in `Node` or `Edge`; it can be deleted neither directly nor through a cascade delete. An edge whose type does not resolve is followed in traversals like any other edge; it can still be dangling, and where a dangling edge could otherwise be deleted, "cannot be deleted" takes precedence. A new edge to or from a node whose type does not resolve is created only if the endpoint constraints of its type can be decided from the stored type string of the node; otherwise the write is rejected (fail closed, as in the guardrail above; see 7.0050). Recorded in DEC 5402a723-e5b3-470e-898a-cd19d35ca777.
+Owner answer (2027-01-01, review of PR #52), refining the answer above: the entity keeps its stored `type` string, is marked with the derived state `missingType`, and is represented by the current built-in `Node` or `Edge` [Replaced 2027-01-02: "the latest version of the built-in `Node` or `Edge`", one term, DEC 5402a723-e5b3-470e-898a-cd19d35ca777]; it can be deleted neither directly nor through a cascade delete. An edge whose type does not resolve is followed in traversals like any other edge; it can still be dangling, and where a dangling edge could otherwise be deleted, "cannot be deleted" takes precedence. A new edge to or from a node whose type does not resolve is created only if the endpoint constraints of its type can be decided from the stored type string of the node; otherwise the write is rejected (fail closed, as in the guardrail above; see 7.0050). Recorded in DEC 5402a723-e5b3-470e-898a-cd19d35ca777.
 
 > **7.0050**: How are edge endpoint constraints expressed for C# types?
 >

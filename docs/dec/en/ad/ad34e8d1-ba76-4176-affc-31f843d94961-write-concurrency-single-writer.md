@@ -4,7 +4,7 @@ created: '2026-12-21T15:48:02.367+01:00'
 id: ad34e8d1-ba76-4176-affc-31f843d94961
 status: accepted
 type: dec
-updated: '2027-01-02T08:52:37.674+01:00'
+updated: '2027-01-02T09:41:55.625+01:00'
 version: 1.1.0
 ---
 
@@ -121,6 +121,10 @@ Rejected: a shard holds entities of many types (DEC 0256d6fe-e130-4d77-a48c-2201
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2027-01-02 09:41:47.934+01:00 - Log corrected (GitHub issue #51)
+
+The entry dated 2027-01-01 08:53:56.175 below was written on 2027-01-02, with the time of the change it records: that change had first been added, on 2027-01-01, to the entry dated 2027-01-01 08:06:47.189, which is restored to its original text (second review of PR #52). The text above is unchanged.
 
 ### 2027-01-02 08:52:26.968+01:00 - Enforced immutability, copy mechanism and hook copies (GitHub issue #51)
 
