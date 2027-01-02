@@ -4,7 +4,7 @@ created: '2026-12-31T11:03:36.666+01:00'
 id: f7335480-5dcf-4d42-86e6-c3ba0f859c21
 status: accepted
 type: dec
-updated: '2027-01-01T08:54:15.237+01:00'
+updated: '2027-01-02T08:52:12.829+01:00'
 version: 1.1.0
 ---
 
@@ -146,9 +146,13 @@ The details and the history of each point are in the questions of QA 0f5ed941-4c
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
 
+### 2027-01-01 08:54:15.237+01:00 - Computed attributes confirmed (GitHub issue #51)
+
+Owner decision of 2027-01-01 (review of PR #52): the rules of the bullet "Computed attributes" above that go beyond the owner's answer of 2026-12-31 are confirmed: every public property, a written computed value is not read back, it depends only on the attributes of the entity, and JSON types have no computed attributes.
+
 ### 2027-01-01 08:06:47.189+01:00 - Text states the decision in force (GitHub issue #51)
 
-Owner rule of 2026-12-31: an accepted DEC states the decision in force in its own text, and `## Updates` is only the log. The bullet "Hand-edited lines" in Decision Outcome above now includes the rewrite rule of the entry of 2026-12-31, 18:27 (LF line endings, lines sorted by id); the bullet "Computed attributes" holds the decision of the entry of 2026-12-31, 23:07, confirmed by the owner on 2027-01-01 with its added rules (a written computed value is not read back; it depends only on the attributes of the entity; JSON types have none).
+Owner rule of 2026-12-31: an accepted DEC states the decision in force in its own text, and `## Updates` is only the log. The bullet "Hand-edited lines" in Decision Outcome above now includes the rewrite rule of the entry of 2026-12-31, 18:27 (LF line endings, lines sorted by id); the bullet "Computed attributes" holds the decision of the entry of 2026-12-31, 23:07.
 
 ### 2026-12-31 23:07:09.074+01:00 - Owner decision: computed attributes (GitHub issue #51)
 

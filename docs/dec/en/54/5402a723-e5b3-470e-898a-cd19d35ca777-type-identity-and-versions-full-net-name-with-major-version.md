@@ -4,7 +4,7 @@ created: '2026-12-31T23:30:06.246+01:00'
 id: 5402a723-e5b3-470e-898a-cd19d35ca777
 status: accepted
 type: dec
-updated: '2027-01-01T09:25:45.763+01:00'
+updated: '2027-01-02T08:55:30.967+01:00'
 version: 1.1.0
 ---
 
@@ -46,7 +46,7 @@ The owner decided options 2, 6, 7 and 10.
 - JSON types: the envelope of a JSON type declares a required namespace and, optionally, its major version, an integer of at least 1; GraphMgr assembles the type string from namespace, version segment `V<major>` and type name (`Company.Product.Types.V1.MyNode`). Without a version the type string has no version segment (`Company.Product.Types.MyNode`). The declared namespace must not itself end in a version segment, so that the version is declared in one place only; a namespace that does is an error that stops start-up. The names of the envelope fields are decided at implementation (QA 6395a109 7.0060; owner decision of 2027-01-01).
 - Dropping an old version: GraphMgr sets no rule; the type's author decides by the usual lifecycle and roadmap planning. Entities of a dropped version are entities whose type does not resolve (QA 6395a109 7.0070; owner decision of 2026-12-31).
 - A type that does not resolve (QA 6395a109 7.0040; owner decisions of 2026-12-31 and 2027-01-01):
-  - GraphMgr still reads the entity. The entity keeps its stored `type` string, is marked with the derived state `missingType` (DEC ad34e8d1-ba76-4176-affc-31f843d94961), and is represented by the current built-in `Node` or `Edge` of its kind (a line in `nodes/` is a node, a line in `edges/` an edge), with the core attributes; its type-specific attributes are not shown. If the built-in type cannot read the line, the line is invalid and REQ d20e1a61-7dad-4978-812b-53f35287acf4 applies.
+  - GraphMgr still reads the entity. The entity keeps its stored `type` string, is marked with the derived state `missingType` (DEC ad34e8d1-ba76-4176-affc-31f843d94961), and is represented by the latest version of the built-in `Node` or `Edge` of its kind (a line in `nodes/` is a node, a line in `edges/` an edge), with the core attributes; its type-specific attributes are not shown. If the built-in type cannot read the line, the line is invalid and REQ d20e1a61-7dad-4978-812b-53f35287acf4 applies.
   - GraphMgr can neither change nor delete the entity, neither directly nor through a cascade delete. This applies to the entity, not to its shard: the other entities of the shard stay writable, and the line of the entity is written back unchanged.
   - Deleting a node that has an edge whose type does not resolve is rejected as a whole, as for a read-only shard (REQ 8e0cf285-e2d4-4a31-b1e2-cdf55f7d36f7).
   - An edge whose type does not resolve is treated as directed and is followed in traversals like any other edge. It can still be dangling (REQ e3883e45-2df2-46c0-8a18-1178f86c3ae6); where a dangling edge could otherwise be deleted, "cannot be deleted" takes precedence.
@@ -58,7 +58,7 @@ The owner decided options 2, 6, 7 and 10.
 - This DEC refines DEC 39d5bf8d-8be2-4cd9-8f9b-4c463225b28d: the duplicate-name check compares full .NET names, and the envelope of a JSON type carries the namespace and the major version in addition to `allowedSrcTypes` and `allowedDstTypes`. The allowed endpoint types of an edge type (REQ dbf313a2-9d40-4d7b-9938-2ebb4b43d816) and the names compared by the duplicate check are full type strings.
 - Two major versions of a type are two types for GraphMgr. An entity keeps the version it was created with, because its type is immutable (REQ 2026f706-e8cd-42c7-be67-db7746c16374); moving an entity to a new major version is a delete and a create. Nothing is migrated.
 - A compatible change of a type is made in place, in the same major version; the minor and patch level of a type are not recorded in the type string. The author of the type applies the breaking-change rule; GraphMgr does not compare versions of a type, and a stored line that no longer validates is handled like any other invalid line (REQ d20e1a61-7dad-4978-812b-53f35287acf4).
-- The built-in types follow the same rules: a breaking change of them ships as `Biz.Dfch.GraphMgr.Model.V2`; C# types and JSON types with a fixed base keep deriving from the `V1` types, and lines of `V1` types keep their type strings. A JSON type whose base is the latest version derives from `V2` once GraphMgr ships it; if its stored lines no longer read and write correctly on the new base, that is a breaking change of the JSON type, which its author handles like any other (breaking-change rule above). A JSON type whose fixed base is a version that GraphMgr no longer ships cannot be loaded, so its entities are entities whose type does not resolve.
+- The built-in types follow the same rules: a breaking change of them ships as `Biz.Dfch.GraphMgr.Model.V2`; C# types and JSON types with a fixed base keep deriving from the `V1` types, and lines of `V1` types keep their type strings. A JSON type whose base is the latest version derives from `V2` once GraphMgr ships it; if its stored lines no longer read correctly on the new base, they become invalid lines as soon as GraphMgr is upgraded, and their shards are read-only until the type set or the data set is fixed (REQ d20e1a61-7dad-4978-812b-53f35287acf4). The author changed nothing, and the type string of the JSON type cannot get a new major version after the fact; an author who wants to exclude this chooses a fixed base. A JSON type whose fixed base is a version that GraphMgr no longer ships cannot be loaded, so its entities are entities whose type does not resolve.
 - The underscore-free notation needs no exception from the .NET naming rules, neither in GraphMgr nor in the projects of type authors.
 - The type string is part of every stored line, so a long namespace costs bytes in every line.
 
@@ -79,6 +79,7 @@ The project owner, who answered QA 6395a109-4b6d-40b9-aa65-7bc7c5d25517 7.0010 t
 ### Consulted
 
 - Two independent reviews of QA 0f5ed941-4c05-498d-9330-e72c7e2f6194 (2026-12-30, 2026-12-31).
+- Two independent reviews of PR #52 (2027-01-01, 2027-01-02).
 
 ### Informed
 
@@ -110,6 +111,7 @@ DEC 3b3bb6f1-a637-4ab6-bc65-17518bc39105 with its `## Updates` entries of 2026-1
 - REQ c7f59a15-31f8-4f10-adc4-becd73deb675: Referential Integrity at Edge Write Time
 - REQ dbf313a2-9d40-4d7b-9938-2ebb4b43d816: Edge Type Endpoint Constraints
 - REQ e3883e45-2df2-46c0-8a18-1178f86c3ae6: Dangling Edges
+- REQ d7f2038c-4126-43b6-94d8-5873fb4f1ce0: Entities Whose Type Does Not Resolve
 
 ### Decisions
 
@@ -183,6 +185,10 @@ The details and the history of each point are in the questions of QA 6395a109-4b
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2027-01-02 08:53:19.672+01:00 - Owner decisions after the second review of PR #52 (GitHub issue #51)
+
+Owner decisions of 2027-01-02, worked into the text above: the consequence of the latest base version is stated as it is (after an upgrade, lines that the new base cannot read become invalid lines and their shards read-only); one term, "the latest version of the built-in `Node` or `Edge`", replaces "the current built-in"; the rules for entities whose type does not resolve are stated in the new REQ d7f2038c-4126-43b6-94d8-5873fb4f1ce0; the second review is listed under Consulted.
 
 ### 2027-01-01 09:14:39.875+01:00 - Owner decision: base version of custom types (GitHub issue #51)
 

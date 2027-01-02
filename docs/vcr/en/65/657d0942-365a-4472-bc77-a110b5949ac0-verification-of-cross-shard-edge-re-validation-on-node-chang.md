@@ -4,7 +4,7 @@ created: '2026-12-24T23:27:57.402+01:00'
 id: 657d0942-365a-4472-bc77-a110b5949ac0
 status: draft
 type: vcr
-updated: '2026-12-31T16:05:41.332+01:00'
+updated: '2027-01-02T08:49:54.249+01:00'
 version: 1.1.0
 ---
 
@@ -137,6 +137,17 @@ Source inspection confirms that an edge whose endpoints do not resolve or are no
 1. While GraphMgr runs, add to an edge shard outside the API a valid edge line whose `dst` names no existing node; wait for detection.
 2. Assert that the edge is in the in-memory graph, marked dangling with a reason that names the missing node, and that its shard is writable.
 
+### AC-014 (Test): Types that do not resolve and dangling edges
+
+A node whose type does not resolve is a valid node for the dangling check. An edge whose own type does not resolve is followed in traversals, is dangling only when a node it references is missing or invalid, and can be neither updated nor deleted, also when it is dangling (DEC 5402a723-e5b3-470e-898a-cd19d35ca777, REQ d7f2038c-4126-43b6-94d8-5873fb4f1ce0).
+
+#### Test Steps
+
+1. Create nodes n1 of a custom node type N and n2, n3 of the built-in `Node`; create an edge e1 of a custom edge type E from n2 to n3 and an edge e2 of the built-in `Edge` from n2 to n1.
+2. Stop GraphMgr, remove the definitions of N and E, and start GraphMgr again; assert that e2 is not dangling, that e1 is not dangling and is followed by a traversal from n2 to n3.
+3. Remove the line of n3 outside the API and wait for detection; assert that e1 is dangling with the reason "missing node" at `dst`.
+4. Attempt to update and to delete e1; assert that both are rejected and that no shard file changes.
+
 ## More Information
 
 Deciding: owner decisions of 2026-12-24 (FEAT feat-22-spec-followup, Tasks 167.100, 168.110 and 169.100; option B). Related: REQ d20e1a61-7dad-4978-812b-53f35287acf4 and VCR 414c04ff-838f-4680-9a34-2192f8d545ec (local failures, read-only shards), REQ 6d237d5a-0bab-4bce-b331-51d4a2c008c2 and VCR c1f00430-8325-4ba5-8f6e-2897ab28f6d1 (single write lock, reloads), REQ 74be7451-2b4a-4173-827f-098ccf795fe4 (SQL query index), REQ dbf313a2-9d40-4d7b-9938-2ebb4b43d816 (endpoint constraints), REQ 0bdb2cfa-6c79-41e7-988e-c973a2124cc8 (ids allocated by GraphMgr), REQ 2d49ee21-71f5-41a3-9c2a-08a3207b2a9c (validation policy). Reasons are checked by what they name (the missing node, the invalid node line, the endpoint type), not by fixed strings.
@@ -144,6 +155,10 @@ Deciding: owner decisions of 2026-12-24 (FEAT feat-22-spec-followup, Tasks 167.1
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2027-01-02 08:49:39.888+01:00 - Types that do not resolve (GitHub issue #51)
+
+New AC-014: a node whose type does not resolve is a valid node; an edge whose type does not resolve is followed, is dangling only for a missing or invalid node, and can be neither updated nor deleted (DEC 5402a723-e5b3-470e-898a-cd19d35ca777, REQ d7f2038c-4126-43b6-94d8-5873fb4f1ce0).
 
 ### 2026-12-31 16:05:26.457+01:00 - Wording of the dangling state (FEAT feat-48-node-edge-spec (Task 140.100))
 

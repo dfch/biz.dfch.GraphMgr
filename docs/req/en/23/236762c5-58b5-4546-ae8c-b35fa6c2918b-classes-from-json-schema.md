@@ -4,13 +4,13 @@ created: '2026-12-21T15:50:21.738+01:00'
 id: 236762c5-58b5-4546-ae8c-b35fa6c2918b
 status: draft
 type: req
-updated: '2026-12-21T15:50:21.738+01:00'
-version: 1.0.0
+updated: '2027-01-02T08:53:41.109+01:00'
+version: 1.1.0
 ---
 
 # Classes from JSON Schema
 
-WHEN GraphMgr starts, it shall generate an in-memory class for each type defined by a JSON Schema and shall validate entities of that type against that schema.
+WHEN GraphMgr starts, it shall generate an in-memory class for each type defined by a JSON Schema, derived from the base that the type's envelope declares (a fixed version or the latest version of the built-in `Node` or `Edge`) and with init accessors only, and shall validate entities of that type against that schema; IF the envelope declares a namespace that starts with `Biz.Dfch.GraphMgr` or ends in a version segment, or a major version that is not an integer of at least 1, THEN GraphMgr shall refuse to start; IF the envelope declares a fixed base version that GraphMgr does not ship, THEN GraphMgr shall not load that type, so that its entities are entities whose type does not resolve (REQ d7f2038c-4126-43b6-94d8-5873fb4f1ce0).
 
 ## Description
 
@@ -61,3 +61,4 @@ FEAT feat-4-spike-cmp, REQ walkthrough with the owner on 2026-12-21
 ## Notes
 
 - 2026-12-21, REQ walkthrough with the owner (FEAT feat-4-spike-cmp, Tasks 135.100 and 135.110): created. Reason: JSON types become in-memory objects of generated classes (owner: JSON to class, not C# to JSON). Deciding DEC: DEC 39d5bf8d-8be2-4cd9-8f9b-4c463225b28d.
+- 2027-01-02 (GitHub issue #51, second review of PR #52): statement changed: the envelope rules of DEC 5402a723-e5b3-470e-898a-cd19d35ca777 are stated here: the base version (fixed or latest), init accessors only (DEC ad34e8d1-ba76-4176-affc-31f843d94961), the namespace must not start with `Biz.Dfch.GraphMgr` or end in a version segment, the major version is an integer of at least 1, and a fixed base version that GraphMgr does not ship makes the type unresolved.

@@ -4,7 +4,7 @@ created: '2026-12-28T06:20:06.537+01:00'
 id: 6395a109-4b6d-40b9-aa65-7bc7c5d25517
 status: draft
 type: qa
-updated: '2027-01-01T09:25:46.414+01:00'
+updated: '2027-01-02T08:55:17.143+01:00'
 version: 2.0.0
 ---
 
@@ -160,11 +160,11 @@ TODO: answer pending (design phase; the owner deferred decisions on 2026-12-28).
 >
 > *Recommendation:* open; (a) is the smallest change to the deferred envelope decision.
 
-Owner answer (2027-01-01, GitHub issue #51), on the base of a custom type: a C# type always derives from a fixed version of a built-in type, because it is compiled against it; a JSON type chooses in its definition between a fixed version (`V1`, `V2`, ...) and the latest version of the built-in types. The built-in types are therefore a separate assembly: one assembly, `Biz.Dfch.GraphMgr.Model`, for all their versions, separate from the core library. Recorded in DEC 5402a723-e5b3-470e-898a-cd19d35ca777 and DEC 39d5bf8d-8be2-4cd9-8f9b-4c463225b28d.
-
 Owner answer (2026-12-31, after the second review of QA 0f5ed941-4c05-498d-9330-e72c7e2f6194): option (a), extended. The envelope of a JSON type declares a required `namespace` (for example `Company.Product.Types`) and its `version`; GraphMgr assembles the type string from namespace, version segment and type name, for example `Company.Product.Types.V1_0_0.MyNode` [Replaced 2026-12-31: the envelope declares the major version, and the type string is `Company.Product.Types.V1.MyNode`; see the owner answer of 2026-12-31 under 7.0020]. A JSON type without a version is an unversioned type (`Company.Product.Types.MyNode`). The namespace must not start with `Biz.Dfch.GraphMgr`. The exact names of the envelope fields are decided at implementation (DEC 39d5bf8d-8be2-4cd9-8f9b-4c463225b28d). As recorded for 7.0010, renaming or moving a type makes it a new type.
 
 Owner answer (2026-12-31, final review of FEAT feat-48-node-edge-spec), finding B2: the namespace rule holds for every user type, JSON or C#: it must not start with `Biz.Dfch.GraphMgr` (a plain prefix), and a user type whose namespace does is an error that stops start-up, like a type name defined twice (DEC 3b3bb6f1-a637-4ab6-bc65-17518bc39105, Updates of 2026-12-31, now DEC 5402a723-e5b3-470e-898a-cd19d35ca777).
+
+Owner answer (2027-01-01, GitHub issue #51), on the base of a custom type: a C# type always derives from a fixed version of a built-in type, because it is compiled against it; a JSON type chooses in its definition between a fixed version (`V1`, `V2`, ...) and the latest version of the built-in types. The built-in types are therefore a separate assembly: one assembly, `Biz.Dfch.GraphMgr.Model`, for all their versions, separate from the core library. Recorded in DEC 5402a723-e5b3-470e-898a-cd19d35ca777 and DEC 39d5bf8d-8be2-4cd9-8f9b-4c463225b28d.
 
 > **7.0070**: How do old type versions accumulate, and when may one be dropped?
 >
@@ -187,6 +187,8 @@ Owner answer (2026-12-31, GitHub issue #51): GraphMgr sets no rule. When an old 
 Owner answer (2026-12-31, GitHub issue #51): option (c), both, with separate roles. Since every custom type derives from `Node` or `Edge` (QA 0f5ed941-4c05-498d-9330-e72c7e2f6194, 7.0030), the base classes are the definition contract: type authors derive from them, and they hold the setters and the checks. The interfaces `IEntity`, `INode`, `IEdge` and `IUndirectedEdge` are the read contract: getters only; the core library hands entities to readers through them. Consequence for the implementation: reads do not take the write lock (REQ 6d237d5a-0bab-4bce-b331-51d4a2c008c2), so the writer never changes an object that readers can see; it builds a new object and replaces the reference.
 
 Owner answer (2027-01-01, review of PR #52): copy-on-write is decided, with immutable entities: every property of the built-in types has an init accessor, so a published entity cannot be changed (the base classes hold the init accessors and the checks, not setters); an update builds a changed copy; a hook of a C# type returns a changed copy or rejects the write. A read lock was rejected, because reads must not wait for writes. Recorded in DEC ad34e8d1-ba76-4176-affc-31f843d94961.
+
+Owner answer (2027-01-02, second review of PR #52): immutability is enforced also for custom types: a C# entity type with a public property whose setter is not init-only stops start-up, and the classes generated for JSON types are init-only. How a changed copy is built is decided at implementation. A hook copy that changes `id`, `type`, `created`, `src` or `dst` makes the write fail. Recorded in DEC ad34e8d1-ba76-4176-affc-31f843d94961, DEC 39d5bf8d-8be2-4cd9-8f9b-4c463225b28d and REQ 8500785d-3cc5-4e9b-ba0b-f4fd43f4d8ff.
 
 > **7.0090**: Are type-specific attributes of behaviourful C# types persisted in the stored row, or derived at runtime?
 >
@@ -221,6 +223,10 @@ Related artifacts:
 - REQ 7875b04d-3141-4c52-a613-78c4dcf952ed: Type Extension without Code Deployment
 - REQ c555b7c1-c3ab-4f28-a38c-ec1bb1003e53: Sharded JSONL Storage Layout
 - REQ 236762c5-58b5-4546-ae8c-b35fa6c2918b: Classes from JSON Schema
+- REQ 8500785d-3cc5-4e9b-ba0b-f4fd43f4d8ff: C# Types
+- REQ d7f2038c-4126-43b6-94d8-5873fb4f1ce0: Entities Whose Type Does Not Resolve
+- REQ 8e0cf285-e2d4-4a31-b1e2-cdf55f7d36f7: Cascade Delete
+- REQ c7f59a15-31f8-4f10-adc4-becd73deb675: Referential Integrity at Edge Write Time
 - DEC 5402a723-e5b3-470e-898a-cd19d35ca777: Type Identity and Versions: Full .NET Name with Major-Version Namespaces
 - DEC f7335480-5dcf-4d42-86e6-c3ba0f859c21: Stored Line Format of Nodes and Edges
 - DEC ad34e8d1-ba76-4176-affc-31f843d94961: Write Concurrency: Single Writer
@@ -229,4 +235,5 @@ Related artifacts:
 - DEC 9bfe464d-7e78-42f9-8a59-c8467cfcb92f: Git Workflow: Commits at Stable States by the User, Feasible with Limits
 - VCR 5935cd24-3ab2-4c5f-8c1e-17b1932450c7: Verification of Type Extension without Code Deployment
 - VCR 5bd9544e-02d2-4f99-a96b-452c584a99c8: Verification of Edge Type Endpoint Constraints
+- QA 0f5ed941-4c05-498d-9330-e72c7e2f6194: GraphMgr Node and Edge Design — Elicitation Q&A (2026-12-28)
 - QA 797b22c3-dd5d-4a66-ac74-64a1f1ce36ee: Node/Link Graph Architecture — Elicitation Q&A (2026-10-10/11)
