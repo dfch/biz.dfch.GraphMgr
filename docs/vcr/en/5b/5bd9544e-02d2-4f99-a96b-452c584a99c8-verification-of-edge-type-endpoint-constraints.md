@@ -4,8 +4,8 @@ created: '2026-12-22T18:47:37.932+01:00'
 id: 5bd9544e-02d2-4f99-a96b-452c584a99c8
 status: draft
 type: vcr
-updated: '2026-12-25T00:27:03.372+01:00'
-version: 1.0.0
+updated: '2027-01-02T08:49:54.065+01:00'
+version: 1.1.0
 ---
 
 # Verification of Edge Type Endpoint Constraints
@@ -74,6 +74,17 @@ A JSON edge type whose envelope declares only `allowedSrcTypes: [P]` accepts any
 3. For S and SC, create edges p to p, p to q and p to r; assert that all are accepted. Attempt r to p; assert that it is rejected with an error that names the src end and that no shard file changed.
 4. For D and DC, create edges p to q, q to q and r to q; assert that all are accepted. Attempt p to r; assert that it is rejected with an error that names the dst end and that no shard file changed.
 
+### AC-006 (Test): Constraints for a node whose type does not resolve are checked against its stored type string
+
+For a node whose type does not resolve, the endpoint check uses its stored type string; a constraint that cannot be decided from the type string rejects the edge creation (fail closed; DEC 5402a723-e5b3-470e-898a-cd19d35ca777, REQ d7f2038c-4126-43b6-94d8-5873fb4f1ce0).
+
+#### Test Steps
+
+1. Create a node n1 of a custom node type N and a node n2 of the built-in `Node`; stop GraphMgr, remove the definition of N, and start GraphMgr again.
+2. Define an edge type C whose `allowedDstTypes` holds the stored type string of N, and an edge type X whose `allowedDstTypes` holds another type string; create an edge of C and an edge of X from n2 to n1.
+3. Assert that the edge of C is created and that the edge of X is rejected because the type of n1 is not allowed at `dst`.
+4. When QA 6395a109-4b6d-40b9-aa65-7bc7c5d25517 7.0050 allows constraints that cannot be decided from a type string alone, add a step: such an edge to n1 is rejected.
+
 ## More Information
 
 Deciding DEC: DEC 39d5bf8d-8be2-4cd9-8f9b-4c463225b28d (JSON envelope with `allowedSrcTypes` and `allowedDstTypes`, C# attributes; owner decision K4 of 2026-12-21). Related REQs: REQ c7f59a15-31f8-4f10-adc4-becd73deb675, REQ 3d4b0381-c825-474b-acaf-3ada75a0ee56, REQ 2026f706-e8cd-42c7-be67-db7746c16374 (node type immutable, so a constraint keeps holding), REQ d20e1a61-7dad-4978-812b-53f35287acf4 (an edge line that violates its constraints is a dangling edge (REQ e3883e45-2df2-46c0-8a18-1178f86c3ae6), verified in VCR 657d0942-365a-4472-bc77-a110b5949ac0 (AC-003 and AC-012)). Endpoint constraints are opt-in: an edge type without declared constraints allows any node types at both ends (AC-004). A type that declares only one of the two lists leaves the other end unconstrained (owner decision of 2026-12-22; AC-005).
@@ -81,6 +92,10 @@ Deciding DEC: DEC 39d5bf8d-8be2-4cd9-8f9b-4c463225b28d (JSON envelope with `allo
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2027-01-02 08:49:39.497+01:00 - Node whose type does not resolve (GitHub issue #51)
+
+New AC-006: the endpoint check for a node whose type does not resolve uses its stored type string and fails closed (DEC 5402a723-e5b3-470e-898a-cd19d35ca777, REQ d7f2038c-4126-43b6-94d8-5873fb4f1ce0).
 
 ### 2026-12-25 00:27:00.000+01:00 - Out-of-band violations are dangling edges (FEAT feat-22-spec-followup, Task 161.140)
 

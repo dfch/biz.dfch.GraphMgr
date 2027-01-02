@@ -4,8 +4,8 @@ created: '2026-12-20T22:11:05.876+01:00'
 id: 9bfe464d-7e78-42f9-8a59-c8467cfcb92f
 status: accepted
 type: dec
-updated: '2026-12-23T13:25:49.961+01:00'
-version: 1.0.0
+updated: '2027-01-01T08:54:50.056+01:00'
+version: 1.1.0
 ---
 
 # Git Workflow: Commits at Stable States by the User, Feasible with Limits
@@ -14,7 +14,7 @@ version: 1.0.0
 
 DEC 4a3b078a required that every API-driven write produce exactly one git commit (REQ d851888c). The 2026-12-13 design discussion replaced this with a workflow in which GraphMgr does not commit: the user commits at stable states, and GraphMgr only rewrites shard files (DEC 0256d6fe-e130-4d77-a48c-2201ef13b856). The workflow itself was agreed in that discussion and is recorded here as context, not re-decided. The perf spike checked whether it is feasible at 1 million and 12 million entities (question D6, owner decision S6: answered as feasible, feasible with limits, or not feasible, per host run), with the git benchmark M7 and threshold T7 (`git status`, and `git add -A` plus `git commit`, after 100 changes: at most 2 s / 10 s at s1m and 5 s / 30 s at s12m; both parts must pass).
 
-The GraphMgr storage redesign of the 2026-12-13 design discussion (sharded JSONL, graph held in memory, shard rewrite per write, git commits at stable states made by the user, attachments in separate storage providers) left six questions (D1 to D6) open. The perf spike measured them: FEAT feat-3-spike-base ([issue #3](https://github.com/dfch/biz.dfch.GraphMgr/issues/3)) provided the shared base and the git benchmark M7, FEAT feat-1-spike-cs ([issue #1](https://github.com/dfch/biz.dfch.GraphMgr/issues/1)) the C# / .NET 10 measurements, FEAT feat-2-spike-py ([issue #2](https://github.com/dfch/biz.dfch.GraphMgr/issues/2)) the Python 3.14 measurements, and FEAT feat-5-spike-dgx2 the fifth host run `dgx2`. FEAT feat-4-spike-cmp ([issue #4](https://github.com/dfch/biz.dfch.GraphMgr/issues/4)) compared all results in TXT 477c41a8-79fb-4fb5-8334-fbe3e7ea702d, and the owner decided each question on 2026-12-20 (FEAT feat-4-spike-cmp, Decisions Made of 2026-12-20 16:50). The result records and the four TXTs are tagged `spike-perf-results`.
+The GraphMgr storage redesign of the 2026-12-13 design discussion (sharded JSONL, graph held in memory, shard rewrite per write, git commits at stable states made by the user, files (then called attachments) in separate storage providers) left six questions (D1 to D6) open. The perf spike measured them: FEAT feat-3-spike-base ([issue #3](https://github.com/dfch/biz.dfch.GraphMgr/issues/3)) provided the shared base and the git benchmark M7, FEAT feat-1-spike-cs ([issue #1](https://github.com/dfch/biz.dfch.GraphMgr/issues/1)) the C# / .NET 10 measurements, FEAT feat-2-spike-py ([issue #2](https://github.com/dfch/biz.dfch.GraphMgr/issues/2)) the Python 3.14 measurements, and FEAT feat-5-spike-dgx2 the fifth host run `dgx2`. FEAT feat-4-spike-cmp ([issue #4](https://github.com/dfch/biz.dfch.GraphMgr/issues/4)) compared all results in TXT 477c41a8-79fb-4fb5-8334-fbe3e7ea702d, and the owner decided each question on 2026-12-20 (FEAT feat-4-spike-cmp, Decisions Made of 2026-12-20 16:50). The result records and the four TXTs are tagged `spike-perf-results`.
 
 There is no single target host run (owner decision of 2026-12-20). GraphMgr may run on all five measured host runs and on other systems; the five host runs are reference classes: `nxt` (24 logical CPUs, the owner's workstation), `nxt-w8` (`nxt` with 8 workers), `jsys0` (120 logical CPUs, shared with other users), `jsys1` (72 logical CPUs, virtual machine) and `dgx2` (aarch64, 20 cores of two kinds, dedicated). This decision holds on all five host runs; the figures below give the range over the host runs and, where relevant, the weakest host run with its reason. Systems unlike the five host runs are an extrapolation (comparison 5.5).
 
@@ -41,7 +41,7 @@ The agreed workflow, git commits at stable states made by the user (GraphMgr doe
 
 ### Consequences
 
-- GraphMgr never runs `git commit`; the "one git commit per API write" part of DEC 4a3b078a is replaced. REQ d851888c (one git commit per API write) and AGENTS.md "Planned architecture" need rewriting in the follow-up feature (FEAT feat-4-spike-cmp REQ-007).
+- GraphMgr never runs `git commit`; the "one git commit per API write" part of DEC 4a3b078a is replaced. REQ d851888c (one git commit per API write) is superseded by REQ 18ddd689-0fac-49dc-acac-1e46bbb31c37 (Operation Without Git) as of 2026-12-21 (FEAT feat-4-spike-cmp, Phase 135), and AGENTS.md states that GraphMgr runs no git commands.
 - Change detection must absorb bulk external changes such as `git pull` with a full sweep (DEC 1aa08a7f-1dce-4b15-a1ba-ca2367ad2da5).
 - Mitigations for large stable states on large stores, named and not decided (comparison 6.6): commit more often (smaller stable states); enable `core.untrackedCache` or `core.fsmonitor` (pinned off in M7); split the repository.
 - This DEC and DEC d44f7a55-6234-47ba-b0b8-a7fcae1b06b9 together supersede DEC 4a3b078a as of 2026-12-21 (FEAT feat-4-spike-cmp REQ-005, Task 130.110); this DEC replaces its "one git commit per API write" part.
@@ -82,7 +82,10 @@ Owner decision of 2026-12-20 on question D6 of the perf spike comparison (FEAT f
 
 ### Requirements
 
+- REQ 18ddd689-0fac-49dc-acac-1e46bbb31c37: Operation Without Git
 - REQ d851888c-2f99-4f84-b0b9-f9de01b55c9b: One Git Commit per API Write
+
+  Superseded by REQ 18ddd689-0fac-49dc-acac-1e46bbb31c37 as of 2026-12-21.
 
 ### Decisions
 
@@ -100,7 +103,7 @@ Owner decision of 2026-12-20 on question D6 of the perf spike comparison (FEAT f
 
 ### Goals
 
-- GOL 1585066f-9fc7-44bb-a3be-3c5e6cf91cde: Keep Graph Data Precisely Trackable in Git
+- GOL 1585066f-9fc7-44bb-a3be-3c5e6cf91cde: Keep Graph Data Precisely Trackable in Version Control
 
 ## Pros and Cons
 
@@ -151,12 +154,16 @@ At s1m the rows cover widths 2 and 3; M7 ran s12m at width 3 only. The worst cas
 - TXT ee74c211-60b0-43e3-9640-cb034b488cb3: Perf Spike: Results (C# / .NET 10).
 - TXT 42b34b6b-fe39-4af9-949c-579faeb3f234: Perf Spike: Results (Python 3.14).
 - FEAT feat-4-spike-cmp: Perf Spike: Comparison and Decisions (owner decisions in Decisions Made of 2026-12-20 16:50; REQ-004 and REQ-005).
-- Git tag `spike-perf-results` (annotated, on commit 83f1e28b55c0b095509244552eea43508500c91a): all result records and the four TXTs. Raw data outside git: orphan branch `archive/spike-perf-raw`, commit c17cc304.
+- Git tag `spike-perf-results` (annotated, on commit 83f1e28b55c0b095509244552eea43508500c91a): all result records and the four TXTs. `spike/perf/README.md` and the other `spike/perf` paths cited above resolve only at this tag; `spike/` is not on `dev`. Raw data outside git: orphan branch `archive/spike-perf-raw`, commit c17cc304.
 - Issues: [#1](https://github.com/dfch/biz.dfch.GraphMgr/issues/1) (C# spike), [#2](https://github.com/dfch/biz.dfch.GraphMgr/issues/2) (Python spike), [#3](https://github.com/dfch/biz.dfch.GraphMgr/issues/3) (spike base), [#4](https://github.com/dfch/biz.dfch.GraphMgr/issues/4) (comparison and decisions).
 
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2027-01-01 08:54:18.885+01:00 - Text rewritten to state the decision in force (GitHub issue #51)
+
+Owner rule of 2026-12-31: an accepted DEC states the decision in force in its own text, and `## Updates` is only the log. Worked into the text above: REQ d851888c superseded by REQ 18ddd689-0fac-49dc-acac-1e46bbb31c37 (entry of 2026-12-22); the current title of GOL 1585066f-9fc7-44bb-a3be-3c5e6cf91cde (entry of 2026-12-23 11:03); the spike paths (entry of 2026-12-23 13:25). Also stated: "files" for the former "attachments". Where an entry below says that the text above is as of acceptance or not changed, that no longer holds. The decision (commits at stable states by the user) is unchanged.
 
 ### 2026-12-23 13:25:28.516+01:00 - Spike paths (FEAT feat-22-spec-followup)
 

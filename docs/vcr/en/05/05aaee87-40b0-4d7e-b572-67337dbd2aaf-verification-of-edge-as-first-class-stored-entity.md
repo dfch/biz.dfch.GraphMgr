@@ -4,7 +4,7 @@ created: '2026-12-22T19:07:52.805+01:00'
 id: 05aaee87-40b0-4d7e-b572-67337dbd2aaf
 status: draft
 type: vcr
-updated: '2026-12-31T18:27:35.841+01:00'
+updated: '2027-01-02T09:41:33.747+01:00'
 version: 1.1.0
 ---
 
@@ -74,7 +74,7 @@ An edge is directed from src to dst, unless its type is undirected: a C# type th
 1. Define a directed C# edge type D, a C# edge type U that implements `IUndirectedEdge`, a C# type U2 that derives from U, and an undirected JSON edge type J; create nodes p1, p2 and p3.
 2. Create an edge of each type from p1 to p2.
 3. Traverse from p2 following outgoing edges; assert that the edges of U, U2 and J are followed to p1, and the edge of D is not.
-4. (To be detailed when QA 6395a109-4b6d-40b9-aa65-7bc7c5d25517 7.0040, missing types, is decided.) An edge whose type does not resolve is treated as directed; this step can only be tested once it is decided whether such an edge is loaded at all.
+4. Define a further undirected C# edge type W without subtypes, create an edge of W from p1 to p2, stop GraphMgr, remove the definition of W, and start GraphMgr again; assert that the edge of W is loaded, keeps its stored type string, is marked `missingType`, and is now treated as directed: a traversal from p2 following outgoing edges no longer reaches p1 through it, and a traversal from p1 following outgoing edges reaches p2 through it (DEC 5402a723-e5b3-470e-898a-cd19d35ca777, REQ d7f2038c-4126-43b6-94d8-5873fb4f1ce0).
 5. Assert that no edge line holds the key `directed`.
 
 ### AC-006 (Test): Self-loops and parallel edges are allowed
@@ -94,6 +94,18 @@ There is no `directed` attribute since 2026-12-31 (QA 0f5ed941-4c05-498d-9330-e7
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2027-01-02 09:41:12.749+01:00 - Citation (GitHub issue #51)
+
+AC-005 step 4 cites REQ d7f2038c-4126-43b6-94d8-5873fb4f1ce0 (narrow review of PR #52).
+
+### 2027-01-02 08:54:19.770+01:00 - Step 4 without a subtype (GitHub issue #51)
+
+AC-005 step 4 uses its own undirected edge type W without subtypes, because removing U would also break U2, which derives from it (second review of PR #52).
+
+### 2027-01-01 08:59:51.906+01:00 - Edge whose type does not resolve (GitHub issue #51)
+
+AC-005, step 4: written now that QA 6395a109-4b6d-40b9-aa65-7bc7c5d25517 7.0040 is decided (DEC 5402a723-e5b3-470e-898a-cd19d35ca777): an edge whose type does not resolve is loaded, keeps its type string, is marked `missingType` and is treated as directed.
 
 ### 2026-12-31 18:27:00.733+01:00 - Missing-type step deferred (FEAT feat-48-node-edge-spec (Task 150.110))
 

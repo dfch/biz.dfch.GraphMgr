@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Ronald Rink, d-fens GmbH, https://d-fens.ch
 
 using System.Globalization;
+using Biz.Dfch.GraphMgr.Model.V1;
 
 namespace Biz.Dfch.GraphMgr.Model.Tests;
 
@@ -54,17 +55,13 @@ public sealed class NodeTests
     [Fact]
     public void LoneSurrogateInLabelThrows()
     {
-        var node = new Node { Type = typeof(Node).FullName!, Name = "n1" };
-
-        Assert.Throws<ArgumentException>(() => node.Labels = ["ok", "bad\ud800"]);
+        Assert.Throws<ArgumentException>(() => new Node { Type = typeof(Node).FullName!, Name = "n1", Labels = ["ok", "bad\ud800"] });
     }
 
     [Fact]
     public void LoneSurrogateInCategoryThrows()
     {
-        var node = new Node { Type = typeof(Node).FullName!, Name = "n1" };
-
-        Assert.Throws<ArgumentException>(() => node.Category = "bad\udc00");
+        Assert.Throws<ArgumentException>(() => new Node { Type = typeof(Node).FullName!, Name = "n1", Category = "bad\udc00" });
     }
 
     [Fact]
@@ -113,12 +110,10 @@ public sealed class NodeTests
     public void TextLongerThanMaxLengthThrows()
     {
         var text = new string('x', EntityValues.MaxLength + 1);
-        var node = new Node { Type = typeof(Node).FullName!, Name = "n1" };
-
-        Assert.Throws<ArgumentException>(() => node.Name = text);
-        Assert.Throws<ArgumentException>(() => node.Description = text);
-        Assert.Throws<ArgumentException>(() => node.Category = text);
-        Assert.Throws<ArgumentException>(() => node.Labels = [text]);
+        Assert.Throws<ArgumentException>(() => new Node { Type = typeof(Node).FullName!, Name = text });
+        Assert.Throws<ArgumentException>(() => new Node { Type = typeof(Node).FullName!, Name = "n1", Description = text });
+        Assert.Throws<ArgumentException>(() => new Node { Type = typeof(Node).FullName!, Name = "n1", Category = text });
+        Assert.Throws<ArgumentException>(() => new Node { Type = typeof(Node).FullName!, Name = "n1", Labels = [text] });
     }
 
     [Fact]
@@ -159,17 +154,15 @@ public sealed class NodeTests
 
         Assert.Equal("line 1\nline 2", node.Description);
 
-        node.Description = string.Empty;
+        var empty = new Node { Type = typeof(Node).FullName!, Name = "n1", Description = string.Empty };
 
-        Assert.Equal(string.Empty, node.Description);
+        Assert.Equal(string.Empty, empty.Description);
     }
 
     [Fact]
     public void NullDescriptionThrows()
     {
-        var node = new Node { Type = typeof(Node).FullName!, Name = "n1" };
-
-        Assert.Throws<ArgumentNullException>(() => node.Description = null!);
+        Assert.Throws<ArgumentNullException>(() => new Node { Type = typeof(Node).FullName!, Name = "n1", Description = null! });
     }
 
     [Fact]
@@ -203,23 +196,21 @@ public sealed class NodeTests
 
         Assert.Equal(string.Empty, node.Status);
 
-        node.Status = " In Review ";
+        var inReview = new Node { Type = typeof(Node).FullName!, Name = "n1", Status = " In Review " };
 
-        Assert.Equal("In Review", node.Status);
+        Assert.Equal("In Review", inReview.Status);
 
-        node.Status = "   ";
+        var blank = new Node { Type = typeof(Node).FullName!, Name = "n1", Status = "   " };
 
-        Assert.Equal(string.Empty, node.Status);
+        Assert.Equal(string.Empty, blank.Status);
     }
 
     [Fact]
     public void InvalidStatusThrows()
     {
-        var node = new Node { Type = typeof(Node).FullName!, Name = "n1" };
-
-        Assert.Throws<ArgumentNullException>(() => node.Status = null!);
-        Assert.Throws<ArgumentException>(() => node.Status = new string('x', EntityValues.MaxLength + 1));
-        Assert.Throws<ArgumentException>(() => node.Status = "bad\ud800");
+        Assert.Throws<ArgumentNullException>(() => new Node { Type = typeof(Node).FullName!, Name = "n1", Status = null! });
+        Assert.Throws<ArgumentException>(() => new Node { Type = typeof(Node).FullName!, Name = "n1", Status = new string('x', EntityValues.MaxLength + 1) });
+        Assert.Throws<ArgumentException>(() => new Node { Type = typeof(Node).FullName!, Name = "n1", Status = "bad\ud800" });
     }
 
     [Fact]
@@ -234,10 +225,8 @@ public sealed class NodeTests
     [Fact]
     public void BlankCategoryThrows()
     {
-        var node = new Node { Type = typeof(Node).FullName!, Name = "n1" };
-
-        Assert.Throws<ArgumentException>(() => node.Category = " ");
-        Assert.Throws<ArgumentNullException>(() => node.Category = null!);
+        Assert.Throws<ArgumentException>(() => new Node { Type = typeof(Node).FullName!, Name = "n1", Category = " " });
+        Assert.Throws<ArgumentNullException>(() => new Node { Type = typeof(Node).FullName!, Name = "n1", Category = null! });
     }
 
     [Fact]
@@ -254,9 +243,7 @@ public sealed class NodeTests
     [InlineData("  ")]
     public void BlankLabelThrows(string label)
     {
-        var node = new Node { Type = typeof(Node).FullName!, Name = "n1" };
-
-        var ex = Assert.Throws<ArgumentException>(() => node.Labels = ["ok", label]);
+        var ex = Assert.Throws<ArgumentException>(() => new Node { Type = typeof(Node).FullName!, Name = "n1", Labels = ["ok", label] });
         Assert.Equal("Labels", ex.ParamName);
     }
 
@@ -285,24 +272,22 @@ public sealed class NodeTests
     [Fact]
     public void RelativeFileThrows()
     {
-        var node = new Node { Type = typeof(Node).FullName!, Name = "n1" };
-
         var ex = Assert.Throws<ArgumentException>(
-            () => node.Files = [new Uri("docs/a.pdf", UriKind.Relative)]);
+            () => new Node { Type = typeof(Node).FullName!, Name = "n1", Files = [new Uri("docs/a.pdf", UriKind.Relative)] });
         Assert.Equal("Files", ex.ParamName);
     }
 
     [Fact]
     public void CustomTypeDerivesFromNode()
     {
-        var node = new Machine { Type = "Company.Product.Types.V1_0_0.Machine", Name = "m1", Hostname = "host1" };
+        var node = new Machine { Type = "Company.Product.Types.V1.Machine", Name = "m1", Hostname = "host1" };
 
         Assert.IsAssignableFrom<Node>(node);
-        Assert.Equal("Company.Product.Types.V1_0_0.Machine", node.Type);
+        Assert.Equal("Company.Product.Types.V1.Machine", node.Type);
     }
 
     private sealed class Machine : Node
     {
-        public string? Hostname { get; set; }
+        public string? Hostname { get; init; }
     }
 }

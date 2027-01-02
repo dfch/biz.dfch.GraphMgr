@@ -3,7 +3,7 @@
 
 using System.Collections.Immutable;
 
-namespace Biz.Dfch.GraphMgr.Model;
+namespace Biz.Dfch.GraphMgr.Model.V1;
 
 /// <summary>
 /// A node: a typed entity with the core attribute <see cref="Files"/> (REQ 7eeb13d8-c1bd-45b8-8b24-bca94c2998f9, which

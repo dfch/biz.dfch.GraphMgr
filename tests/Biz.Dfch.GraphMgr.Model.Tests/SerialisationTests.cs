@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Ronald Rink, d-fens GmbH, https://d-fens.ch
 
 using System.Text.Json;
+using Biz.Dfch.GraphMgr.Model.V1;
 
 namespace Biz.Dfch.GraphMgr.Model.Tests;
 
@@ -24,7 +25,7 @@ public sealed class SerialisationTests
         var machine = new Machine
         {
             Id = Guid.Parse("0a3f4c2e-9b1d-4e7a-8c55-1f2e3d4c5b6a"),
-            Type = "Company.Product.Types.V1_0_0.Machine",
+            Type = "Company.Product.Types.V1.Machine",
             Name = "m1",
             Hostname = "host1",
             ETag = "0123456789abcdef",
@@ -82,6 +83,6 @@ public sealed class SerialisationTests
 
     private sealed class Machine : Node
     {
-        public string? Hostname { get; set; }
+        public string? Hostname { get; init; }
     }
 }

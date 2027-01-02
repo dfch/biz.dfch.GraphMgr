@@ -4,7 +4,7 @@ created: '2026-12-31T11:39:58.572+01:00'
 id: 87690a56-57c3-49ca-a1c5-5d344e6bb7f2
 status: draft
 type: req
-updated: '2026-12-31T18:27:36.673+01:00'
+updated: '2027-01-01T08:59:15.851+01:00'
 version: 1.1.0
 ---
 
@@ -27,7 +27,7 @@ Category (QA 0f5ed941 1.0020, 1.0040):
 Status (QA 0f5ed941 1.0090):
 
 - Exactly one string; the default is `""`. Every status is trimmed on write. Any status can follow any status, and GraphMgr attaches no behaviour to a status.
-- A type may declare its statuses; then a write accepts only a declared status or `""`, the input is trimmed and matched without regard to case, and the status is stored in its declared spelling. A type that declares no statuses accepts any text; this holds for the built-in `Node` and `Edge`. A C# type inherits the declared statuses of its base type unless it declares its own; a JSON type declares its statuses in its envelope, and the name of that field is decided at implementation. A change of a type's declared statuses is a change of the type definition (DEC 3b3bb6f1-a637-4ab6-bc65-17518bc39105).
+- A type may declare its statuses; then a write accepts only a declared status or `""`, the input is trimmed and matched without regard to case, and the status is stored in its declared spelling. A type that declares no statuses accepts any text; this holds for the built-in `Node` and `Edge`. A C# type inherits the declared statuses of its base type unless it declares its own; a JSON type declares its statuses in its envelope, and the name of that field is decided at implementation. A change of a type's declared statuses is a change of the type definition (DEC 5402a723-e5b3-470e-898a-cd19d35ca777).
 - A status read from a stored line that the type does not (or no longer) declare is kept and displayed as it is; the entity stays writable, and a write that keeps the status is accepted.
 
 Labels (QA 0f5ed941 1.0030, 1.0040):
@@ -75,7 +75,7 @@ QA 0f5ed941-4c05-498d-9330-e72c7e2f6194, owner answers of 2026-12-28 to 2026-12-
 ### Decisions
 
 - DEC f7335480-5dcf-4d42-86e6-c3ba0f859c21: Stored Line Format of Nodes and Edges
-- DEC 3b3bb6f1-a637-4ab6-bc65-17518bc39105: Type Identity and Versions: Full .NET Name with Versioned Namespaces
+- DEC 5402a723-e5b3-470e-898a-cd19d35ca777: Type Identity and Versions: Full .NET Name with Major-Version Namespaces
 - DEC 39d5bf8d-8be2-4cd9-8f9b-4c463225b28d: Type Definitions: JSON Schema or C# Class per Type, Never Both
 
 ### Goals
@@ -91,3 +91,4 @@ QA 0f5ed941-4c05-498d-9330-e72c7e2f6194, owner answers of 2026-12-28 to 2026-12-
 
 - 2026-12-31, FEAT feat-48-node-edge-spec (Task 120.100): created from QA 0f5ed941 "Decisions in force (as of 2026-12-31)".
 - 2026-12-31, FEAT feat-48-node-edge-spec (Task 150.110), final review findings B8 and B12: Description: every status is trimmed, not only the status of a type with declared statuses; a configured category that differs from a built-in one only in case stops start-up.
+- 2026-12-31 (GitHub issue #51): Description and Related Artifacts cite DEC 5402a723-e5b3-470e-898a-cd19d35ca777, which supersedes DEC 3b3bb6f1-a637-4ab6-bc65-17518bc39105. The statement is unchanged.

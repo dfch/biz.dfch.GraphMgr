@@ -4,7 +4,7 @@ created: '2026-12-22T19:09:14.278+01:00'
 id: 5935cd24-3ab2-4c5f-8c1e-17b1932450c7
 status: draft
 type: vcr
-updated: '2026-12-31T18:27:34.701+01:00'
+updated: '2027-01-01T08:54:14.551+01:00'
 version: 1.1.0
 ---
 
@@ -41,7 +41,7 @@ The same holds for an edge type added under `schemas/edge/`, including the endpo
 
 #### Test Steps
 
-1. With the installation of AC-001, stop GraphMgr, add the node type `schemas/node/Service.json` and `schemas/edge/RunsOn.json` with envelopes that declare the namespace `Company.Product.Types` and the version `1.0.0`, the edge type's allowing src type `Company.Product.Types.V1_0_0.Service` and dst type `Company.Product.Types.V1_0_0.Machine`, and one optional attribute `since`.
+1. With the installation of AC-001, stop GraphMgr, add the node type `schemas/node/Service.json` and `schemas/edge/RunsOn.json` with envelopes that declare the namespace `Company.Product.Types` and the major version `1`, the edge type's allowing src type `Company.Product.Types.V1.Service` and dst type `Company.Product.Types.V1.Machine`, and one optional attribute `since`.
 2. Restart GraphMgr; create an edge of type `RunsOn` from a `Service` node to a `Machine` node; assert that it is accepted.
 3. Attempt an edge of type `RunsOn` from a `Machine` node to a `Service` node; assert that it is rejected (REQ dbf313a2-9d40-4d7b-9938-2ebb4b43d816).
 4. Assert that every installed file has the hash of step 1 of AC-001.
@@ -59,6 +59,10 @@ The REQ does not require that a type added while GraphMgr runs is enabled withou
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-31 22:04:23.486+01:00 - Major-only version segment (GitHub issue #51)
+
+AC-002: the envelopes declare the major version `1` (was `1.0.0`), and the endpoint types are `Company.Product.Types.V1.Service` and `Company.Product.Types.V1.Machine` (was `...V1_0_0...`), after the owner decision of 2026-12-31 recorded in DEC 3b3bb6f1-a637-4ab6-bc65-17518bc39105, now DEC 5402a723-e5b3-470e-898a-cd19d35ca777: the version segment is the major version only, `V<major>`.
 
 ### 2026-12-31 18:27:00.733+01:00 - Namespaces in envelopes (FEAT feat-48-node-edge-spec (Task 150.110))
 

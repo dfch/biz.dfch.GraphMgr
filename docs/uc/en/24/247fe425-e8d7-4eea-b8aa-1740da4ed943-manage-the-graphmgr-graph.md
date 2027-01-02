@@ -4,7 +4,7 @@ created: '2026-10-13T05:01:12.748+02:00'
 id: 247fe425-e8d7-4eea-b8aa-1740da4ed943
 status: draft
 type: uc
-updated: '2026-12-31T16:05:48.912+01:00'
+updated: '2026-12-31T23:34:18.219+01:00'
 version: 2.1.0
 ---
 
@@ -106,7 +106,7 @@ Each subordinate use case carries its own extensions and failure handling; see t
 ## Open Issues
 
 - The search design (model, which entities are embedded, where the embeddings are kept, rebuild or cache) is open in issue #26 (see UC 044b6e3d-fed2-4eaf-98c2-949ba2e6a0f7).
-- The query operations offered over REST and MCP are open in issue #27; authentication and network interfaces in issue #28; type evolution in issue #29 (type identity and versions are decided in DEC 3b3bb6f1-a637-4ab6-bc65-17518bc39105, without `schema_version`).
+- The query operations offered over REST and MCP are open in issue #27; authentication and network interfaces in issue #28; type evolution in issue #29 (type identity, versions and breaking changes are decided in DEC 5402a723-e5b3-470e-898a-cd19d35ca777, without `schema_version`).
 - How a second GraphMgr process on the same data directory is prevented, on the same system or on another one, is open in issue #31.
 
 ## Related Information
@@ -132,6 +132,7 @@ Each subordinate use case carries its own extensions and failure handling; see t
 - Revised on 2026-12-24, option B (FEAT feat-22-spec-followup, Task 169.160): Failed End Condition and Extension 2a describe dangling edges (REQ e3883e45-2df2-46c0-8a18-1178f86c3ae6), which do not lock their shards; Extension 2a also names deleting the dangling edges (third review I4).
 - Revised on 2026-12-25 (FEAT feat-22-spec-followup, Task 161.150; fourth review D5): Extension 2a retitled to cover dangling edges, and its step 2 separates fixing invalid lines from handling dangling edges.
 - Revised on 2026-12-31 (FEAT feat-48-node-edge-spec (Task 140.120)): Open Issues: `schema_version` is no longer a core attribute; type identity and versions are decided in DEC 3b3bb6f1-a637-4ab6-bc65-17518bc39105.
+- Revised on 2026-12-31 (GitHub issue #51): Open Issues: DEC 3b3bb6f1-a637-4ab6-bc65-17518bc39105 is superseded by DEC 5402a723-e5b3-470e-898a-cd19d35ca777, which also decides what counts as a breaking change.
 
 ### Assumptions
 

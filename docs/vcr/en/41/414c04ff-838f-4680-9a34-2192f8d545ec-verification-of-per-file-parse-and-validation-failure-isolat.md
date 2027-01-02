@@ -4,7 +4,7 @@ created: '2026-10-13T04:18:55.982+02:00'
 id: 414c04ff-838f-4680-9a34-2192f8d545ec
 status: draft
 type: vcr
-updated: '2026-12-31T14:50:56.928+01:00'
+updated: '2027-01-02T09:40:27.575+01:00'
 version: 1.1.0
 ---
 
@@ -93,6 +93,16 @@ Source inspection confirms that the shard loader catches parse, validation, shar
 2. Reload; assert that the first three lines are reported as invalid lines and excluded, that the shard is read-only, and that the fourth line is loaded.
 3. Fix the three invalid lines by hand; reload; assert that the shard is writable and that the non-canonical line is still byte-identical.
 
+### AC-009 (Test): A line of a type that does not resolve is invalid only if the built-in type cannot read it
+
+A line whose type does not resolve is not an invalid line while the built-in `Node` or `Edge` can read it: its shard stays writable. A line that the built-in type cannot read is an invalid line and makes its shard read-only (DEC 5402a723-e5b3-470e-898a-cd19d35ca777, REQ d7f2038c-4126-43b6-94d8-5873fb4f1ce0).
+
+#### Test Steps
+
+1. Create a node n1 of a custom node type N; stop GraphMgr, remove the definition of N, and start GraphMgr again.
+2. Assert that n1 is not reported as an invalid line. Stop GraphMgr, add outside the API a valid line of a built-in node n2 whose id has the same first three characters as the id of n1 to the shard of n1 (lines sorted by id), start GraphMgr, and update n2 through the API; assert that the update succeeds, so the shard is not read-only.
+3. Stop GraphMgr, remove the core attribute `name` from the line of n1 outside the API, and start GraphMgr; assert that the line is reported as an invalid line and that the shard of n1 is read-only.
+
 ## More Information
 
 Deciding DEC: DEC 1aa08a7f-1dce-4b15-a1ba-ca2367ad2da5 (failure isolation per line, read-only shard until fixed, S7). Related REQs: REQ 2fdb2f37-bba8-479a-9bbb-50a2127e7132 (out-of-band edits), REQ 2d49ee21-71f5-41a3-9c2a-08a3207b2a9c (validation policy), REQ c7f59a15-31f8-4f10-adc4-becd73deb675 and REQ dbf313a2-9d40-4d7b-9938-2ebb4b43d816 (edge conditions at write time; out of band they make an edge dangling, REQ e3883e45-2df2-46c0-8a18-1178f86c3ae6), REQ c555b7c1-c3ab-4f28-a38c-ec1bb1003e53 (shard layout), REQ 8e0cf285-e2d4-4a31-b1e2-cdf55f7d36f7 (cascade delete on read-only shards). This behaviour is the mitigation for RSK 6342b261-1cd0-4cdb-8ceb-70c284b8e2dd.
@@ -100,6 +110,14 @@ Deciding DEC: DEC 1aa08a7f-1dce-4b15-a1ba-ca2367ad2da5 (failure isolation per li
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2027-01-02 09:40:20.142+01:00 - AC-009 step 2 (GitHub issue #51)
+
+AC-009 step 2 says how the shard is shown to be writable: a second line is put into it outside the API and updated through the API (narrow review of PR #52).
+
+### 2027-01-02 08:49:40.299+01:00 - Types that do not resolve (GitHub issue #51)
+
+New AC-009: a line whose type does not resolve is invalid only if the built-in type cannot read it (DEC 5402a723-e5b3-470e-898a-cd19d35ca777, REQ d7f2038c-4126-43b6-94d8-5873fb4f1ce0).
 
 ### 2026-12-31 14:50:51.764+01:00 - Unknown properties, null values, empty category (FEAT feat-48-node-edge-spec, Task 130.140)
 

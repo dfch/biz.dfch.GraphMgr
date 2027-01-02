@@ -3,7 +3,7 @@
 
 using ArchUnitNET.xUnitV3;
 using Biz.Dfch.GraphMgr.Core;
-using Biz.Dfch.GraphMgr.Model;
+using Biz.Dfch.GraphMgr.Model.V1;
 
 namespace Biz.Dfch.GraphMgr.Architecture.Tests;
 

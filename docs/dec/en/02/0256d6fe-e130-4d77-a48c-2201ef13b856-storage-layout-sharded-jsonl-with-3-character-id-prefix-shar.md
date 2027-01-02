@@ -4,8 +4,8 @@ created: '2026-12-20T22:11:03.145+01:00'
 id: 0256d6fe-e130-4d77-a48c-2201ef13b856
 status: accepted
 type: dec
-updated: '2026-12-23T13:25:48.891+01:00'
-version: 1.0.0
+updated: '2027-01-01T08:54:48.119+01:00'
+version: 1.1.0
 ---
 
 # Storage Layout: Sharded JSONL with 3-Character Id-Prefix Shards
@@ -14,7 +14,7 @@ version: 1.0.0
 
 DEC a6235507 chose one file per entity (nodes as folders with attachments, edges as single files), directory-sharded by the first two hex characters of the entity's own id, and deferred sharded JSONL as a future opt-in. The 2026-12-13 design discussion replaced this with sharded JSONL for nodes and edges (one entity per line), the graph held in memory, a rewrite of only the affected shard per write, and attachments in separate storage providers. The perf spike measured the open part of this layout: the shard width, 2 or 3 hex characters (question D3).
 
-The GraphMgr storage redesign of the 2026-12-13 design discussion (sharded JSONL, graph held in memory, shard rewrite per write, git commits at stable states made by the user, attachments in separate storage providers) left six questions (D1 to D6) open. The perf spike measured them: FEAT feat-3-spike-base ([issue #3](https://github.com/dfch/biz.dfch.GraphMgr/issues/3)) provided the shared base and the git benchmark M7, FEAT feat-1-spike-cs ([issue #1](https://github.com/dfch/biz.dfch.GraphMgr/issues/1)) the C# / .NET 10 measurements, FEAT feat-2-spike-py ([issue #2](https://github.com/dfch/biz.dfch.GraphMgr/issues/2)) the Python 3.14 measurements, and FEAT feat-5-spike-dgx2 the fifth host run `dgx2`. FEAT feat-4-spike-cmp ([issue #4](https://github.com/dfch/biz.dfch.GraphMgr/issues/4)) compared all results in TXT 477c41a8-79fb-4fb5-8334-fbe3e7ea702d, and the owner decided each question on 2026-12-20 (FEAT feat-4-spike-cmp, Decisions Made of 2026-12-20 16:50). The result records and the four TXTs are tagged `spike-perf-results`.
+The GraphMgr storage redesign of the 2026-12-13 design discussion (sharded JSONL, graph held in memory, shard rewrite per write, git commits at stable states made by the user, files (then called attachments) in separate storage providers) left six questions (D1 to D6) open. The perf spike measured them: FEAT feat-3-spike-base ([issue #3](https://github.com/dfch/biz.dfch.GraphMgr/issues/3)) provided the shared base and the git benchmark M7, FEAT feat-1-spike-cs ([issue #1](https://github.com/dfch/biz.dfch.GraphMgr/issues/1)) the C# / .NET 10 measurements, FEAT feat-2-spike-py ([issue #2](https://github.com/dfch/biz.dfch.GraphMgr/issues/2)) the Python 3.14 measurements, and FEAT feat-5-spike-dgx2 the fifth host run `dgx2`. FEAT feat-4-spike-cmp ([issue #4](https://github.com/dfch/biz.dfch.GraphMgr/issues/4)) compared all results in TXT 477c41a8-79fb-4fb5-8334-fbe3e7ea702d, and the owner decided each question on 2026-12-20 (FEAT feat-4-spike-cmp, Decisions Made of 2026-12-20 16:50). The result records and the four TXTs are tagged `spike-perf-results`.
 
 There is no single target host run (owner decision of 2026-12-20). GraphMgr may run on all five measured host runs and on other systems; the five host runs are reference classes: `nxt` (24 logical CPUs, the owner's workstation), `nxt-w8` (`nxt` with 8 workers), `jsys0` (120 logical CPUs, shared with other users), `jsys1` (72 logical CPUs, virtual machine) and `dgx2` (aarch64, 20 cores of two kinds, dedicated). This decision holds on all five host runs; the figures below give the range over the host runs and, where relevant, the weakest host run with its reason. Systems unlike the five host runs are an extrapolation (comparison 5.5).
 
@@ -34,20 +34,20 @@ Shard width 2 hex characters (256 shard files per kind, 512 in total) or 3 (4 09
 
 ## Decision Outcome
 
-Nodes and edges are stored as sharded JSONL, one entity per line, with a shard width of 3 hex characters, on all five host runs, tied to the throttled stat sweep plus watcher of DEC 1aa08a7f-1dce-4b15-a1ba-ca2367ad2da5; every entity is sharded by its own id, never by `src` or `dst` (carried forward from DEC a6235507), and attachments live in separate storage providers. At width 2 the single write T3 (a) fails at s12m on every host run in Python and on four of five in C# (up to 29.86 of the limit), and the typical write is already 7 to 11 times slower than at width 3; the T6 fail at width 3 (a stat sweep before every read) is removed by DEC 1aa08a7f-1dce-4b15-a1ba-ca2367ad2da5, which does not sweep before every read.
+Nodes and edges are stored as sharded JSONL, one entity per line, with a shard width of 3 hex characters, on all five host runs, tied to the throttled stat sweep plus watcher of DEC 1aa08a7f-1dce-4b15-a1ba-ca2367ad2da5; every entity is sharded by its own id, never by `src` or `dst` (carried forward from DEC a6235507), and the files of a node (formerly called attachments) are URIs into separate storage providers (REQ 48bb3b36-18a3-44b9-808d-057d9da561e6). At width 2 the single write T3 (a) fails at s12m on every host run in Python and on four of five in C# (up to 29.86 of the limit), and the typical write is already 7 to 11 times slower than at width 3; the T6 fail at width 3 (a stat sweep before every read) is removed by DEC 1aa08a7f-1dce-4b15-a1ba-ca2367ad2da5, which does not sweep before every read.
 
 - Layout (as measured, `spike/perf/README.md` section 4): `nodes/<prefix>.jsonl` and `edges/<prefix>.jsonl`, where `<prefix>` is the first 3 characters of the entity's id; lines within a shard are sorted by id in ordinal (byte) order; a write rewrites only the affected shard file. At most 4 096 shard files per kind, 8 192 in total.
-- Storage providers for attachments: context from the 2026-12-13 design discussion (two components, the node-edge manager and storage providers), not re-decided here and not measured. The node folders with sibling attachment files of DEC a6235507 are replaced.
+- Storage providers for files (formerly attachments): context from the 2026-12-13 design discussion (two components, the node-edge manager and storage providers), not re-decided here and not measured. The node folders with sibling attachment files of DEC a6235507 are replaced.
 - Range over the host runs (comparison 6.3): at width 3 T3 (a) `cs st` passes on every host run except `jsys1` at s12m (2 of 3 cells, up to 1.26 of the limit; U1), and at width 2 it fails at s12m on `nxt` (10.23), `nxt-w8` (7.15), `jsys0` (1.30) and `jsys1` (29.86) and passes on `dgx2` (0.33); Python `cpython-st` fails at s12m width 2 on all five (1.88 to 11.42). C# edge p50 at s12m: width 2 5.89 to 9.79 ms against width 3 0.627 to 1.20 ms (ratio 5; C# RESULTS 6.7).
 - Weakest host run for writes: `jsys1` (virtual machine), where T3 misses at s12m at both widths (width 2 up to 29.86, width 3 up to 1.26; U1).
 
 ### Consequences
 
-- 16 times more files than width 2: 8 192 shard files to stat or watch; one stat sweep at width 3 costs about 2.5 to 5.9 ms (comparison 5.5), which is why it runs throttled, not before every read (DEC 1aa08a7f-1dce-4b15-a1ba-ca2367ad2da5). Inode counts were not measured; RSK 380eb6dc (inode exhaustion) is reassessed in the follow-up feature, because 8 192 shard files replace one file per entity.
+- 16 times more files than width 2: 8 192 shard files to stat or watch; one stat sweep at width 3 costs about 2.5 to 5.9 ms (comparison 5.5), which is why it runs throttled, not before every read (DEC 1aa08a7f-1dce-4b15-a1ba-ca2367ad2da5). Inode counts were not measured; RSK 380eb6dc (inode exhaustion) is closed (owner outcome of 2026-12-22, FEAT feat-4-spike-cmp, Task 135.130), because at most 8 192 shard files replace one file per entity.
 - Smaller shard files, smaller writes and diffs: the mean shard at s12m width 2 is about 6 507 KiB (C# RESULTS 6.7); at width 3 the same data is spread over 16 times more files (inferred: about a sixteenth of that size per shard).
 - Git (DEC 9bfe464d-7e78-42f9-8a59-c8467cfcb92f): T7 after 100 changes passes at width 3 on every host run; at s1m, width 2 costs several times the width-3 values for 100 changes and still passes (at most 0.117 of the limit; comparison 3.3, 6.3).
 - The decision does not rest on U1 alone at s12m, because the typical write is slow at width 2; at s1m the width-2 T3 fails and on `jsys1` the width-3 fails rest on U1.
-- REQ 41498f3b (node folder layout with attachments) and RSK 380eb6dc need rewriting or reassessment in the follow-up feature (FEAT feat-4-spike-cmp REQ-007); DEC 2c4a32c5 gets an `## Updates` entry that its driver "every node and edge its own file" is replaced by "one line per entity in sharded plain-text files" (Task 130.110).
+- REQ 41498f3b (node folder layout with attachments) is superseded by REQ c555b7c1-c3ab-4f28-a38c-ec1bb1003e53 (Sharded JSONL Storage Layout), its attachment part by REQ 48bb3b36-18a3-44b9-808d-057d9da561e6 (Files by URI), as of 2026-12-21 (FEAT feat-4-spike-cmp, Phase 135); RSK 380eb6dc is closed. The driver "every node and edge its own file" of DEC 2c4a32c5-c9a7-4ad7-8740-53288b3ff15b is replaced by "one line per entity in sharded plain-text files".
 - This DEC supersedes DEC a6235507 as of 2026-12-21 (FEAT feat-4-spike-cmp REQ-005, Task 130.110).
 
 ### Confirmation
@@ -87,7 +87,11 @@ Owner decision of 2026-12-20 on question D3 of the perf spike comparison (FEAT f
 
 ### Requirements
 
+- REQ c555b7c1-c3ab-4f28-a38c-ec1bb1003e53: Sharded JSONL Storage Layout
+- REQ 48bb3b36-18a3-44b9-808d-057d9da561e6: Files by URI
 - REQ 41498f3b-3061-43d1-b910-44cc5d859409: Node Folder Layout with Attachments
+
+  Superseded by REQ c555b7c1-c3ab-4f28-a38c-ec1bb1003e53 and REQ 48bb3b36-18a3-44b9-808d-057d9da561e6 as of 2026-12-21.
 
 ### Decisions
 
@@ -106,7 +110,7 @@ Owner decision of 2026-12-20 on question D3 of the perf spike comparison (FEAT f
 
 ### Goals
 
-- GOL 1585066f-9fc7-44bb-a3be-3c5e6cf91cde: Keep Graph Data Precisely Trackable in Git
+- GOL 1585066f-9fc7-44bb-a3be-3c5e6cf91cde: Keep Graph Data Precisely Trackable in Version Control
 - GOL 86b457d9-58b0-4c9c-8c53-cf7849a72e75: Provide a Generic, Extensible Typed Node/Edge Graph Model
 
 ### Risks
@@ -135,8 +139,8 @@ Not carried forward, because this DEC or the 2026-12-13 design discussion replac
 
 ### Open questions
 
-- The storage-provider model for attachments: agreed in the 2026-12-13 design discussion and recorded here as context; its design is open and was not measured (comparison 8).
-- Inode and file-count limits at 8 192 shard files: not measured; RSK 380eb6dc is reassessed in the follow-up feature.
+- The storage-provider model for files (formerly attachments): agreed in the 2026-12-13 design discussion and recorded here as context; its design is open and was not measured (comparison 8).
+- Inode and file-count limits at 8 192 shard files: not measured; RSK 380eb6dc is closed, because the sharded layout has at most 8 192 shard files (owner outcome of 2026-12-22).
 
 ### Unexplained findings and not covered
 
@@ -165,12 +169,16 @@ Not carried forward, because this DEC or the 2026-12-13 design discussion replac
 - TXT ee74c211-60b0-43e3-9640-cb034b488cb3: Perf Spike: Results (C# / .NET 10).
 - TXT 42b34b6b-fe39-4af9-949c-579faeb3f234: Perf Spike: Results (Python 3.14).
 - FEAT feat-4-spike-cmp: Perf Spike: Comparison and Decisions (owner decisions in Decisions Made of 2026-12-20 16:50; REQ-004 and REQ-005).
-- Git tag `spike-perf-results` (annotated, on commit 83f1e28b55c0b095509244552eea43508500c91a): all result records and the four TXTs. Raw data outside git: orphan branch `archive/spike-perf-raw`, commit c17cc304.
+- Git tag `spike-perf-results` (annotated, on commit 83f1e28b55c0b095509244552eea43508500c91a): all result records and the four TXTs. `spike/perf/README.md` and the other `spike/perf` paths cited above resolve only at this tag; `spike/` is not on `dev`. Raw data outside git: orphan branch `archive/spike-perf-raw`, commit c17cc304.
 - Issues: [#1](https://github.com/dfch/biz.dfch.GraphMgr/issues/1) (C# spike), [#2](https://github.com/dfch/biz.dfch.GraphMgr/issues/2) (Python spike), [#3](https://github.com/dfch/biz.dfch.GraphMgr/issues/3) (spike base), [#4](https://github.com/dfch/biz.dfch.GraphMgr/issues/4) (comparison and decisions).
 
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2027-01-01 08:54:18.885+01:00 - Text rewritten to state the decision in force (GitHub issue #51)
+
+Owner rule of 2026-12-31: an accepted DEC states the decision in force in its own text, and `## Updates` is only the log. Worked into the text above: REQ 41498f3b superseded by REQ c555b7c1-c3ab-4f28-a38c-ec1bb1003e53 and REQ 48bb3b36-18a3-44b9-808d-057d9da561e6 (entry of 2026-12-22); the current title of GOL 1585066f-9fc7-44bb-a3be-3c5e6cf91cde (entry of 2026-12-23 11:03); RSK 380eb6dc-eb38-4046-8884-14b4058d6410 closed and the spike paths (entry of 2026-12-23 13:25). Also stated: "files" (REQ 48bb3b36-18a3-44b9-808d-057d9da561e6) for the former "attachments". Where an entry below says that the text above is as of acceptance or not changed, that no longer holds. The decision (sharded JSONL, width 3) is unchanged.
 
 ### 2026-12-23 13:25:28.516+01:00 - RSK outcome and spike paths (FEAT feat-22-spec-followup)
 

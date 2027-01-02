@@ -30,6 +30,7 @@ GraphMgr is a graph manager for specification artifacts (DEC 2c4a32c5-c9a7-4ad7-
   - Spec references to `spike/perf/...` resolve only at the annotated tag `spike-perf-results`; `spike/` is not on `dev`.
   - `docs/history/` is a verbatim historical record from the old "RelMgr" working name — do not modify it.
   - `session-first-conversation-ses_ed8c.md` in the repo root is a local-only raw transcript, excluded by `.gitignore` — never commit it.
+  - An accepted DEC states the decision in force in its own text; `## Updates` is the dated log of changes, never the place where the decision lives. When a decision changes, rewrite the DEC text properly and log the change in `## Updates`; if the content changes fundamentally, supersede the DEC with a new one (`set_status` `superseded`, cross-references in both, current documents cite the new DEC). Never leave `## Updates` entries that contradict the text. This replaces the feat-48 rule "an accepted DEC changes only through `## Updates`".
   - REQ `## Level` holds the ISO/IEC/IEEE 29148 specification kind, not an RFC 2119 word. All GraphMgr requirements use `SRS`; express obligation in the statement wording ("shall").
 
 ## Branch model

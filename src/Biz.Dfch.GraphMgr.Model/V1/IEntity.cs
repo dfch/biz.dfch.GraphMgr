@@ -3,7 +3,7 @@
 
 using System.Collections.Immutable;
 
-namespace Biz.Dfch.GraphMgr.Model;
+namespace Biz.Dfch.GraphMgr.Model.V1;
 
 /// <summary>
 /// The core attributes that every node and every edge has (REQ 2026f706-e8cd-42c7-be67-db7746c16374, Typed Entity),
@@ -11,9 +11,13 @@ namespace Biz.Dfch.GraphMgr.Model;
 /// 1.0030 and 1.0090).
 /// </summary>
 /// <remarks>
-/// DRAFT. The in-memory contract (an interface, base classes, or both) is open: QA
-/// 6395a109-4b6d-40b9-aa65-7bc7c5d25517, question 7.0080. This draft uses both: an interface for generic read access
-/// and base classes that implement it.
+/// The in-memory contract is both (owner decision of 2026-12-31, QA 6395a109-4b6d-40b9-aa65-7bc7c5d25517, question
+/// 7.0080): the interfaces are the read contract, getters only, through which the core library hands entities to
+/// readers; the base classes <see cref="Node"/> and <see cref="Edge"/> are the definition contract, from which type
+/// authors derive. Reads do not take the write lock, so the writer uses copy-on-write: it never changes an object that
+/// readers can see, but builds a changed copy and replaces the reference. Entities are immutable after construction:
+/// every property of the built-in types has an init accessor (owner decision of 2027-01-01, DEC
+/// ad34e8d1-ba76-4176-affc-31f843d94961).
 /// </remarks>
 public interface IEntity
 {
@@ -24,9 +28,12 @@ public interface IEntity
     /// <summary>Gets the type string; immutable (a type change is a delete plus a create).</summary>
     /// <remarks>
     /// The full .NET name of the type, also for the built-in and the unversioned types, for example
-    /// <c>Biz.Dfch.GraphMgr.Model.Node</c> or <c>Company.Product.Types.V1_0_0.MyNode</c>; a versioned type carries
-    /// <c>V&lt;major&gt;_&lt;minor&gt;_&lt;patch&gt;</c> in its namespace (owner decisions of 2026-12-29 and 2026-12-30, QA
-    /// 6395a109, questions 7.0010 and 7.0020).
+    /// <c>Biz.Dfch.GraphMgr.Model.V1.Node</c> or <c>Company.Product.Types.V1.MyNode</c>; a versioned type
+    /// carries its major version <c>V&lt;major&gt;</c> as the last segment of its namespace, also when it is
+    /// nested: the class <c>Inner</c> nested in <c>Outer</c> has the type string
+    /// <c>Some.Namespace.V1.Outer+Inner</c> (owner decisions of 2026-12-29 to 2026-12-31, QA 6395a109, questions
+    /// 7.0010 and 7.0020; DEC 5402a723-e5b3-470e-898a-cd19d35ca777). The built-in types are versioned; a user type
+    /// should be.
     /// </remarks>
     string Type { get; }
 

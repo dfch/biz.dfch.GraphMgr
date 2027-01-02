@@ -4,8 +4,8 @@ created: '2026-10-13T04:17:55.078+02:00'
 id: 777faed9-1c04-464d-8f07-2fb8dbdc6855
 status: draft
 type: vcr
-updated: '2026-12-22T18:46:07.001+01:00'
-version: 1.0.0
+updated: '2027-01-02T08:49:53.769+01:00'
+version: 1.1.0
 ---
 
 # Verification of Referential Integrity at Edge Write Time
@@ -69,6 +69,15 @@ A proposed edge whose src and dst both resolve is accepted and written as one li
 
 Source inspection confirms that src and dst are resolved against the in-memory graph before the edge shard is rewritten, in the single write path of the core library (REQ 1676df3d-7581-406f-8367-df24cb780bb6), and that the REST and MCP wrappers neither skip nor repeat this check.
 
+### AC-006 (Test): A node whose type does not resolve is an existing node
+
+An edge to or from a node whose type does not resolve is created, because that node exists (DEC 5402a723-e5b3-470e-898a-cd19d35ca777, REQ d7f2038c-4126-43b6-94d8-5873fb4f1ce0).
+
+#### Test Steps
+
+1. Create a node n1 of a custom node type N and a node n2 of the built-in `Node`; stop GraphMgr, remove the definition of N, and start GraphMgr again.
+2. Create an edge of the built-in `Edge` type from n2 to n1 and one from n1 to n2; assert that both are created and can be read.
+
 ## More Information
 
 Deciding DEC: DEC 2c4a32c5-c9a7-4ad7-8740-53288b3ff15b (first-class edges with referential integrity). Storage layout: DEC 0256d6fe-e130-4d77-a48c-2201ef13b856 (REQ c555b7c1-c3ab-4f28-a38c-ec1bb1003e53). GraphMgr runs no git (DEC 9bfe464d-7e78-42f9-8a59-c8467cfcb92f, REQ 18ddd689-0fac-49dc-acac-1e46bbb31c37). Related REQs: REQ 8e0cf285-e2d4-4a31-b1e2-cdf55f7d36f7 (cascade delete keeps integrity on node delete), REQ dbf313a2-9d40-4d7b-9938-2ebb4b43d816 (endpoint type constraints, verified in their own record).
@@ -76,6 +85,10 @@ Deciding DEC: DEC 2c4a32c5-c9a7-4ad7-8740-53288b3ff15b (first-class edges with r
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2027-01-02 08:49:39.259+01:00 - Node whose type does not resolve (GitHub issue #51)
+
+New AC-006: a node whose type does not resolve is an existing node, so an edge to or from it is created (DEC 5402a723-e5b3-470e-898a-cd19d35ca777, REQ d7f2038c-4126-43b6-94d8-5873fb4f1ce0).
 
 ### 2026-12-22 18:45:01.229+01:00 - Reviewed and updated (FEAT feat-4-spike-cmp, Task 135.120)
 
